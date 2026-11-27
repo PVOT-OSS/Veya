@@ -160,6 +160,14 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun forInTheQueryIsNotAnAppName() {
+        assertEquals(
+            context.getString(R.string.search_nothing, "milk for dinner"),
+            reply("search for milk for dinner"),
+        )
+    }
+
+    @Test
     fun groupsWhatEachPlaceFoundBestFirst() {
         val text = reply("search my phone for milk")
         assertEquals(
