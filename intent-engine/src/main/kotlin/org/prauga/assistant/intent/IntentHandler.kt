@@ -45,4 +45,11 @@ sealed interface IntentOutcome {
     data class Reply(val text: String) : IntentOutcome
 
     data class Failed(val text: String) : IntentOutcome
+
+    /** [text], then [question] with [options] for the user to pick from. */
+    data class Choices(val text: String, val question: String, val options: List<IntentOption>) :
+        IntentOutcome
 }
+
+/** Something the user can pick: running [intentId] with [entities], shown as [label]. */
+data class IntentOption(val label: String, val intentId: String, val entities: Map<String, String>)

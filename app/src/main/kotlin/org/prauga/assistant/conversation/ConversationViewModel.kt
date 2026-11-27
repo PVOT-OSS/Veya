@@ -136,7 +136,9 @@ constructor(
                     it.copy(prompt = ConversationPrompt.Permission(event.choice, event.permissions))
                 }
             is AssistantEvent.Clarify ->
-                session.update { it.copy(prompt = ConversationPrompt.Clarify(event.choices)) }
+                session.update {
+                    it.copy(prompt = ConversationPrompt.Clarify(event.choices, event.question))
+                }
             is AssistantEvent.MissingDetail ->
                 session.update {
                     it.copy(

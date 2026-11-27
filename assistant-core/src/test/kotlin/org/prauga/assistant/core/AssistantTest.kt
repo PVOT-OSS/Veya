@@ -12,6 +12,7 @@ import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
@@ -129,6 +130,25 @@ class AssistantTest {
                 .toList()
         val clarify = events[1] as AssistantEvent.Clarify
         assertEquals(listOf("a", "b"), clarify.choices.map { it.intentId })
+    }
+
+    @Test
+    fun aHandlerCanOfferChoicesAfterItsReply() = runTest {
+        val option = IntentOption("On my way", "text", mapOf("body" to "On my way"))
+        val reply =
+            handler("reply", "reply to sam") {
+                IntentOutcome.Choices("Sam said hi.", "Reply with?", listOf(option))
+            }
+        val events = assistant(reply).submit(null, "reply to sam").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        assertEquals("Sam said hi.", (events[1] as AssistantEvent.Reply).text)
+        val clarify = events[2] as AssistantEvent.Clarify
+        assertEquals("Reply with?", clarify.question)
+        assertEquals(
+            listOf(IntentChoice("text", "On my way", mapOf("body" to "On my way"))),
+            clarify.choices,
+        )
+        assertEquals(MessageKind.REPLY, store.stored(id).last().kind)
     }
 
     @Test

@@ -118,6 +118,20 @@ class Assistant(
                 )
                 emit(AssistantEvent.ActionFailed(outcome.text, intentId))
             }
+            is IntentOutcome.Choices -> {
+                val elapsed = (nanoTime() - started) / NANOS_PER_MILLI
+                store.append(
+                    conversationId,
+                    StoredMessage(MessageKind.REPLY, outcome.text, clock(), intentId),
+                )
+                emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
+                emit(
+                    AssistantEvent.Clarify(
+                        outcome.options.map { IntentChoice(it.intentId, it.label, it.entities) },
+                        outcome.question,
+                    )
+                )
+            }
         }
     }
 

@@ -16,7 +16,9 @@ sealed interface AssistantEvent {
     data class NeedsPermission(val choice: IntentChoice, val permissions: Set<String>) :
         AssistantEvent
 
-    data class Clarify(val choices: List<IntentChoice>) : AssistantEvent
+    /** Choices to pick from; [question] is null when Veya asks which request was meant. */
+    data class Clarify(val choices: List<IntentChoice>, val question: String? = null) :
+        AssistantEvent
 
     data class MissingDetail(val choice: IntentChoice, val parameter: IntentParameter) :
         AssistantEvent

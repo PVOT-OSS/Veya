@@ -256,7 +256,7 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
             when (prompt) {
                 is ConversationPrompt.Clarify -> {
                     Text(
-                        stringResource(R.string.clarify_title),
+                        prompt.question ?: stringResource(R.string.clarify_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
