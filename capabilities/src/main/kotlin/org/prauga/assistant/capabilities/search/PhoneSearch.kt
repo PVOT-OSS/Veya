@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.intent.IntentHandler
+import org.prauga.assistant.platform.android.handlers.InstalledApps
 import org.prauga.assistant.understanding.Lexicon
 
 object PhoneSearch {
@@ -18,5 +19,14 @@ object PhoneSearch {
         connected: suspend (ContextQuery) -> List<ContextItem>,
         io: CoroutineDispatcher = Dispatchers.IO,
     ): IntentHandler =
-        PhoneSearchHandler(context, lexicon, listOf(ConnectedAppsSource(context, connected)), io)
+        PhoneSearchHandler(
+            context,
+            lexicon,
+            listOf(
+                AppsSource(context, InstalledApps(context)::launchable),
+                SettingsSource(context, lexicon),
+                ConnectedAppsSource(context, connected),
+            ),
+            io,
+        )
 }

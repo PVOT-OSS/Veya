@@ -4,9 +4,6 @@
 package org.prauga.assistant.platform.android.handlers
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
@@ -23,6 +20,8 @@ class OpenAppHandler(
     private val launcher: ActivityLauncher,
     lexicon: Lexicon,
 ) : IntentHandler {
+    private val apps = InstalledApps(context)
+
     override val descriptor =
         IntentDescriptor(
             ID,
@@ -41,31 +40,12 @@ class OpenAppHandler(
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val query = match.entities[APP].orEmpty()
-        val app = AppMatcher.best(query, launchableApps())
+        val app = AppMatcher.best(query, apps.launchable())
         val intent = app?.let { context.packageManager.getLaunchIntentForPackage(it.packageName) }
         if (app == null || intent == null || !launcher.launch(intent)) {
             return IntentOutcome.Failed(context.getString(R.string.app_not_found, query))
         }
         return IntentOutcome.Reply(context.getString(R.string.app_opening, app.label))
-    }
-
-    private fun launchableApps(): List<LaunchableApp> {
-        val packageManager = context.packageManager
-        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val activities =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.queryIntentActivities(
-                    launcherIntent,
-                    PackageManager.ResolveInfoFlags.of(0),
-                )
-            } else {
-                @Suppress("DEPRECATION") packageManager.queryIntentActivities(launcherIntent, 0)
-            }
-        return activities
-            .map {
-                LaunchableApp(it.loadLabel(packageManager).toString(), it.activityInfo.packageName)
-            }
-            .filter { it.packageName != context.packageName }
     }
 
     companion object {

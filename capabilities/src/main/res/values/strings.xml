@@ -138,4 +138,6 @@
     </plurals>
     <string name="search_item_detail">%1$s (%2$s)</string>
     <string name="search_excerpt">%1$s…</string>
+    <string name="search_source_apps">Apps</string>
+    <string name="search_source_settings">Settings</string>
 </resources>

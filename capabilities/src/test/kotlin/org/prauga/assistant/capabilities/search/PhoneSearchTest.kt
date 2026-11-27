@@ -29,6 +29,8 @@ import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Resolution
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.DeviceHandlers
+import org.prauga.assistant.platform.android.R as PlatformR
+import org.prauga.assistant.platform.android.handlers.LaunchableApp
 import org.prauga.assistant.understanding.Lexicon
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -222,6 +224,43 @@ class PhoneSearchTest {
                     as IntentOutcome.Reply)
                 .text
         assertEquals("Apps: Milk Tracker", text.lines().last())
+    }
+
+    @Test
+    fun findsInstalledAppsByName() = runBlocking {
+        val apps = listOf("Google Calendar", "Calculator", "Calendar", "Cal", "Camera")
+        val source = AppsSource(context) { apps.map { LaunchableApp(it, it.lowercase()) } }
+        assertEquals(
+            listOf("Cal", "Calendar", "Calculator", "Google Calendar"),
+            source.search("cal").map { it.title },
+        )
+    }
+
+    @Test
+    fun findsSettingsPagesByNameAndByTheirWords() = runBlocking {
+        val source = SettingsSource(context, lexicon)
+        assertEquals(
+            listOf(context.getString(PlatformR.string.settings_page_display)),
+            source.search("brightness").map { it.title },
+        )
+        assertEquals(
+            context.getString(PlatformR.string.settings_page_bluetooth),
+            source.search("bluetooth").first().title,
+        )
+        assertTrue(source.search("zebra").isEmpty())
+    }
+
+    @Test
+    fun thePhoneSearchLooksInSettings() = runBlocking {
+        val search = PhoneSearch.create(context, lexicon, { emptyList() }, Dispatchers.Unconfined)
+        val match = checkNotNull(search.match(Utterance("search my phone for wifi")))
+        val text = (search.execute(match) as IntentOutcome.Reply).text
+        assertEquals(
+            context.getString(R.string.search_source_settings) +
+                ": " +
+                context.getString(PlatformR.string.settings_page_wifi),
+            text.lines().last(),
+        )
     }
 
     @Test
