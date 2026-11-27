@@ -1,0 +1,9 @@
+First release of Veya, the on-device assistant.
+
+- Timers, alarms, directions, music, photos, events, calls and texts, done in your own apps
+- Sums, unit conversions and date questions, answered instantly
+- Call or text people by name; ask what is on your calendar
+- Summarize, search and compose drafts on the phone
+- Choose which app Veya uses for each task
+
+No internet permission: nothing leaves your phone.
