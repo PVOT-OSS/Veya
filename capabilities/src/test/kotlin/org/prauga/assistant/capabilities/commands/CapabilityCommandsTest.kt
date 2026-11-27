@@ -63,10 +63,22 @@ class CapabilityCommandsTest {
             person.name.split(' ').any { it.startsWith(word, ignoreCase = true) }
         }
     }
+    private val addresses =
+        listOf(
+            ContactEmail(1, "Sam Lee", "sam@work.example", primary = false),
+            ContactEmail(1, "Sam Lee", "Sam.Lee@example.com", primary = true),
+            ContactEmail(4, "Alex Roy", "alex@roy.example", primary = false),
+            ContactEmail(5, "Alex Kim", "alex@kim.example", primary = false),
+        )
+    private val emails = EmailDirectory { word ->
+        addresses.filter { person ->
+            person.name.split(' ').any { it.startsWith(word, ignoreCase = true) }
+        }
+    }
     private val engine =
         IntentEngine(
             DeviceHandlers.create(context, lexicon) +
-                CapabilityCommands.create(context, lexicon, { now }, contacts),
+                CapabilityCommands.create(context, lexicon, { now }, contacts, emails),
             gate,
             Utterance.Fillers.of(lexicon),
         )
@@ -180,7 +192,10 @@ class CapabilityCommandsTest {
         Capability.entries.forEach { capability ->
             val example = capability.example?.let(context::getString) ?: return@forEach
             val id = intentOf(example)
-            assertTrue("$capability: “$example” → $id", id?.startsWith("command.") == true)
+            assertTrue(
+                "$capability: “$example” → $id",
+                id?.startsWith("command.") == true || id?.startsWith("compose.") == true,
+            )
         }
     }
 
@@ -304,6 +319,8 @@ class CapabilityCommandsTest {
                 "play",
                 "open a website",
                 "add an event",
+                "email",
+                "write an email",
             )
             .forEach { text ->
                 val resolution = engine.resolve(text)
@@ -363,6 +380,8 @@ class CapabilityCommandsTest {
             )
         assertTrue(denied.resolve("call Sam Lee") is Resolution.NeedsPermission)
         assertTrue(denied.resolve("call 555 0100") is Resolution.Matched)
+        assertTrue(denied.resolve("email Sam Lee") is Resolution.NeedsPermission)
+        assertTrue(denied.resolve("email sam@example.com") is Resolution.Matched)
     }
 
     @Test
@@ -384,5 +403,65 @@ class CapabilityCommandsTest {
         }
         assertEquals("net.osmand", open("directions to the station"))
         assertEquals("app.organicmaps", open("directions to the station in organic maps"))
+    }
+
+    @Test
+    fun emailsAContactWithTheSubjectAndTextReady() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        listOf(
+                "email sam about the meeting tomorrow" to EmailCommand.CONTACT_ID,
+                "draft an email to Alex Roy about the report" to EmailCommand.CONTACT_ID,
+                "write an email to sam@example.com saying hi" to EmailCommand.ADDRESS_ID,
+                "send an email about lunch to sam" to EmailCommand.CONTACT_ID,
+            )
+            .forEach { (text, id) -> assertEquals(text, id, intentOf(text)) }
+        val outcome = run("Email Sam about the meeting tomorrow") as IntentOutcome.Reply
+        val intent = started()
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("org.example.mail", intent.`package`)
+        assertEquals("mailto", intent.data?.scheme)
+        assertEquals("Sam.Lee@example.com", intent.data?.schemeSpecificPart)
+        assertEquals(
+            listOf("Sam.Lee@example.com"),
+            intent.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList(),
+        )
+        assertEquals("The meeting tomorrow", intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(
+            "Hi Sam,\n\nI'm writing about the meeting tomorrow.",
+            intent.getStringExtra(Intent.EXTRA_TEXT),
+        )
+        assertEquals(
+            "Opening Mail with an email to Sam Lee (Sam.Lee@example.com) ready to send.",
+            outcome.text,
+        )
+    }
+
+    @Test
+    fun aTypedAddressIsUsedAsItIs() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        val outcome =
+            run("Write an email to Pat@Example.org saying I'll be late tonight")
+                as IntentOutcome.Reply
+        val intent = started()
+        assertEquals("Pat@Example.org", intent.data?.schemeSpecificPart)
+        assertEquals("I'll be late tonight", intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Hi,\n\nI'll be late tonight.", intent.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("Opening Mail with an email to Pat@Example.org ready to send.", outcome.text)
+    }
+
+    @Test
+    fun saysWhenNoEmailAddressIsKnown() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        assertEquals(
+            "I couldn't find an email address for “Mom” in your contacts.",
+            (run("email Mom") as IntentOutcome.Failed).text,
+        )
+        assertTrue(run("email alex about dinner") is IntentOutcome.Failed)
+        assertNull(shadowOf(context).nextStartedActivity)
+    }
+
+    @Test
+    fun anEmailWithNoMailAppSaysSo() {
+        assertTrue(run("email sam@example.com about lunch") is IntentOutcome.Failed)
     }
 }

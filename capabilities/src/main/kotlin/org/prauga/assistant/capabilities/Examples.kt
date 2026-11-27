@@ -23,6 +23,7 @@ val Capability.example: Int?
             Capability.ADD_EVENT -> R.string.capability_add_event_example
             Capability.DIAL -> R.string.capability_dial_example
             Capability.TEXT -> R.string.capability_text_example
+            Capability.EMAIL -> R.string.capability_email_example
             Capability.APP_SEARCH,
             Capability.VIEW_AUDIO,
             Capability.VIEW_VIDEO,
@@ -32,6 +33,5 @@ val Capability.example: Int?
             Capability.VIEW_SPREADSHEET,
             Capability.VIEW_PRESENTATION,
             Capability.ADD_CONTACT,
-            Capability.EMAIL,
             Capability.SHARE_TEXT -> null
         }

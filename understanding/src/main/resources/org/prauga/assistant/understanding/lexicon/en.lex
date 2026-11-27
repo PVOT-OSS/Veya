@@ -769,3 +769,18 @@ summarize | summarise | sum up | tl;dr | tldr | recap | condense
 [intent summary.context.messages]
 0.95 <summary.verb>(?: <vocabulary.filler>)* {flag=<flags>}
 0.95 <summary.verb> what {subject} (?:said|sent|wrote)(?: me)?
+
+# ---------------------------------------------------------------------------------------------
+# ---- Composing: emails, message drafts and quick replies. Veya opens the app with the text
+# ready; nothing is sent without the user.
+# ---------------------------------------------------------------------------------------------
+
+[words compose.body.lead]   # "email sam saying …": dropped before the text
+saying | that says | to say | that
+
+[intent compose.email]   # {to} is a contact's name or an address
+0.95 (?:email|e-mail)
+0.95 (?:email|e-mail|mail) {to}(?: (?:about|regarding|re) {about})?(?: (?:saying|that says|to say|that):? {body})?
+0.95 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)?
+0.95 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? to {to}(?: (?:about|regarding|re) {about})?(?: (?:saying|that says|to say|that):? {body})?
+0.9 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? (?:about|regarding) {about} to {to}

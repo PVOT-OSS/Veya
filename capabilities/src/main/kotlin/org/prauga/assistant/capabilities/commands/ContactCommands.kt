@@ -77,11 +77,11 @@ private constructor(
             return IntentOutcome.Failed(context.getString(R.string.contact_not_found, subject))
         val intent =
             if (text) {
-                Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", person.number, null)).also {
+                Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", person.value, null)).also {
                     body(person.rest)?.let { message -> it.putExtra(SMS_BODY, message) }
                 }
             } else {
-                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", person.number, null))
+                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", person.value, null))
             }
         val apps = router.appsFor(intent)
         return when (
@@ -94,7 +94,7 @@ private constructor(
                         if (text) R.string.command_text_contact_done
                         else R.string.command_call_contact_done,
                         person.name,
-                        person.number,
+                        person.value,
                         opened.label,
                     )
                 )

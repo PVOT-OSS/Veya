@@ -15,6 +15,7 @@ object CapabilityCommands {
         lexicon: Lexicon,
         now: () -> ZonedDateTime = ZonedDateTime::now,
         contacts: ContactDirectory = AndroidContacts(context),
+        emails: EmailDirectory = AndroidContacts(context),
         preferred: (Capability) -> String? = { null },
     ): List<IntentHandler> {
         val router = AppRouter(context, preferred)
@@ -31,6 +32,7 @@ object CapabilityCommands {
             TextCommand(context, router, lexicon),
         ) +
             CaptureCommand.all(context, router, lexicon) +
-            ContactCommand.both(context, router, lexicon, contacts)
+            ContactCommand.both(context, router, lexicon, contacts) +
+            EmailCommand.both(context, router, lexicon, emails)
     }
 }
