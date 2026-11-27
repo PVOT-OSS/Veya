@@ -4,6 +4,7 @@
 package org.prauga.assistant.capabilities.search
 
 import android.content.Context
+import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.prauga.assistant.capabilities.commands.AndroidContacts
@@ -13,6 +14,8 @@ import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.platform.android.AndroidPlatformGate
+import org.prauga.assistant.platform.android.handlers.AndroidCalendarEvents
+import org.prauga.assistant.platform.android.handlers.CalendarEvents
 import org.prauga.assistant.platform.android.handlers.InstalledApps
 import org.prauga.assistant.understanding.Lexicon
 
@@ -23,6 +26,8 @@ object PhoneSearch {
         connected: suspend (ContextQuery) -> List<ContextItem>,
         contacts: ContactDirectory = AndroidContacts(context),
         gate: PlatformGate = AndroidPlatformGate(context),
+        calendar: CalendarEvents = AndroidCalendarEvents(context),
+        clock: Clock = Clock.systemDefaultZone(),
         io: CoroutineDispatcher = Dispatchers.IO,
     ): IntentHandler =
         PhoneSearchHandler(
@@ -32,6 +37,7 @@ object PhoneSearch {
                 AppsSource(context, InstalledApps(context)::launchable),
                 SettingsSource(context, lexicon),
                 ContactsSource(context, contacts, gate),
+                CalendarSource(context, calendar, gate, clock),
                 ConnectedAppsSource(context, connected),
             ),
             io,

@@ -5,6 +5,10 @@ package org.prauga.assistant.capabilities.search
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -31,6 +35,8 @@ import org.prauga.assistant.intent.Resolution
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.DeviceHandlers
 import org.prauga.assistant.platform.android.R as PlatformR
+import org.prauga.assistant.platform.android.handlers.CalendarEvent
+import org.prauga.assistant.platform.android.handlers.CalendarEvents
 import org.prauga.assistant.platform.android.handlers.LaunchableApp
 import org.prauga.assistant.understanding.Lexicon
 import org.robolectric.RobolectricTestRunner
@@ -295,6 +301,44 @@ class PhoneSearchTest {
         asked.clear()
         assertTrue(source.search("sam").isEmpty())
         assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun findsUpcomingEventsOnlyWhenVeyaMayAlreadyReadThem() = runBlocking {
+        val now = Instant.parse("2026-11-24T10:00:00Z")
+        val day = TimeUnit.DAYS.toMillis(1)
+        val start = now.toEpochMilli()
+        val all =
+            listOf(
+                CalendarEvent("Team standup", start + day, start + day + 900_000, false),
+                CalendarEvent("Team standup", start + 2 * day, start + 2 * day + 900_000, false),
+                CalendarEvent("Dentist", start + 3 * day, start + 3 * day + 3_600_000, false),
+                CalendarEvent("Standup retro", start + 4 * day, start + 4 * day + 3_600_000, false),
+            )
+        val windows = mutableListOf<Pair<Long, Long>>()
+        val calendar = CalendarEvents { from, to ->
+            windows += from to to
+            all.filter { it.begin in from until to }
+        }
+        var granted = true
+        val permissions =
+            object : PlatformGate {
+                override val sdkInt = 35
+
+                override fun isGranted(permission: String) = granted
+            }
+        val source =
+            CalendarSource(context, calendar, permissions, Clock.fixed(now, ZoneOffset.UTC))
+        val found = source.search("standup")
+        assertEquals(2, found.size)
+        assertTrue(found[0].title.startsWith("Standup retro ("))
+        assertTrue(found[1].title.startsWith("Team standup ("))
+        assertEquals(start to start + 30 * day, windows.single())
+        assertTrue(source.search("zebra").isEmpty())
+        granted = false
+        windows.clear()
+        assertTrue(source.search("dentist").isEmpty())
+        assertTrue(windows.isEmpty())
     }
 
     @Test
