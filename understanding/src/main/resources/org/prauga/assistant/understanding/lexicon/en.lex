@@ -791,3 +791,24 @@ saying | that says | to say | that
 
 [intent command.text]   # drafts to a number
 0.95 (?:draft|compose|write|prepare)(?: me)?(?: an?| the)? (?:text|message|sms|text message) (?:to|for) {number=\+?[\d(][\d ()-]*\d}(?:(?: saying| that says| to say| that)?:? {subject})?
+
+[intent compose.reply]   # {to} is who sent the message, as the connected apps name them
+0.95 (?:reply|respond|answer|write back)
+0.95 (?:reply|respond|answer|write back) to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
+0.95 (?:what should|what can|what do|how should|how do|how can) i (?:reply|respond|answer|say|write|text)(?: back)? to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
+0.95 (?:suggest|give me|help me with|help me write)(?: a| an| some)? (?:reply|replies|response|responses|answer|answers) (?:to|for) {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
+0.9 help me (?:reply|respond|answer) to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
+
+# Cues in a message that pick the suggested replies when no on-device writer is loaded.
+[words reply.cue.question.mark]   # anywhere in the message
+? | ¿
+[words reply.cue.question]   # at the start of the message
+are you | do you | can you | could you | will you | would you | did you | have you | is it | is there | shall we | should we | want to | wanna | when | where | what | why | how | which | who
+[words reply.cue.thanks]
+thanks | thank you | thank u | thx | ty | cheers | appreciate it
+[words reply.cue.sorry]
+sorry | apologies | my bad | i apologise | i apologize
+[words reply.cue.plans]
+tonight | tomorrow | today | later | this evening | this weekend | weekend | meet | meet up | dinner | lunch | breakfast | coffee | drinks | party | movie | o'clock | free | plans | come over
+[words reply.cue.greeting]   # at the start of the message
+hi | hey | hello | good morning | good evening | morning | yo

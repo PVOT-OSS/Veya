@@ -530,4 +530,21 @@ class CapabilityCommandsTest {
         assertEquals("+15550102", draft.data?.schemeSpecificPart)
         assertEquals("On my way", draft.getStringExtra("sms_body"))
     }
+
+    @Test
+    fun aPickedReplyOpensMessagingWithIt() {
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        fun pick(to: String, body: String): Intent {
+            val option = ContactCommand.textOption(to, body)
+            val picked = engine.resolve(option.intentId, option.entities) as Resolution.Matched
+            runBlocking { picked.candidate.handler.execute(picked.candidate.match) }
+            return started()
+        }
+        val named = pick("Sam Lee", "Sounds good!")
+        assertEquals("+15550102", named.data?.schemeSpecificPart)
+        assertEquals("Sounds good!", named.getStringExtra("sms_body"))
+        val numbered = pick("+1 555 0199", "Got it.")
+        assertEquals("+15550199", numbered.data?.schemeSpecificPart)
+        assertEquals("Got it.", numbered.getStringExtra("sms_body"))
+    }
 }

@@ -57,7 +57,7 @@ class TextCommand(context: Context, router: AppRouter, lexicon: Lexicon) :
 
     companion object {
         const val ID = "command.text"
-        private const val NUMBER = "number"
+        internal const val NUMBER = "number"
         private const val SMS_BODY = "sms_body"
     }
 }

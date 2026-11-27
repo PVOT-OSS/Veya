@@ -12,6 +12,7 @@ import org.prauga.assistant.capabilities.R
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
@@ -125,6 +126,21 @@ private constructor(
         const val BODY = "body"
         internal const val SUBJECT = "subject"
         private const val SMS_BODY = "sms_body"
+
+        /**
+         * Texting [to], a contact's name or a number as a messaging app shows it, with [body]: an
+         * option to pick, run by this command or by [TextCommand].
+         */
+        fun textOption(to: String, body: String): IntentOption =
+            if (PhoneNumbers.read(to) != null) {
+                IntentOption(
+                    body,
+                    TextCommand.ID,
+                    mapOf(TextCommand.NUMBER to to, CapabilityCommand.SUBJECT to body),
+                )
+            } else {
+                IntentOption(body, TEXT_ID, mapOf(SUBJECT to to, BODY to body))
+            }
 
         fun both(
             context: Context,

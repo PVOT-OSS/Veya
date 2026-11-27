@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.platform.binder
+
+import android.content.Context
+import org.prauga.assistant.context.ContextEngine
+import org.prauga.assistant.context.ContextItem
+import org.prauga.assistant.context.ContextQuery
+import org.prauga.assistant.intent.IntentDescriptor
+import org.prauga.assistant.intent.IntentHandler
+import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOption
+import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.IntentParameter
+import org.prauga.assistant.intent.PatternMatcher
+import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Writer
+
+/**
+ * "Reply to Sam": reads Sam's latest message from the connected apps and offers three short replies
+ * to pick from. Picking one goes through [replyWith], which opens a messaging app with it ready.
+ * Nothing is sent without the user.
+ */
+class QuickReplyHandler(
+    private val context: Context,
+    lexicon: Lexicon,
+    private val engine: ContextEngine,
+    private val readiness: ContextReadiness,
+    writer: Writer,
+    private val replyWith: (to: String, body: String) -> IntentOption,
+) : IntentHandler {
+    override val descriptor =
+        IntentDescriptor(
+            ID,
+            context.getString(R.string.intent_quick_reply),
+            parameters =
+                listOf(IntentParameter(TO, required = true, context.getString(R.string.reply_who))),
+        )
+
+    private val matcher = PatternMatcher.from(ID, lexicon.phrases(ID))
+    private val suggestions = ReplySuggestions(context, lexicon, writer)
+
+    override fun match(utterance: Utterance): IntentMatch? {
+        val found = matcher.match(utterance) ?: return null
+        val to = found.entities[TO] ?: return found
+        val start = utterance.raw.indexOf(to, ignoreCase = true)
+        if (start < 0) return found
+        return found.copy(entities = mapOf(TO to utterance.raw.substring(start, start + to.length)))
+    }
+
+    override suspend fun execute(match: IntentMatch): IntentOutcome {
+        val to = match.entities[TO].orEmpty()
+        if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {
+            return IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled))
+        }
+        readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
+        val items = engine.query(ContextQuery(text = to, limit = LIMIT)).items
+        if (items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
+            return IntentOutcome.Reply(context.getString(R.string.context_unreachable))
+        }
+        val latest =
+            latestFrom(to, items)
+                ?: return IntentOutcome.Reply(context.getString(R.string.reply_nothing_from, to))
+        return IntentOutcome.Choices(
+            context.getString(
+                R.string.reply_latest,
+                latest.title,
+                latest.content,
+                latest.source.label,
+            ),
+            context.getString(R.string.reply_pick),
+            suggestions.suggest(latest.content).map { replyWith(latest.title, it) },
+        )
+    }
+
+    /** The newest item with text whose title names [who]: a message from that person. */
+    private fun latestFrom(who: String, items: List<ContextItem>): ContextItem? =
+        items
+            .filter { it.content.isNotBlank() && it.title.contains(who, ignoreCase = true) }
+            .maxByOrNull { it.timestamp }
+
+    companion object {
+        const val ID = "compose.reply"
+        private const val TO = "to"
+        private const val LIMIT = 10
+        private const val CONNECT_TIMEOUT_MILLIS = 300L
+    }
+}

@@ -19,6 +19,7 @@ import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.capabilities.CapabilityScanner
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.capabilities.commands.CapabilityCommands
+import org.prauga.assistant.capabilities.commands.ContactCommand
 import org.prauga.assistant.capabilities.search.PhoneSearch
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.core.Assistant
@@ -34,6 +35,7 @@ import org.prauga.assistant.platform.binder.ContextHandlers
 import org.prauga.assistant.platform.binder.ContextLookup
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
+import org.prauga.assistant.platform.binder.QuickReplyHandler
 import org.prauga.assistant.platform.binder.VocabularyStore
 import org.prauga.assistant.understanding.Writer
 
@@ -88,7 +90,15 @@ object AssistantModule {
                         grants,
                         writer,
                     ) +
-                    PhoneSearch.create(context, lexicon, lookup::find),
+                    PhoneSearch.create(context, lexicon, lookup::find) +
+                    QuickReplyHandler(
+                        context,
+                        lexicon,
+                        contextEngine,
+                        live,
+                        writer,
+                        ContactCommand::textOption,
+                    ),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
             )

@@ -22,4 +22,45 @@
         <item quantity="one">The gist of %1$d item:</item>
         <item quantity="other">The gist of %1$d items:</item>
     </plurals>
+
+    <string name="intent_quick_reply">Suggest replies</string>
+    <string name="reply_who">Whose message should I reply to?</string>
+    <string name="reply_latest">%1$s said “%2$s” in %3$s.</string>
+    <string name="reply_pick">Reply with:</string>
+    <string name="reply_nothing_from">I didn\'t find a message from “%1$s” in the apps you connected.</string>
+    <string-array name="reply_thanks">
+        <item>You\'re welcome!</item>
+        <item>Anytime!</item>
+        <item>Happy to help.</item>
+    </string-array>
+    <string-array name="reply_sorry">
+        <item>No worries!</item>
+        <item>It\'s okay.</item>
+        <item>Thanks for letting me know.</item>
+    </string-array>
+    <string-array name="reply_plan_question">
+        <item>Sounds good, see you then!</item>
+        <item>What time works for you?</item>
+        <item>Sorry, I can\'t make it.</item>
+    </string-array>
+    <string-array name="reply_question">
+        <item>Yes, sure!</item>
+        <item>No, sorry.</item>
+        <item>Let me check and get back to you.</item>
+    </string-array>
+    <string-array name="reply_plans">
+        <item>Sounds good!</item>
+        <item>See you then.</item>
+        <item>Can we do another time?</item>
+    </string-array>
+    <string-array name="reply_greeting">
+        <item>Hey! How are you?</item>
+        <item>Hi! What\'s up?</item>
+        <item>Hello!</item>
+    </string-array>
+    <string-array name="reply_other">
+        <item>Okay, thanks!</item>
+        <item>Got it.</item>
+        <item>I\'ll get back to you soon.</item>
+    </string-array>
 </resources>
