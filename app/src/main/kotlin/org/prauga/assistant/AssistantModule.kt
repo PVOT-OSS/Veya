@@ -73,7 +73,12 @@ object AssistantModule {
             val lookup = ContextLookup(contextEngine, live)
             IntentEngine(
                 DeviceHandlers.create(context, lexicon) +
-                    CapabilityCommands.create(context, lexicon, preferred = preferred::of) +
+                    CapabilityCommands.create(
+                        context,
+                        lexicon,
+                        writer = writer,
+                        preferred = preferred::of,
+                    ) +
                     ContextHandlers.create(
                         context,
                         lexicon,
@@ -93,6 +98,9 @@ object AssistantModule {
     @Singleton
     fun assistant(engines: LanguageEngines, store: ConversationStore): Assistant =
         Assistant(engines, store)
+
+    /** No on-device model ships yet; features fall back to their own rules. */
+    @Provides @Singleton fun writer(): Writer = Writer.None
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 

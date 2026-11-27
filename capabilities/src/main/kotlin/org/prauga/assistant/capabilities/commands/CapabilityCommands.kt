@@ -8,6 +8,7 @@ import java.time.ZonedDateTime
 import org.prauga.assistant.capabilities.Capability
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Writer
 
 object CapabilityCommands {
     fun create(
@@ -16,6 +17,7 @@ object CapabilityCommands {
         now: () -> ZonedDateTime = ZonedDateTime::now,
         contacts: ContactDirectory = AndroidContacts(context),
         emails: EmailDirectory = AndroidContacts(context),
+        writer: Writer = Writer.None,
         preferred: (Capability) -> String? = { null },
     ): List<IntentHandler> {
         val router = AppRouter(context, preferred)
@@ -33,6 +35,6 @@ object CapabilityCommands {
         ) +
             CaptureCommand.all(context, router, lexicon) +
             ContactCommand.both(context, router, lexicon, contacts) +
-            EmailCommand.both(context, router, lexicon, emails)
+            EmailCommand.both(context, router, lexicon, emails, writer)
     }
 }

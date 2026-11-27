@@ -32,6 +32,7 @@ import org.prauga.assistant.intent.Resolution
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.DeviceHandlers
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Writer
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -463,5 +464,42 @@ class CapabilityCommandsTest {
     @Test
     fun anEmailWithNoMailAppSaysSo() {
         assertTrue(run("email sam@example.com about lunch") is IntentOutcome.Failed)
+    }
+
+    @Test
+    fun aLoadedWriterWordsTheEmailButTheSubjectStaysTheUsers() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        val asked = mutableListOf<String>()
+        val writer =
+            object : Writer {
+                override val ready = true
+
+                override suspend fun write(
+                    task: Writer.Task,
+                    input: String,
+                    language: String,
+                    maxWords: Int,
+                ): String {
+                    asked += "$task|$input|$language"
+                    return " Hi Sam, shall we meet tomorrow at ten? "
+                }
+            }
+        val writing =
+            IntentEngine(
+                CapabilityCommands.create(context, lexicon, { now }, contacts, emails, writer),
+                gate,
+                Utterance.Fillers.of(lexicon),
+            )
+        val candidate =
+            (writing.resolve("email sam about the meeting tomorrow") as Resolution.Matched)
+                .candidate
+        runBlocking { candidate.handler.execute(candidate.match) }
+        val intent = started()
+        assertEquals(
+            "Hi Sam, shall we meet tomorrow at ten?",
+            intent.getStringExtra(Intent.EXTRA_TEXT),
+        )
+        assertEquals("The meeting tomorrow", intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(listOf("DRAFT_EMAIL|Sam Lee\nthe meeting tomorrow|en"), asked)
     }
 }

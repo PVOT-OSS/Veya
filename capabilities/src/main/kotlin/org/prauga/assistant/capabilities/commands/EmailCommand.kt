@@ -17,11 +17,13 @@ import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Writer
 
 /**
  * "Email Sam about the meeting tomorrow": finds Sam's address in the contacts, or takes a typed
  * address, and opens a mail app with the subject and text ready. Nothing is sent without the user.
- * One instance handles names (and needs the contacts), the other typed addresses.
+ * One instance handles names (and needs the contacts), the other typed addresses. When an on-device
+ * [Writer] is loaded it words the text; otherwise the user's own words fill a template.
  */
 class EmailCommand
 private constructor(
@@ -29,6 +31,7 @@ private constructor(
     private val router: AppRouter,
     lexicon: Lexicon,
     private val directory: EmailDirectory,
+    private val writer: Writer,
     private val address: Boolean,
 ) : IntentHandler {
     private val id = if (address) ADDRESS_ID else CONTACT_ID
@@ -51,6 +54,7 @@ private constructor(
 
     private val matcher = PatternMatcher.from(id, lexicon.phrases(PHRASES))
     private val bodyLeads = lexicon.optional(BODY_LEAD)
+    private val language = lexicon.languages.first()
 
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
@@ -87,11 +91,12 @@ private constructor(
         val about = match.entities[ABOUT]
         val body = match.entities[BODY] ?: body(person.rest)
         val draft = EmailDraft.of(context, person.name.substringBefore(' '), about, body)
+        val written = if (writer.ready) written(person.name, about, body) else null
         val intent =
             Intent(Intent.ACTION_SENDTO, Uri.fromParts(MAILTO, person.value, null))
                 .putExtra(Intent.EXTRA_EMAIL, arrayOf(person.value))
         draft.subject?.let { intent.putExtra(Intent.EXTRA_SUBJECT, it) }
-        intent.putExtra(Intent.EXTRA_TEXT, draft.text)
+        intent.putExtra(Intent.EXTRA_TEXT, written ?: draft.text)
         return when (
             val opened = router.open(intent, router.appsFor(intent), null, Capability.EMAIL)
         ) {
@@ -113,6 +118,14 @@ private constructor(
                 IntentOutcome.Failed(
                     context.getString(R.string.command_no_app, descriptor.displayName)
                 )
+        }
+    }
+
+    private suspend fun written(name: String, about: String?, body: String?): String? {
+        if (about == null && body == null) return null
+        val input = listOfNotNull(name.ifEmpty { null }, about, body).joinToString("\n")
+        return writer.write(Writer.Task.DRAFT_EMAIL, input, language, MAX_WORDS)?.trim()?.ifEmpty {
+            null
         }
     }
 
@@ -139,11 +152,18 @@ private constructor(
         private const val ABOUT = "about"
         private const val BODY = "body"
         private const val MAILTO = "mailto"
+        private const val MAX_WORDS = 150
 
-        fun both(context: Context, router: AppRouter, lexicon: Lexicon, directory: EmailDirectory) =
+        fun both(
+            context: Context,
+            router: AppRouter,
+            lexicon: Lexicon,
+            directory: EmailDirectory,
+            writer: Writer = Writer.None,
+        ) =
             listOf(
-                EmailCommand(context, router, lexicon, directory, address = false),
-                EmailCommand(context, router, lexicon, directory, address = true),
+                EmailCommand(context, router, lexicon, directory, writer, address = false),
+                EmailCommand(context, router, lexicon, directory, writer, address = true),
             )
     }
 }
