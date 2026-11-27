@@ -1,0 +1,57 @@
+<!--
+SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# Changelog
+
+All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android versionCode is
+`MAJOR * 10000 + MINOR * 100 + PATCH`.
+
+## 0.3.0 — unreleased (versionCode 300)
+
+The first release of Veya: an on-device, command-first assistant with no internet permission.
+
+### Understanding
+- Requests are classified on the phone with confidence scores. Veya asks which meaning you wanted
+  when two are equally likely, and asks for a missing detail ("navigate" → "Which place?"),
+  filling it from your next message.
+- Every word Veya understands lives in a language file, so languages can be added without code;
+  the engine follows the device's language list.
+- A leading wake word ("Veya, …") is ignored.
+
+### Answers on the phone
+- Battery, flashlight on and off, time, date, device and Android version.
+- Calculator: arithmetic in words or symbols, percentages, square roots.
+- Unit conversions for length, area, volume, weight, speed, temperature, time and
+  data sizes.
+- Dates: days until a date, what date is "3 weeks from now" or "10 days ago", named days such as
+  Christmas.
+- Calendar: your next event and what is on a given day (needs calendar access).
+
+### Commands done in your apps
+- Open apps and settings pages.
+- Timers, alarms and the alarm list; directions and places on a map; web search; links; music
+  and media search; photos, video and voice recordings; new calendar events.
+- Call or text a number, or a person by name from your contacts (needs contacts access).
+  Veya fills the request in; you confirm in the app.
+- Discovers which installed apps can do each task through standard Android intents; choose the
+  app Veya uses for each task on the home screen, or name one in the request.
+
+### Summarize, search and compose
+- Summarize long text, search across the phone and connected apps, and compose message and email
+  drafts that open in your own app. Drafts and summaries use Veya's rules and can use an
+  optional on-device language model when one is available.
+
+### Connected apps
+- Apps using the Veya SDK can answer questions from their own data and teach Veya their words at
+  runtime. Each app is off until you turn it on, with a limit on how sensitive its data may be.
+- SDK 0.2.0 (`org.prauga.assistant:assistant-sdk`, Apache-2.0).
+
+### Home and history
+- Home shows what Veya can do with an example for each capability, the apps sharing with Veya and
+  recent questions; "Try it" fills in an example without sending it.
+- Conversations are kept on the phone and can be deleted.
+
+### Privacy
+- No `INTERNET` permission, no accounts, ads or analytics. See `PrivacyPolicy.md`.
