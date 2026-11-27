@@ -28,7 +28,7 @@ hands the job to an app you already have.
 | Clock | "set a timer for 5 minutes", "wake me up at 7", "show my alarms" |
 | Places and web | "navigate to the station", "search the web for pasta recipes", "open example.org" |
 | Media and capture | "play some jazz", "take a photo", "record a voice note" |
-| Calendar | "add a meeting called standup to my calendar", "what's my next meeting", "am I free on friday" |
+| Calendar | "add lunch with Alex tomorrow at 1pm", "what's my next meeting", "am I free on friday" |
 | People | "call Sam Lee", "text mom saying hi", "call 555 0100" |
 | Calculator | "what's 18% of 240", "seven times six", "square root of 81" |
 | Conversions | "5 miles in km", "convert 212 f to celsius", "how many cups in a liter" |

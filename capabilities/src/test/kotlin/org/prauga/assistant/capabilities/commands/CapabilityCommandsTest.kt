@@ -137,6 +137,44 @@ class CapabilityCommandsTest {
             .forEach { (text, id) -> assertEquals(text, id, intentOf(text)) }
     }
 
+    /** The examples README.md and the store listing promise; keep them in step with this list. */
+    @Test
+    fun everyDocumentedExampleIsUnderstood() {
+        listOf(
+                "what's my battery" to "device.battery",
+                "turn on the flashlight" to "device.torch.on",
+                "turn off the flashlight" to "device.torch.off",
+                "what time is it" to "time.now",
+                "open wifi settings" to "settings.open",
+                "open camera" to "app.open",
+                "set a timer for 5 minutes" to TimerCommand.ID,
+                "wake me up at 7" to AlarmCommand.ID,
+                "show my alarms" to ShowAlarmsCommand.ID,
+                "navigate to the station" to MapCommand.ID,
+                "search the web for pasta recipes" to WebSearchCommand.ID,
+                "open example.org" to LinkCommand.ID,
+                "play some jazz" to PlayCommand.ID,
+                "take a photo" to "command.photo",
+                "record a voice note" to "command.audio",
+                "add lunch with Alex tomorrow at 1pm" to EventCommand.ID,
+                "what's my next meeting" to "calendar.next",
+                "am I free on friday" to "calendar.day",
+                "call Sam Lee" to ContactCommand.CALL_ID,
+                "text mom saying hi" to ContactCommand.TEXT_ID,
+                "call 555 0100" to CallCommand.ID,
+                "what's 18% of 240" to "math.calculate",
+                "seven times six" to "math.calculate",
+                "square root of 81" to "math.calculate",
+                "5 miles in km" to "math.convert",
+                "convert 212 f to celsius" to "math.convert",
+                "how many cups in a liter" to "math.convert",
+                "how many days until christmas" to "date.until",
+                "what date is 3 weeks from now" to "date.which",
+                "when is halloween" to "date.which",
+            )
+            .forEach { (text, id) -> assertEquals(text, id, intentOf(text)) }
+    }
+
     @Test
     fun everyHomeExampleIsUnderstoodAsItsCommand() {
         Capability.entries.forEach { capability ->

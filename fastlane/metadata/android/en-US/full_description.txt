@@ -6,7 +6,7 @@ What you can ask
 • Clock: "set a timer for 5 minutes", "wake me up at 7", "show my alarms"
 • Places and the web: "navigate to the station", "search the web for pasta recipes"
 • Media and camera: "play some jazz", "take a photo", "record a voice note"
-• Calendar: "what's my next meeting", "am I free on Friday", "add a meeting called standup to my calendar"
+• Calendar: "what's my next meeting", "am I free on Friday", "add lunch with Alex tomorrow at 1pm"
 • People: "call Sam Lee", "text mom saying hi"
 • Sums and conversions: "what's 18% of 240", "square root of 81", "5 miles in km"
 • Dates: "how many days until Christmas", "what date is 3 weeks from now"
