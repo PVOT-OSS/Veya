@@ -749,3 +749,13 @@ really | quite | rather | like | get | got | one | ok | okay | oh | yes | yeah
 
 [words summary.abbreviation]   # a dot after these doesn't end a sentence
 mr | mrs | ms | dr | prof | sr | jr | st | vs | etc | e.g | i.e | approx | fig | inc | ltd
+
+[words summary.verb]
+summarize | summarise | sum up | tl;dr | tldr | recap | condense
+
+[intent summary.text]   # the text follows; bare phrases first so they ask for it
+0.8 <summary.verb>(?: (?:this|that|it|the following|for me))*
+0.8 (?:give me |what's |what is |tell me )?the (?:gist|short version|summary) of(?: (?:this|that|it|the following))?
+0.8 <summary.verb>(?: (?:this|that|the following|for me))*:? {text=.+}
+0.8 (?:give me |what's |what is |tell me )?the (?:gist|short version|summary) of(?: (?:this|that|the following))?:? {text=.+}
+

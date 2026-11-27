@@ -223,6 +223,10 @@ class LexiconTest {
                 "search google for kotlin",
                 "search for kotlin on google",
                 "find the dentist in my calendar",
+                "summarize this",
+                "summarize: the meeting moved. bring slides.",
+                "tl;dr the meeting moved to friday",
+                "give me the gist of this: we won",
             )
         val ids =
             listOf(
@@ -260,6 +264,7 @@ class LexiconTest {
                 "calendar.day",
                 "command.call.contact",
                 "command.text.contact",
+                "summary.text",
             )
         var matched = 0
         ids.forEach { id ->

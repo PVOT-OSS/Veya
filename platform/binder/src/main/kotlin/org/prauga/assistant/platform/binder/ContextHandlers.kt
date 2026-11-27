@@ -7,6 +7,7 @@ import android.content.Context
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Summarizer
 
 object ContextHandlers {
     fun create(
@@ -18,6 +19,10 @@ object ContextHandlers {
         grants: IntegrationGrants,
     ): List<IntentHandler> {
         val replies = ContextReplies(context, engine, readiness)
-        return listOf(VocabularyHandler(context, lexicon, vocabulary, grants, replies))
+        val summaries = Summaries(context, Summarizer(lexicon))
+        return listOf(
+            VocabularyHandler(context, lexicon, vocabulary, grants, replies),
+            SummarizeTextHandler(context, lexicon, summaries),
+        )
     }
 }

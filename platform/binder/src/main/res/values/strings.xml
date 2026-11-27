@@ -13,4 +13,8 @@
     <string name="context_result_line">• %1$s (%2$s)</string>
     <string name="context_result_line_text">• %1$s: %2$s (%3$s)</string>
     <string name="context_flag_suffix">, %1$s</string>
+    <string name="intent_summarize_text">Summarize text</string>
+    <string name="summary_question">What should I summarize? Paste or type the text.</string>
+    <string name="summary_too_short">There isn\'t enough there to summarize. Paste the text after “summarize”, or turn on an app in Integrations to summarize what it shares.</string>
+    <string name="summary_text">In short: %1$s</string>
 </resources>
