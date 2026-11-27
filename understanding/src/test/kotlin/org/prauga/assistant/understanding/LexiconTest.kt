@@ -138,6 +138,7 @@ class LexiconTest {
                 "types" to listOf("messages", "notes"),
                 "flags" to listOf("unread"),
                 "scopes" to listOf("contacts", "calendar"),
+                "pages" to listOf("battery", "wifi"),
             )
         val sentences =
             listOf(
@@ -211,6 +212,8 @@ class LexiconTest {
                 "find sam in my contacts",
                 "search spotify for jazz",
                 "find milk",
+                "search for battery",
+                "find wifi settings",
             )
         val ids =
             listOf(

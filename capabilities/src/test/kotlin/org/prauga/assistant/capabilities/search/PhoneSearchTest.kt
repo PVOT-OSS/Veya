@@ -153,6 +153,13 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun aSettingsWordIsASearchNotABatteryQuestion() {
+        assertEquals(PhoneSearchHandler.ID, intentOf("search for battery"))
+        assertEquals(PhoneSearchHandler.ID, intentOf("find battery settings"))
+        assertEquals("device.battery", intentOf("battery level"))
+    }
+
+    @Test
     fun groupsWhatEachPlaceFoundBestFirst() {
         val text = reply("search my phone for milk")
         assertEquals(

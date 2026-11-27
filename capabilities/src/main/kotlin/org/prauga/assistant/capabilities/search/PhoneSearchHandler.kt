@@ -17,6 +17,7 @@ import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.platform.android.handlers.SettingsPage
 import org.prauga.assistant.understanding.Lexicon
 
 /**
@@ -51,7 +52,14 @@ class PhoneSearchHandler(
             }
             .toMap()
 
-    private val matcher = PatternMatcher.from(ID, lexicon.phrases(ID, mapOf(SCOPES to scopes.keys)))
+    private val matcher =
+        PatternMatcher.from(
+            ID,
+            lexicon.phrases(
+                ID,
+                mapOf(SCOPES to scopes.keys, PAGES to SettingsPage.words(lexicon).keys),
+            ),
+        )
 
     override fun match(utterance: Utterance): IntentMatch? = matcher.match(utterance)
 
@@ -108,6 +116,7 @@ class PhoneSearchHandler(
         private const val QUERY = "query"
         private const val APP = "app"
         private const val SCOPES = "scopes"
+        private const val PAGES = "pages"
         private const val SCOPE_WORDS = "search.source."
         private const val PER_GROUP = 3
         private const val TOTAL = 8
