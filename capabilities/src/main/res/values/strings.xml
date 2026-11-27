@@ -140,4 +140,5 @@
     <string name="search_excerpt">%1$s…</string>
     <string name="search_source_apps">Apps</string>
     <string name="search_source_settings">Settings</string>
+    <string name="search_source_contacts">Contacts</string>
 </resources>

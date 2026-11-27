@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.prauga.assistant.capabilities.R
 import org.prauga.assistant.capabilities.commands.CapabilityCommands
 import org.prauga.assistant.capabilities.commands.ContactDirectory
+import org.prauga.assistant.capabilities.commands.ContactPhone
 import org.prauga.assistant.capabilities.commands.WebSearchCommand
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextQuery
@@ -252,7 +253,8 @@ class PhoneSearchTest {
 
     @Test
     fun thePhoneSearchLooksInSettings() = runBlocking {
-        val search = PhoneSearch.create(context, lexicon, { emptyList() }, Dispatchers.Unconfined)
+        val search =
+            PhoneSearch.create(context, lexicon, { emptyList() }, io = Dispatchers.Unconfined)
         val match = checkNotNull(search.match(Utterance("search my phone for wifi")))
         val text = (search.execute(match) as IntentOutcome.Reply).text
         assertEquals(
@@ -261,6 +263,38 @@ class PhoneSearchTest {
                 context.getString(PlatformR.string.settings_page_wifi),
             text.lines().last(),
         )
+    }
+
+    @Test
+    fun findsContactsOnlyWhenVeyaMayAlreadyReadThem() = runBlocking {
+        val people =
+            listOf(
+                ContactPhone(1, "Sam Lee", "+15550101", primary = false, mobile = true),
+                ContactPhone(1, "Sam Lee", "+15550102", primary = true, mobile = false),
+                ContactPhone(2, "Samira Khan", "+15550300", primary = false, mobile = true),
+                ContactPhone(3, "Sam", "+15550400", primary = false, mobile = true),
+            )
+        val asked = mutableListOf<String>()
+        val directory = ContactDirectory { word ->
+            asked += word
+            people.filter { person ->
+                person.name.split(' ').any { it.startsWith(word, ignoreCase = true) }
+            }
+        }
+        var granted = true
+        val permissions =
+            object : PlatformGate {
+                override val sdkInt = 35
+
+                override fun isGranted(permission: String) = granted
+            }
+        val source = ContactsSource(context, directory, permissions)
+        assertEquals(listOf("Sam", "Sam Lee", "Samira Khan"), source.search("sam").map { it.title })
+        assertEquals(listOf("Sam Lee"), source.search("sam lee").map { it.title })
+        granted = false
+        asked.clear()
+        assertTrue(source.search("sam").isEmpty())
+        assertTrue(asked.isEmpty())
     }
 
     @Test
