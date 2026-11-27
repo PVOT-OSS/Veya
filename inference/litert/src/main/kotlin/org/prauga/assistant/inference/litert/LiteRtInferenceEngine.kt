@@ -80,6 +80,9 @@ class LiteRtInferenceEngine(private val cacheDir: String, private val nativeLibr
                         fail(model, config, e)
                     } catch (e: IllegalArgumentException) {
                         fail(model, config, e)
+                    } catch (e: LinkageError) {
+                        // 32-bit phones get no LiteRT-LM native library.
+                        fail(model, config, e)
                     }
                 engine = created
                 sampling = config
@@ -202,7 +205,7 @@ class LiteRtInferenceEngine(private val cacheDir: String, private val nativeLibr
             ComputeBackend.NPU -> Backend.NPU(nativeLibraryDir)
         }
 
-    private fun fail(model: LocalModel, config: InferenceConfig, cause: Exception): Nothing {
+    private fun fail(model: LocalModel, config: InferenceConfig, cause: Throwable): Nothing {
         mutableState.value = EngineState.Failed(model, config, cause.message)
         throw InferenceException(cause.message, cause)
     }
