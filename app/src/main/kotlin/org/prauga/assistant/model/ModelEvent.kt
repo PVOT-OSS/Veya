@@ -11,4 +11,6 @@ sealed interface ModelEvent {
     data class Remove(val id: String) : ModelEvent
 
     data object DismissOutcome : ModelEvent
+
+    data object Check : ModelEvent
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -87,6 +88,9 @@ fun ModelScreen(onBack: () -> Unit, viewModel: ModelViewModel = hiltViewModel())
                     }
                     state.outcome?.let {
                         Outcome(it) { viewModel.onEvent(ModelEvent.DismissOutcome) }
+                    }
+                    if (state.models.isNotEmpty()) {
+                        Check(state.check) { viewModel.onEvent(ModelEvent.Check) }
                     }
                 }
             }
@@ -181,6 +185,30 @@ private fun Outcome(outcome: ImportResult, onDismiss: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
+    }
+}
+
+@Composable
+private fun Check(check: ModelCheck, onCheck: () -> Unit) {
+    OutlinedButton(onClick = onCheck, enabled = check != ModelCheck.Writing) {
+        Text(stringResource(R.string.model_check))
+    }
+    val text =
+        when (check) {
+            ModelCheck.Idle -> null
+            ModelCheck.Writing -> stringResource(R.string.model_check_writing)
+            is ModelCheck.Written ->
+                stringResource(R.string.model_check_written, check.text, check.millis)
+            ModelCheck.Empty -> stringResource(R.string.model_check_nothing)
+        }
+    if (text != null) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color =
+                if (check == ModelCheck.Empty) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

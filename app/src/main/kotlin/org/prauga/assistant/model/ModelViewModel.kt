@@ -25,6 +25,7 @@ class ModelViewModel @Inject constructor(private val library: ModelLibrary) : Vi
             is ModelEvent.Import -> library.import(event.uri)
             is ModelEvent.Remove -> library.remove(event.id)
             ModelEvent.DismissOutcome -> library.dismissOutcome()
+            ModelEvent.Check -> library.check()
         }
     }
 

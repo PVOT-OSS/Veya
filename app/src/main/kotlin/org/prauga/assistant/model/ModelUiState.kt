@@ -11,7 +11,18 @@ data class ModelUiState(
     val models: List<ModelRow> = emptyList(),
     val importing: Boolean = false,
     val outcome: ImportResult? = null,
+    val check: ModelCheck = ModelCheck.Idle,
 )
+
+sealed interface ModelCheck {
+    data object Idle : ModelCheck
+
+    data object Writing : ModelCheck
+
+    data class Written(val text: String, val millis: Long) : ModelCheck
+
+    data object Empty : ModelCheck
+}
 
 data class ModelRow(
     val id: String,
@@ -35,6 +46,7 @@ internal fun modelState(
     failed: LocalModel?,
     importing: Boolean,
     outcome: ImportResult?,
+    check: ModelCheck = ModelCheck.Idle,
 ): ModelUiState =
     ModelUiState(
         models =
@@ -52,4 +64,5 @@ internal fun modelState(
             },
         importing = importing,
         outcome = outcome,
+        check = check,
     )

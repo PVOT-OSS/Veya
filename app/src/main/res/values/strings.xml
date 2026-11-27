@@ -90,6 +90,11 @@
     <string name="model_exists">A model with that file name is already imported.</string>
     <string name="model_no_space">Not enough free space: the model needs %1$s and %2$s is free.</string>
     <string name="model_failed">Couldn\'t copy the model file.</string>
+    <string name="model_check">Try the model</string>
+    <string name="model_check_writing">Writing a short summary…</string>
+    <string name="model_check_written">“%1$s” · %2$d ms</string>
+    <string name="model_check_nothing">The model wrote nothing. It may not run on this phone.</string>
+    <string name="model_check_input">The library will close early on Friday for the staff meeting and open again on Monday at nine. Books due over the weekend can be returned on Monday without a fine, and the book drop by the main door stays open the whole time.</string>
 
     <string name="history_title">Conversations</string>
     <string name="history_empty">No conversations yet</string>

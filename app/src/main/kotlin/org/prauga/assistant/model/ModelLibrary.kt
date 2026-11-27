@@ -7,6 +7,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
@@ -19,10 +20,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.prauga.assistant.ApplicationScope
+import org.prauga.assistant.R
 import org.prauga.assistant.inference.api.ImportResult
 import org.prauga.assistant.inference.api.InferenceEngine
 import org.prauga.assistant.inference.api.ModelStore
 import org.prauga.assistant.inference.writer.ModelWriter
+import org.prauga.assistant.understanding.Writer
 import timber.log.Timber
 
 /**
@@ -41,15 +44,16 @@ constructor(
 ) {
     private val importing = MutableStateFlow(false)
     private val outcome = MutableStateFlow<ImportResult?>(null)
+    private val checking = MutableStateFlow<ModelCheck>(ModelCheck.Idle)
 
     val state: Flow<ModelUiState> =
-        combine(store.models, engine.state, writer.failed, importing, outcome) {
-            models,
-            engineState,
-            failed,
-            busy,
-            result ->
-            modelState(models, engineState, failed, busy, result)
+        combine(
+            combine(store.models, engine.state, writer.failed, ::Triple),
+            importing,
+            outcome,
+            checking,
+        ) { (models, engineState, failed), busy, result, check ->
+            modelState(models, engineState, failed, busy, result, check)
         }
 
     fun import(uri: Uri) {
@@ -75,12 +79,33 @@ constructor(
         outcome.value = null
         scope.launch {
             writer.unload()
+            checking.value = ModelCheck.Idle
             store.delete(id)
         }
     }
 
     fun dismissOutcome() {
         outcome.value = null
+    }
+
+    /** Asks the model for a short summary of a sample text, so the user can see it work. */
+    fun check() {
+        if (checking.value == ModelCheck.Writing) return
+        checking.value = ModelCheck.Writing
+        scope.launch {
+            val language = context.resources.configuration.locales[0].toLanguageTag()
+            val start = SystemClock.elapsedRealtime()
+            val text =
+                writer.write(
+                    Writer.Task.SUMMARIZE,
+                    context.getString(R.string.model_check_input),
+                    language,
+                    CHECK_WORDS,
+                )
+            checking.value =
+                if (text == null) ModelCheck.Empty
+                else ModelCheck.Written(text, SystemClock.elapsedRealtime() - start)
+        }
     }
 
     private fun describe(resolver: ContentResolver, uri: Uri): Pair<String, Long?> =
@@ -119,5 +144,9 @@ constructor(
         } catch (e: SecurityException) {
             Timber.d(e, "The file permission was already gone")
         }
+    }
+
+    private companion object {
+        const val CHECK_WORDS = 30
     }
 }
