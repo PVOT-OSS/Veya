@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<resources>
+    <plurals name="writer_task_summarize">
+        <item quantity="one">Summarize the text the user gives you in at most %1$d word, in %2$s. Keep names, numbers and dates exactly as written. Reply with the summary only.</item>
+        <item quantity="other">Summarize the text the user gives you in at most %1$d words, in %2$s. Keep names, numbers and dates exactly as written. Reply with the summary only.</item>
+    </plurals>
+    <plurals name="writer_task_draft_message">
+        <item quantity="one">Write a short, friendly text message that says what the user describes, in at most %1$d word, in %2$s. Reply with the message only, without quotes.</item>
+        <item quantity="other">Write a short, friendly text message that says what the user describes, in at most %1$d words, in %2$s. Reply with the message only, without quotes.</item>
+    </plurals>
+    <plurals name="writer_task_draft_email">
+        <item quantity="one">Write an email that says what the user describes, in at most %1$d word, in %2$s. Start with a greeting and end with a sign-off without a name. Reply with the email body only.</item>
+        <item quantity="other">Write an email that says what the user describes, in at most %1$d words, in %2$s. Start with a greeting and end with a sign-off without a name. Reply with the email body only.</item>
+    </plurals>
+    <plurals name="writer_task_reply">
+        <item quantity="one">The user gives you a message they received. Write a natural reply to it, in at most %1$d word, in %2$s. Reply with the answer only, without quotes.</item>
+        <item quantity="other">The user gives you a message they received. Write a natural reply to it, in at most %1$d words, in %2$s. Reply with the answer only, without quotes.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,212 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.inference.writer
+
+import java.io.InputStream
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.prauga.assistant.inference.api.ComputeBackend
+import org.prauga.assistant.inference.api.EngineState
+import org.prauga.assistant.inference.api.ImportResult
+import org.prauga.assistant.inference.api.InferenceConfig
+import org.prauga.assistant.inference.api.InferenceEngine
+import org.prauga.assistant.inference.api.InferenceEvent
+import org.prauga.assistant.inference.api.InferenceException
+import org.prauga.assistant.inference.api.InferencePrompt
+import org.prauga.assistant.inference.api.InferenceStats
+import org.prauga.assistant.inference.api.LocalModel
+import org.prauga.assistant.inference.api.ModelFormat
+import org.prauga.assistant.inference.api.ModelStore
+import org.prauga.assistant.inference.api.PromptTurn
+import org.prauga.assistant.inference.api.RuntimeInfo
+import org.prauga.assistant.understanding.Writer
+
+class ModelWriterTest {
+    private val model =
+        LocalModel("a.litertlm", "a", "/models/a.litertlm", 10, ModelFormat.LITERT_LM)
+    private val engine = FakeEngine()
+    private val store = FakeStore(listOf(model))
+
+    private fun TestScope.writer(limits: WriterLimits = WriterLimits()) =
+        ModelWriter(
+            engine,
+            store,
+            { task, language, words -> "$task $language $words" },
+            backgroundScope,
+            limits,
+        )
+
+    @Test
+    fun notReadyWithoutAModel() = runTest {
+        store.models.value = emptyList()
+        val writer = writer()
+        assertFalse(writer.ready)
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(0, engine.loads)
+    }
+
+    @Test
+    fun loadsOnFirstWriteOnly() = runTest {
+        val writer = writer()
+        assertTrue(writer.ready)
+        assertEquals(0, engine.loads)
+        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals("one two three", writer.write(Writer.Task.REPLY, "text", "en", 10))
+        assertEquals(1, engine.loads)
+        assertEquals(ComputeBackend.CPU, engine.config?.backend)
+        assertEquals(false, engine.config?.thinking)
+        assertEquals("REPLY en 10", engine.prompts.last().systemInstruction)
+        assertTrue(engine.prompts.last().history.isEmpty())
+    }
+
+    @Test
+    fun unloadsAfterBeingIdle() = runTest {
+        val writer = writer(WriterLimits(idleMillis = 1_000))
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        advanceTimeBy(900)
+        runCurrent()
+        assertTrue(engine.state.value is EngineState.Ready)
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        advanceTimeBy(900)
+        runCurrent()
+        assertTrue(engine.state.value is EngineState.Ready)
+        advanceTimeBy(200)
+        runCurrent()
+        assertEquals(EngineState.Unloaded, engine.state.value)
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        assertEquals(2, engine.loads)
+    }
+
+    @Test
+    fun aModelThatFailsToLoadGivesNullAndIsNotReady() = runTest {
+        engine.failLoad = true
+        val writer = writer()
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertFalse(writer.ready)
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(1, engine.loads)
+    }
+
+    @Test
+    fun aFailedGenerationGivesNull() = runTest {
+        engine.failGenerate = true
+        val writer = writer()
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertTrue(writer.ready)
+    }
+
+    @Test
+    fun aSlowGenerationTimesOut() = runTest {
+        engine.chunkDelayMillis = 10_000
+        val writer = writer(WriterLimits(writeMillis = 5_000))
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+    }
+
+    @Test
+    fun stopsAtTheWordLimit() = runTest {
+        engine.reply = listOf("one ", "two ", "three ", "four ", "five")
+        val writer = writer()
+        assertEquals("one two", writer.write(Writer.Task.SUMMARIZE, "text", "en", 2))
+        assertEquals(3, engine.emitted)
+    }
+
+    @Test
+    fun writesOneTextAtATime() = runTest {
+        engine.chunkDelayMillis = 100
+        val writer = writer()
+        val results =
+            List(3) { async { writer.write(Writer.Task.SUMMARIZE, "text $it", "en", 10) } }
+                .awaitAll()
+        assertEquals(List(3) { "one two three" }, results)
+        assertEquals(1, engine.mostAtOnce)
+        assertEquals(1, engine.loads)
+    }
+
+    @Test
+    fun blankInputWritesNothing() = runTest {
+        assertNull(writer().write(Writer.Task.SUMMARIZE, " ", "en", 10))
+        assertEquals(0, engine.loads)
+    }
+
+    private class FakeStore(initial: List<LocalModel>) : ModelStore {
+        override val models = MutableStateFlow(initial)
+
+        override suspend fun refresh() = Unit
+
+        override suspend fun import(
+            fileName: String,
+            expectedBytes: Long?,
+            open: () -> InputStream,
+        ): ImportResult = ImportResult.Failed(null)
+
+        override suspend fun delete(id: String) = Unit
+    }
+
+    private class FakeEngine : InferenceEngine {
+        var loads = 0
+        var config: InferenceConfig? = null
+        var failLoad = false
+        var failGenerate = false
+        var chunkDelayMillis = 0L
+        var reply = listOf("one ", "two ", "three")
+        var emitted = 0
+        var running = 0
+        var mostAtOnce = 0
+        val prompts = mutableListOf<InferencePrompt>()
+        private val mutableState = MutableStateFlow<EngineState>(EngineState.Unloaded)
+
+        override val runtime =
+            RuntimeInfo("fake", "Fake", setOf(ModelFormat.LITERT_LM), setOf(ComputeBackend.CPU))
+        override val state: StateFlow<EngineState> = mutableState
+
+        override suspend fun load(model: LocalModel, config: InferenceConfig) {
+            loads++
+            this.config = config
+            if (failLoad) {
+                mutableState.value = EngineState.Failed(model, config, "broken")
+                throw InferenceException("broken")
+            }
+            mutableState.value = EngineState.Ready(model, config, 0)
+        }
+
+        override suspend fun unload() {
+            mutableState.value = EngineState.Unloaded
+        }
+
+        override suspend fun prepare(systemInstruction: String?, history: List<PromptTurn>) = Unit
+
+        override fun generate(prompt: InferencePrompt): Flow<InferenceEvent> = flow {
+            prompts += prompt
+            if (failGenerate) throw InferenceException("no")
+            running++
+            mostAtOnce = maxOf(mostAtOnce, running)
+            try {
+                for (chunk in reply) {
+                    delay(chunkDelayMillis)
+                    emitted++
+                    emit(InferenceEvent.Chunk(chunk))
+                }
+                emit(InferenceEvent.Done(InferenceStats(null, 0, reply.size, null)))
+            } finally {
+                running--
+            }
+        }
+
+        override suspend fun cancel() = Unit
+    }
+}

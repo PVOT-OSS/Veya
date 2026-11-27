@@ -47,6 +47,8 @@ include(":inference:api")
 
 include(":inference:litert")
 
+include(":inference:writer")
+
 include(":context-engine")
 
 include(":capabilities")
