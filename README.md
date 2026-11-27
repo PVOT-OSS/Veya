@@ -77,8 +77,8 @@ The debug build installs as `org.prauga.assistant.dev` next to a release build.
 | `:assistant-core` | Turns a message into assistant events; conversation store contract |
 | `:memory-engine` | Room database: conversations and the index of data connected apps share |
 | `:context-engine` | Asks connected apps for context, with grants, sensitivity limits and time limits |
-| `:capabilities` | Discovers what installed apps can do and routes commands to them |
-| `:platform:android` | Device handlers: battery, flashlight, apps, settings, time, date, calendar |
+| `:capabilities` | Discovers what installed apps can do, the preferred app for each, and the commands handed to them (including calls and texts to contacts) |
+| `:platform:android` | On-phone answers: battery, flashlight, opening apps and settings, time, date, device info, calculator, unit conversions, date maths, calendar |
 | `:platform:binder` | The service connected apps register with, live providers and their vocabulary |
 | `:inference:api`, `:inference:litert` | Optional on-device language model support (LiteRT-LM) |
 | `:assistant-sdk` | The library other apps embed to share context with Veya |
