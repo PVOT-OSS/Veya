@@ -20,6 +20,7 @@ import org.prauga.assistant.conversation.ConversationViewModel
 import org.prauga.assistant.history.HistoryScreen
 import org.prauga.assistant.home.HomeScreen
 import org.prauga.assistant.integrations.IntegrationsScreen
+import org.prauga.assistant.model.ModelScreen
 
 @Composable
 fun AppScaffold() {
@@ -47,6 +48,7 @@ fun AppScaffold() {
                     },
                     onShowIntegrations = { open(Screen.INTEGRATIONS) },
                     onShowHistory = { open(Screen.HISTORY) },
+                    onShowModel = { open(Screen.MODEL) },
                 )
             Screen.ASK ->
                 ConversationScreen(
@@ -65,6 +67,7 @@ fun AppScaffold() {
                     },
                 )
             Screen.INTEGRATIONS -> IntegrationsScreen(onBack = back)
+            Screen.MODEL -> ModelScreen(onBack = back)
         }
     }
 }
@@ -74,4 +77,5 @@ private enum class Screen {
     ASK,
     HISTORY,
     INTEGRATIONS,
+    MODEL,
 }

@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.model
+
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
+import java.io.InputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import org.prauga.assistant.ApplicationScope
+import org.prauga.assistant.inference.api.ImportResult
+import org.prauga.assistant.inference.api.InferenceEngine
+import org.prauga.assistant.inference.api.ModelStore
+import org.prauga.assistant.inference.writer.ModelWriter
+import timber.log.Timber
+
+/**
+ * Imports and removes model files. Copies run in the application scope so leaving the screen does
+ * not abandon a half-copied model.
+ */
+@Singleton
+class ModelLibrary
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
+    private val store: ModelStore,
+    private val writer: ModelWriter,
+    engine: InferenceEngine,
+    @ApplicationScope private val scope: CoroutineScope,
+) {
+    private val importing = MutableStateFlow(false)
+    private val outcome = MutableStateFlow<ImportResult?>(null)
+
+    val state: Flow<ModelUiState> =
+        combine(store.models, engine.state, writer.failed, importing, outcome) {
+            models,
+            engineState,
+            failed,
+            busy,
+            result ->
+            modelState(models, engineState, failed, busy, result)
+        }
+
+    fun import(uri: Uri) {
+        if (!importing.compareAndSet(expect = false, update = true)) return
+        outcome.value = null
+        scope.launch {
+            val resolver = context.contentResolver
+            val kept = keep(resolver, uri)
+            try {
+                val (name, size) = describe(resolver, uri)
+                outcome.value = store.import(name, size) { open(resolver, uri) }
+            } catch (e: IOException) {
+                Timber.w(e, "Could not read the chosen model file")
+                outcome.value = ImportResult.Failed(e.message)
+            } finally {
+                if (kept) release(resolver, uri)
+                importing.value = false
+            }
+        }
+    }
+
+    fun remove(id: String) {
+        outcome.value = null
+        scope.launch {
+            writer.unload()
+            store.delete(id)
+        }
+    }
+
+    fun dismissOutcome() {
+        outcome.value = null
+    }
+
+    private fun describe(resolver: ContentResolver, uri: Uri): Pair<String, Long?> =
+        try {
+            resolver
+                .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null)
+                ?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val name = cursor.getString(0)
+                    val size = if (cursor.isNull(1)) null else cursor.getLong(1)
+                    name?.let { it to size }
+                } ?: throw IOException("The chosen file has no name")
+        } catch (e: SecurityException) {
+            throw IOException(e.message, e)
+        }
+
+    private fun open(resolver: ContentResolver, uri: Uri): InputStream =
+        try {
+            resolver.openInputStream(uri) ?: throw IOException("The chosen file cannot be opened")
+        } catch (e: SecurityException) {
+            throw IOException(e.message, e)
+        }
+
+    private fun keep(resolver: ContentResolver, uri: Uri): Boolean =
+        try {
+            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            true
+        } catch (e: SecurityException) {
+            Timber.d(e, "The chosen file can only be read while Veya is open")
+            false
+        }
+
+    private fun release(resolver: ContentResolver, uri: Uri) {
+        try {
+            resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            Timber.d(e, "The file permission was already gone")
+        }
+    }
+}

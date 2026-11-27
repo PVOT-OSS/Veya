@@ -61,6 +61,7 @@ fun HomeScreen(
     onOpenConversation: (String) -> Unit,
     onShowIntegrations: () -> Unit,
     onShowHistory: () -> Unit,
+    onShowModel: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -75,6 +76,11 @@ fun HomeScreen(
                         painterResource(R.drawable.ic_apps),
                         stringResource(R.string.action_integrations),
                         onShowIntegrations,
+                    )
+                    PvotTopBarAction(
+                        painterResource(R.drawable.ic_model),
+                        stringResource(R.string.action_model),
+                        onShowModel,
                     )
                     PvotTopBarAction(
                         painterResource(R.drawable.ic_history),

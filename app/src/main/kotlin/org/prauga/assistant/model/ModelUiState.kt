@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.model
+
+import org.prauga.assistant.inference.api.EngineState
+import org.prauga.assistant.inference.api.ImportResult
+import org.prauga.assistant.inference.api.LocalModel
+
+data class ModelUiState(
+    val models: List<ModelRow> = emptyList(),
+    val importing: Boolean = false,
+    val outcome: ImportResult? = null,
+)
+
+data class ModelRow(
+    val id: String,
+    val name: String,
+    val sizeBytes: Long,
+    val status: ModelStatus,
+    /** Veya writes with the first model; any others wait until it is removed. */
+    val inUse: Boolean,
+)
+
+enum class ModelStatus {
+    NOT_LOADED,
+    LOADING,
+    LOADED,
+    FAILED,
+}
+
+internal fun modelState(
+    models: List<LocalModel>,
+    engine: EngineState,
+    failed: LocalModel?,
+    importing: Boolean,
+    outcome: ImportResult?,
+): ModelUiState =
+    ModelUiState(
+        models =
+            models.mapIndexed { index, model ->
+                val status =
+                    when {
+                        model == failed -> ModelStatus.FAILED
+                        engine is EngineState.Ready && engine.model == model -> ModelStatus.LOADED
+                        engine is EngineState.Loading && engine.model == model ->
+                            ModelStatus.LOADING
+                        engine is EngineState.Failed && engine.model == model -> ModelStatus.FAILED
+                        else -> ModelStatus.NOT_LOADED
+                    }
+                ModelRow(model.id, model.displayName, model.sizeBytes, status, index == 0)
+            },
+        importing = importing,
+        outcome = outcome,
+    )
