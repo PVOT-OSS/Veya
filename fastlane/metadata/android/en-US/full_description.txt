@@ -1,3 +1,27 @@
-Describe what the app does for the person using it, in plain sentences.
+Veya is an assistant that lives entirely on your phone. Type what you want and Veya does it straight away, either by answering itself or by opening one of your apps with the request filled in.
 
-No ads, no analytics, no tracking.
+Veya does not have the internet permission. Nothing you type, and nothing it reads, ever leaves your phone.
+
+What you can ask
+• Clock: "set a timer for 5 minutes", "wake me up at 7", "show my alarms"
+• Places and the web: "navigate to the station", "search the web for pasta recipes"
+• Media and camera: "play some jazz", "take a photo", "record a voice note"
+• Calendar: "what's my next meeting", "am I free on Friday", "add a meeting called standup to my calendar"
+• People: "call Sam Lee", "text mom saying hi"
+• Sums and conversions: "what's 18% of 240", "square root of 81", "5 miles in km"
+• Dates: "how many days until Christmas", "what date is 3 weeks from now"
+• Your phone: battery, flashlight, time, date, opening apps and settings pages
+• Summarize long text, search across your phone, and compose message or email drafts
+
+Works with the apps you already have
+Veya finds out what your installed apps can do through standard Android features and uses them for you. Choose which app Veya uses for each kind of task, or name one in your request. Apps that support Veya can also answer questions from their own data, once you turn them on.
+
+Clear and predictable
+Veya understands requests with fast on-device rules instead of a chatbot. If a request could mean two things, it asks which one you meant; if a detail is missing, it asks for it. Calls, texts and emails are only ever opened for you to confirm, never sent by Veya.
+
+Private by design
+• No internet permission, no accounts, no ads, no analytics, no tracking
+• Contacts and calendar are read only when you ask, only on the phone
+• Connected apps stay off until you turn each one on
+
+Free and open source under the GNU AGPL v3 or later.

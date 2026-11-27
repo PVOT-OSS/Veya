@@ -1,1 +1,1 @@
-A PVOT-OSS app. No ads, no tracking.
+An assistant that runs on your phone and works with your apps. No internet.
