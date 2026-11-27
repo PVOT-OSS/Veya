@@ -11,8 +11,9 @@ Veya (package `org.prauga.assistant`) is an on-device assistant published by Saa
 PVOT-OSS. This policy explains what the app does with your data.
 
 **In short: Veya has no accounts, no ads, no analytics and no tracking. It does not have the
-internet permission, so Android does not let it open a network connection. Nothing you type and
-nothing it reads leaves your phone.**
+internet permission, so Android does not let it open a network connection. Veya never sends what
+you type or what it reads anywhere. The only way its data can leave the phone is Android's own
+device backup, if you have turned that on (see [Backups](#backups)).**
 
 ## How Veya works
 
@@ -28,11 +29,12 @@ use it; the model runs on the phone too.
 
 ## What Veya stores
 
-All of it stays in the app's private storage on your phone:
+All of it is kept in the app's private storage on your phone:
 
 - **Conversations**: what you asked and what Veya answered, so you can look back. You can delete
   any conversation from the Conversations screen.
-- **Preferred apps**: which app you chose for each kind of task.
+- **Your settings**: which app you chose for each kind of task, which connected apps you turned on
+  and the most sensitive kind of data each may share.
 - **Data shared by connected apps**: when you turn on an app that supports Veya, items that app
   chooses to share (for example message snippets) are kept in a local index so Veya can answer
   quickly. Items expire when the sharing app says so, are removed when that app withdraws them, and
@@ -48,20 +50,23 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 
 | Permission | Why |
 | --- | --- |
-| Contacts (`READ_CONTACTS`) | To find the number when you ask Veya to call or text someone by name. Asked the first time you do so. Veya looks up only the name you said and does not copy or keep your contacts. |
-| Calendar (`READ_CALENDAR`) | To answer "what's my next meeting" and "what's on my calendar tomorrow". Asked the first time you ask. Veya reads only the events for the time you asked about and does not keep them. Veya cannot change your calendar; new events are added in your calendar app. |
+| Contacts (`READ_CONTACTS`) | To find the number when you ask Veya to call or text someone by name. Asked the first time you do so. Veya looks up only the name you said and does not copy your contacts. Its answer (the name and number it found) is saved in that conversation like any other answer. |
+| Calendar (`READ_CALENDAR`) | To answer "what's my next meeting" and "what's on my calendar tomorrow". Asked the first time you ask. Veya reads only the events for the time you asked about and does not copy your calendar. Its answer (the event titles and times) is saved in that conversation like any other answer. Veya cannot change your calendar; new events are added in your calendar app. |
 | Set alarms (`SET_ALARM`) | To hand alarms and timers to your clock app. It does not reveal any data. |
-| Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web search, media, camera, alarms, calendar, dialer, messaging, email, sharing, opening apps from the launcher) so it can list which installed apps can do each task and open the one you choose. It does not record which apps you have or send that list anywhere. |
+| Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
 | Connect to apps that support Veya (`org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`) | Veya's own permission, granted only to apps signed by the same developer, so that only Veya can connect to the sharing service inside apps that use the Veya SDK. Apps that support Veya stay off until you turn each one on, and you set the most sensitive kind of data each may share. |
-| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by an Android support library to keep the app's internal broadcasts private to the app. |
+| `org.prauga.assistant.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by an Android support library to keep the app's internal broadcasts private to the app. |
 
 Contacts and calendar are optional: if you deny them, everything else keeps working and Veya tells
 you why it could not answer.
 
 ## Backups
 
-Android may include the app's data in your device backup and in a transfer to a new device,
-following your device's backup settings.
+Veya lets Android include its data (conversations, your settings, data and words from connected
+apps) in your device backup and in a transfer to a new device, following your device's backup
+settings. A cloud backup is made and stored by Android and your backup provider, not by Veya. To
+keep Veya's data out of it, turn off backup for the device or delete the conversations you do not
+want kept.
 
 ## Children
 
