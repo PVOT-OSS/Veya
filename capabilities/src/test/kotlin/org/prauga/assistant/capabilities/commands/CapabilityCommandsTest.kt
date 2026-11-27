@@ -322,6 +322,8 @@ class CapabilityCommandsTest {
                 "add an event",
                 "email",
                 "write an email",
+                "draft a text",
+                "compose a message to sam lee",
             )
             .forEach { text ->
                 val resolution = engine.resolve(text)
@@ -501,5 +503,31 @@ class CapabilityCommandsTest {
         )
         assertEquals("The meeting tomorrow", intent.getStringExtra(Intent.EXTRA_SUBJECT))
         assertEquals(listOf("DRAFT_EMAIL|Sam Lee\nthe meeting tomorrow|en"), asked)
+    }
+
+    @Test
+    fun draftsATextAndAsksForTheWordsWhenMissing() {
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        assertEquals(DraftMessageCommand.ID, intentOf("draft a text to mom saying I'm late"))
+        assertEquals(TextCommand.ID, intentOf("write a text to 555 0100 saying hi"))
+        val outcome = run("Draft a text to Mom saying I'm late") as IntentOutcome.Reply
+        val text = started()
+        assertEquals("+15550200", text.data?.schemeSpecificPart)
+        assertEquals("I'm late", text.getStringExtra("sms_body"))
+        assertEquals(
+            "Opening Messaging with a text to Mom (+15550200) ready to send.",
+            outcome.text,
+        )
+        val asked = engine.resolve("compose a message to Sam Lee") as Resolution.MissingParameter
+        assertEquals("What should the message say?", asked.parameter.question)
+        val answered =
+            engine.resolve(
+                DraftMessageCommand.ID,
+                asked.candidate.match.entities + (asked.parameter.name to "On my way"),
+            ) as Resolution.Matched
+        runBlocking { answered.candidate.handler.execute(answered.candidate.match) }
+        val draft = started()
+        assertEquals("+15550102", draft.data?.schemeSpecificPart)
+        assertEquals("On my way", draft.getStringExtra("sms_body"))
     }
 }

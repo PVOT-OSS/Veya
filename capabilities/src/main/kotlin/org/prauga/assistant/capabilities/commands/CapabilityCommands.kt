@@ -21,6 +21,8 @@ object CapabilityCommands {
         preferred: (Capability) -> String? = { null },
     ): List<IntentHandler> {
         val router = AppRouter(context, preferred)
+        val people = ContactCommand.both(context, router, lexicon, contacts)
+        val texting = people.first { it.descriptor.id == ContactCommand.TEXT_ID }
         return listOf(
             TimerCommand(context, router, lexicon),
             AlarmCommand(context, router, lexicon, now),
@@ -34,7 +36,8 @@ object CapabilityCommands {
             TextCommand(context, router, lexicon),
         ) +
             CaptureCommand.all(context, router, lexicon) +
-            ContactCommand.both(context, router, lexicon, contacts) +
+            people +
+            DraftMessageCommand(context, lexicon, texting) +
             EmailCommand.both(context, router, lexicon, emails, writer)
     }
 }

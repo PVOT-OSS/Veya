@@ -784,3 +784,10 @@ saying | that says | to say | that
 0.95 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)?
 0.95 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? to {to}(?: (?:about|regarding|re) {about})?(?: (?:saying|that says|to say|that):? {body})?
 0.9 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? (?:about|regarding) {about} to {to}
+
+[intent compose.message]   # a contact's name; asks for the words when they are missing
+0.95 (?:draft|compose|write|prepare)(?: me)?(?: an?| the)? (?:text|message|sms|text message)
+0.95 (?:draft|compose|write|prepare)(?: me)?(?: an?| the)? (?:text|message|sms|text message) (?:to|for) {to}(?: (?:saying|that says|to say|that):? {body})?
+
+[intent command.text]   # drafts to a number
+0.95 (?:draft|compose|write|prepare)(?: me)?(?: an?| the)? (?:text|message|sms|text message) (?:to|for) {number=\+?[\d(][\d ()-]*\d}(?:(?: saying| that says| to say| that)?:? {subject})?

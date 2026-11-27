@@ -238,6 +238,9 @@ class LexiconTest {
                 "write an email to sam@example.com saying hi",
                 "draft an email about the report to alex",
                 "email",
+                "draft a text to mom saying i'm late",
+                "compose a message to sam",
+                "write a text to 555 0100 saying hi",
             )
         val ids =
             listOf(
@@ -279,6 +282,7 @@ class LexiconTest {
                 "summary.context",
                 "summary.context.messages",
                 "compose.email",
+                "compose.message",
             )
         var matched = 0
         ids.forEach { id ->

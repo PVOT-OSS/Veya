@@ -78,7 +78,9 @@ private constructor(
         val intent =
             if (text) {
                 Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", person.value, null)).also {
-                    body(person.rest)?.let { message -> it.putExtra(SMS_BODY, message) }
+                    (match.entities[BODY] ?: body(person.rest))?.let { message ->
+                        it.putExtra(SMS_BODY, message)
+                    }
                 }
             } else {
                 Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", person.value, null))
@@ -118,7 +120,10 @@ private constructor(
     companion object {
         const val CALL_ID = "command.call.contact"
         const val TEXT_ID = "command.text.contact"
-        private const val SUBJECT = "subject"
+
+        /** An optional entity holding the message, for requests that say it apart from the name. */
+        const val BODY = "body"
+        internal const val SUBJECT = "subject"
         private const val SMS_BODY = "sms_body"
 
         fun both(
