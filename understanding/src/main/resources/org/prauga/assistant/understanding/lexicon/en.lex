@@ -246,10 +246,6 @@ airplane | airplane mode | flight mode
 # What connected apps share
 # ---------------------------------------------------------------------------------------------
 
-[intent context.search]
-0.8 (search|look in|find in) (my )?{app=[\p{L}\p{N} ]+?} for {query=.+}
-0.75 (search|find|look up)( for)? {query}( in my apps)?
-
 [words vocabulary.filler]
 any | show | show me | find | list | get | give me | search | search for | do i have | do i have any | are there | are there any | what are | what are my | my | all | all my | the | latest | recent
 
@@ -699,3 +695,24 @@ veya | there | buddy | friend
 [intent talk.goodbye]
 0.95 (bye+|goodbye|good night|see you|see ya|later|cya)( <talk.name>)?
 
+# ---- Search everything on the phone: apps, settings, contacts, calendar, connected apps
+
+[words search.everywhere]
+phone | device | everything | everywhere
+
+[words search.source.apps]   # "search my <word> for" narrows the search to one place
+apps | applications
+[words search.source.settings]
+settings
+[words search.source.contacts]
+contacts | people
+[words search.source.calendar]
+calendar | events | agenda | schedule
+
+# <scopes> are the search.source.* words; {app} may also name a connected app.
+[intent search.phone]
+0.9 (search|look through|look in|go through) (my |the )?<search.everywhere> for {query=.+}
+0.9 (search for|search|find|look up|look for) {query=.+?} (on|in) (my |the )?<search.everywhere>
+0.85 (search for|search|find|look up|look for) {query=.+?} in (my |the )?{app=<scopes>}
+0.8 (search|look in|find in) (my )?{app=[\p{L}\p{N} ]+?} for {query=.+}
+0.75 (search|find|look up)( for)? {query}( in my apps)?

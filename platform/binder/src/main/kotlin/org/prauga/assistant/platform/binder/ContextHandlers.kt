@@ -18,9 +18,6 @@ object ContextHandlers {
         grants: IntegrationGrants,
     ): List<IntentHandler> {
         val replies = ContextReplies(context, engine, readiness)
-        return listOf(
-            ContextSearchHandler(context, lexicon, replies),
-            VocabularyHandler(context, lexicon, vocabulary, grants, replies),
-        )
+        return listOf(VocabularyHandler(context, lexicon, vocabulary, grants, replies))
     }
 }

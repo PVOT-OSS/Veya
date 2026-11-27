@@ -197,11 +197,10 @@ class ContextHandlersTest {
     }
 
     @Test
-    fun aDeclaredTypeWinsOverPlainSearch() {
+    fun aDeclaredTypeIsUnderstood() {
         registerApps()
         assertEquals(VocabularyHandler.ID, resolve("search texts for dinner")?.match?.intentId)
-        assertEquals(ContextSearchHandler.ID, resolve("search for dinner")?.match?.intentId)
-        assertEquals(ContextSearchHandler.ID, resolve("search spotify for jazz")?.match?.intentId)
+        assertEquals(Resolution.NoMatch, intents.resolve("search for dinner"))
     }
 
     @Test
@@ -257,20 +256,17 @@ class ContextHandlersTest {
     }
 
     @Test
-    fun plainSearchStillWorksAcrossApps() {
+    fun lookupAsksOnlyTheAppsTheUserTurnedOn() = runBlocking {
         registerApps()
-        assertTrue(reply("search for milk").contains("Groceries: milk, eggs (Notes)"))
-        assertEquals(
-            context.getString(R.string.context_nothing_found, "zebra"),
-            reply("search for zebra"),
-        )
+        val lookup = ContextLookup(engine, readiness)
+        assertEquals(listOf("Groceries"), lookup.find(ContextQuery(text = "milk")).map { it.title })
+        grants.set("org.prauga.notes", ContextGrant(false, Sensitivity.PERSONAL))
+        assertTrue(lookup.find(ContextQuery(text = "milk")).isEmpty())
     }
 
     @Test
-    fun separatesNothingEnabledFromNotAnswering() {
+    fun lookupIsEmptyWhenNothingIsOn() = runBlocking {
         enabled = false
-        assertEquals(context.getString(R.string.context_nothing_enabled), reply("search for milk"))
-        enabled = true
-        assertEquals(context.getString(R.string.context_unreachable), reply("search for milk"))
+        assertTrue(ContextLookup(engine, readiness).find(ContextQuery(text = "milk")).isEmpty())
     }
 }

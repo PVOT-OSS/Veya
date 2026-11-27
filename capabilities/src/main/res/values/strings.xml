@@ -122,4 +122,20 @@
     <string name="capability_add_event_example">Add lunch with Alex tomorrow at 1pm</string>
     <string name="capability_dial_example">Call 555 0100</string>
     <string name="capability_text_example">Text 555 0100 running late</string>
+
+    <string name="intent_search_phone">Search the phone</string>
+    <string name="search_question">What should I search for?</string>
+    <string name="search_nothing">Nothing on the phone matches “%1$s”.</string>
+    <string name="search_nothing_in">Nothing in %2$s matches “%1$s”.</string>
+    <plurals name="search_found">
+        <item quantity="one">Found %1$d match for “%2$s”:</item>
+        <item quantity="other">Found %1$d matches for “%2$s”:</item>
+    </plurals>
+    <string name="search_group">%1$s: %2$s</string>
+    <plurals name="search_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <string name="search_item_detail">%1$s (%2$s)</string>
+    <string name="search_excerpt">%1$s…</string>
 </resources>

@@ -1,0 +1,241 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.capabilities.search
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.prauga.assistant.capabilities.R
+import org.prauga.assistant.capabilities.commands.CapabilityCommands
+import org.prauga.assistant.capabilities.commands.ContactDirectory
+import org.prauga.assistant.capabilities.commands.WebSearchCommand
+import org.prauga.assistant.context.ContextItem
+import org.prauga.assistant.context.ContextQuery
+import org.prauga.assistant.context.ContextSource
+import org.prauga.assistant.intent.IntentDescriptor
+import org.prauga.assistant.intent.IntentEngine
+import org.prauga.assistant.intent.IntentHandler
+import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.PatternMatcher
+import org.prauga.assistant.intent.PlatformGate
+import org.prauga.assistant.intent.Resolution
+import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.platform.android.DeviceHandlers
+import org.prauga.assistant.understanding.Lexicon
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PhoneSearchTest {
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val lexicon = Lexicon.english()
+    private val gate =
+        object : PlatformGate {
+            override val sdkInt = 35
+
+            override fun isGranted(permission: String) = true
+        }
+    private val notes = ContextSource("org.prauga.notes", "Notes")
+    private val shared =
+        listOf(
+            ContextItem("n1", "note", "Groceries", "milk, eggs", notes, 1L),
+            ContextItem("n2", "note", "Milk", "", notes, 2L),
+        )
+    private val asked = mutableListOf<ContextQuery>()
+    private val connected: suspend (ContextQuery) -> List<ContextItem> = { query ->
+        asked += query
+        shared.filter {
+            it.title.contains(query.text.orEmpty(), ignoreCase = true) ||
+                it.content.contains(query.text.orEmpty(), ignoreCase = true)
+        }
+    }
+
+    private val vocabulary =
+        object : IntentHandler {
+            private val matcher =
+                PatternMatcher.from(
+                    VOCABULARY_ID,
+                    lexicon.phrases(
+                        VOCABULARY_ID,
+                        mapOf("types" to setOf("memos"), "flags" to setOf("unread")),
+                    ),
+                )
+            override val descriptor = IntentDescriptor(VOCABULARY_ID, VOCABULARY_ID)
+
+            override fun match(utterance: Utterance) = matcher.match(utterance)
+
+            override suspend fun execute(match: IntentMatch) = IntentOutcome.Reply("")
+        }
+
+    private fun source(scope: SearchScope, group: String, vararg titles: String) =
+        object : SearchSource {
+            override val scope = scope
+
+            override suspend fun search(query: String) =
+                titles
+                    .map { SearchHit(it, SearchRank.of(query, it), group) }
+                    .filter { it.rank > SearchRank.NONE }
+        }
+
+    private fun handler(sources: List<SearchSource>) =
+        PhoneSearchHandler(context, lexicon, sources, Dispatchers.Unconfined)
+
+    private val everything =
+        listOf(
+            source(SearchScope.APPS, "Apps", "Milk Tracker"),
+            source(SearchScope.CONTACTS, "Contacts", "Sam Milk"),
+            ConnectedAppsSource(context, connected),
+        )
+
+    private val engine =
+        IntentEngine(
+            DeviceHandlers.create(context, lexicon) +
+                CapabilityCommands.create(
+                    context,
+                    lexicon,
+                    contacts = ContactDirectory { emptyList() },
+                ) +
+                handler(everything) +
+                vocabulary,
+            gate,
+            Utterance.Fillers.of(lexicon),
+        )
+
+    private fun intentOf(text: String): String? =
+        (engine.resolve(text) as? Resolution.Matched)?.candidate?.match?.intentId
+
+    private fun reply(text: String): String = runBlocking {
+        val candidate = (engine.resolve(text) as Resolution.Matched).candidate
+        (candidate.handler.execute(candidate.match) as IntentOutcome.Reply).text
+    }
+
+    @Test
+    fun everySearchPhraseMeansOneIntent() {
+        listOf(
+                "search for milk",
+                "find milk",
+                "look up milk",
+                "search my phone for milk",
+                "search the phone for milk",
+                "look up milk on my phone",
+                "search for milk on my phone",
+                "find sam in my contacts",
+                "search my contacts for sam",
+                "search spotify for jazz",
+            )
+            .forEach { assertEquals(it, PhoneSearchHandler.ID, intentOf(it)) }
+    }
+
+    @Test
+    fun webAndAppWordsKeepTheirOwnIntents() {
+        assertEquals(WebSearchCommand.ID, intentOf("search the web for kotlin"))
+        assertEquals(WebSearchCommand.ID, intentOf("search for kotlin online"))
+        assertEquals(VOCABULARY_ID, intentOf("search my memos for milk"))
+        assertEquals("command.map", intentOf("find coffee near me"))
+    }
+
+    @Test
+    fun groupsWhatEachPlaceFoundBestFirst() {
+        val text = reply("search my phone for milk")
+        assertEquals(
+            listOf(
+                context.resources.getQuantityString(R.plurals.search_found, 4, 4, "milk"),
+                "Notes: Milk, Groceries (milk, eggs)",
+                "Apps: Milk Tracker",
+                "Contacts: Sam Milk",
+            ),
+            text.lines(),
+        )
+        assertEquals("milk", asked.last().text)
+    }
+
+    @Test
+    fun saysHonestlyWhenNothingMatches() {
+        assertEquals(context.getString(R.string.search_nothing, "zebra"), reply("search for zebra"))
+        assertEquals(
+            context.getString(R.string.search_nothing_in, "milk", "spotify"),
+            reply("search spotify for milk"),
+        )
+    }
+
+    @Test
+    fun namingAPlaceSearchesOnlyThere() {
+        assertEquals(
+            listOf(
+                context.resources.getQuantityString(R.plurals.search_found, 1, 1, "milk"),
+                "Contacts: Sam Milk",
+            ),
+            reply("search my contacts for milk").lines(),
+        )
+        assertTrue(reply("search notes for eggs").contains("Notes: Groceries (milk, eggs)"))
+    }
+
+    @Test
+    fun capsEachPlaceAndTheWholeReply() = runBlocking {
+        val many =
+            listOf(
+                source(SearchScope.APPS, "Apps", "Pay 1", "Pay 2", "Pay 3", "Pay 4", "Pay 5"),
+                source(SearchScope.SETTINGS, "Settings", "Pay settings"),
+                source(SearchScope.CONTACTS, "Contacts", "Payton A", "Payton B", "Payton C"),
+                source(SearchScope.CALENDAR, "Calendar", "Pay rent", "Pay tax", "Pay bill"),
+            )
+        val text =
+            (handler(many).execute(IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "pay")))
+                    as IntentOutcome.Reply)
+                .text
+        val lines = text.lines()
+        assertEquals(
+            context.resources.getQuantityString(R.plurals.search_found, 12, 12, "pay"),
+            lines[0],
+        )
+        val shown = lines.drop(1).sumOf { line -> line.substringAfter(": ").split(", ").size }
+        assertEquals(8, shown)
+        assertTrue(lines.contains("Apps: Pay 1, Pay 2, Pay 3 and 2 more"))
+        assertTrue(lines.contains("Settings: Pay settings"))
+    }
+
+    @Test
+    fun aSlowPlaceDoesNotHoldUpTheRest() = runBlocking {
+        val slow =
+            object : SearchSource {
+                override val scope = SearchScope.CONNECTED
+                override val timeoutMillis = 50L
+
+                override suspend fun search(query: String): List<SearchHit> {
+                    delay(10_000)
+                    return listOf(SearchHit("Late", SearchRank.EXACT, "Slow"))
+                }
+            }
+        val sources = listOf(slow, source(SearchScope.APPS, "Apps", "Milk Tracker"))
+        val text =
+            (handler(sources)
+                    .execute(IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "milk")))
+                    as IntentOutcome.Reply)
+                .text
+        assertEquals("Apps: Milk Tracker", text.lines().last())
+    }
+
+    @Test
+    fun ranksExactThenPrefixThenWordThenAnywhere() {
+        assertEquals(SearchRank.EXACT, SearchRank.of("milk", "Milk"))
+        assertEquals(SearchRank.PREFIX, SearchRank.of("milk", "Milk Tracker"))
+        assertEquals(SearchRank.WORD, SearchRank.of("milk", "Sam Milk"))
+        assertEquals(SearchRank.WORD, SearchRank.of("milk", "oat-milk"))
+        assertEquals(SearchRank.CONTAINS, SearchRank.of("milk", "Buttermilk"))
+        assertEquals(SearchRank.NONE, SearchRank.of("milk", "Mil"))
+        assertEquals(SearchRank.NONE, SearchRank.of("milk", "Eggs"))
+    }
+
+    private companion object {
+        const val VOCABULARY_ID = "context.vocabulary"
+    }
+}

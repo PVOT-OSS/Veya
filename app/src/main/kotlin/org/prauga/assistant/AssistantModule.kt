@@ -19,6 +19,7 @@ import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.capabilities.CapabilityScanner
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.capabilities.commands.CapabilityCommands
+import org.prauga.assistant.capabilities.search.PhoneSearch
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.ConversationStore
@@ -30,6 +31,7 @@ import org.prauga.assistant.memory.MemoryEngine
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
 import org.prauga.assistant.platform.binder.ContextHandlers
+import org.prauga.assistant.platform.binder.ContextLookup
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.VocabularyStore
@@ -66,6 +68,7 @@ object AssistantModule {
                 (0 until locales.size()).map { locales[it] }
             }
         ) { lexicon ->
+            val lookup = ContextLookup(contextEngine, live)
             IntentEngine(
                 DeviceHandlers.create(context, lexicon) +
                     CapabilityCommands.create(context, lexicon, preferred = preferred::of) +
@@ -76,7 +79,8 @@ object AssistantModule {
                         live,
                         vocabulary,
                         grants,
-                    ),
+                    ) +
+                    PhoneSearch.create(context, lexicon, lookup::find),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
             )

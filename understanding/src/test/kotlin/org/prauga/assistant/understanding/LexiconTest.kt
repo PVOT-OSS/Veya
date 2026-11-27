@@ -133,7 +133,12 @@ class LexiconTest {
     @Test
     fun requiredWordsNeverRejectAMatch() {
         val lexicon = Lexicon.english()
-        val lists = mapOf("types" to listOf("messages", "notes"), "flags" to listOf("unread"))
+        val lists =
+            mapOf(
+                "types" to listOf("messages", "notes"),
+                "flags" to listOf("unread"),
+                "scopes" to listOf("contacts", "calendar"),
+            )
         val sentences =
             listOf(
                 "set a timer for 10 minutes",
@@ -201,6 +206,11 @@ class LexiconTest {
                 "how many cups in a liter",
                 "convert 212 f to celsius",
                 "square root of 81",
+                "search my phone for milk",
+                "look up dentist on my phone",
+                "find sam in my contacts",
+                "search spotify for jazz",
+                "find milk",
             )
         val ids =
             listOf(
@@ -211,7 +221,7 @@ class LexiconTest {
                 "time.now",
                 "date.today",
                 "app.open",
-                "context.search",
+                "search.phone",
                 "context.vocabulary",
                 "context.vocabulary.messages",
                 "command.timer",

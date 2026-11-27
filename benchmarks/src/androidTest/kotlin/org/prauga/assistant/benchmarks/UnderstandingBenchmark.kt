@@ -10,6 +10,7 @@ import java.util.Locale
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.capabilities.commands.CapabilityCommands
+import org.prauga.assistant.capabilities.search.PhoneSearch
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.AndroidPlatformGate
@@ -70,7 +71,9 @@ class UnderstandingBenchmark {
 
     private fun engine() =
         IntentEngine(
-            DeviceHandlers.create(context, lexicon) + CapabilityCommands.create(context, lexicon),
+            DeviceHandlers.create(context, lexicon) +
+                CapabilityCommands.create(context, lexicon) +
+                PhoneSearch.create(context, lexicon, { emptyList() }),
             AndroidPlatformGate(context),
             Utterance.Fillers.of(lexicon),
         )

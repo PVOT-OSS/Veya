@@ -11,6 +11,7 @@ android {
 dependencies {
     api(libs.kotlinx.coroutines.core)
     implementation(project(":platform:android"))
+    implementation(project(":context-engine"))
     implementation(libs.androidx.annotation)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
