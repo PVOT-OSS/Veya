@@ -8,6 +8,7 @@ import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Summarizer
+import org.prauga.assistant.understanding.Writer
 
 object ContextHandlers {
     fun create(
@@ -17,9 +18,10 @@ object ContextHandlers {
         readiness: ContextReadiness,
         vocabulary: VocabularySource,
         grants: IntegrationGrants,
+        writer: Writer = Writer.None,
     ): List<IntentHandler> {
         val replies = ContextReplies(context, engine, readiness)
-        val summaries = Summaries(context, Summarizer(lexicon))
+        val summaries = Summaries(context, Summarizer(lexicon), writer)
         return listOf(
             VocabularyHandler(context, lexicon, vocabulary, grants, replies),
             SummarizeTextHandler(context, lexicon, summaries),

@@ -27,6 +27,7 @@ import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Resolution
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Writer
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -44,9 +45,26 @@ class SummaryHandlersTest {
 
             override suspend fun ensureConnected(timeoutMillis: Long) = Unit
         }
+    private val writer =
+        object : Writer {
+            override var ready = false
+            var answer: String? = null
+            val inputs = mutableListOf<String>()
+
+            override suspend fun write(
+                task: Writer.Task,
+                input: String,
+                language: String,
+                maxWords: Int,
+            ): String? {
+                assertEquals(Writer.Task.SUMMARIZE, task)
+                inputs += input
+                return answer
+            }
+        }
     private val intents =
         IntentEngine(
-            ContextHandlers.create(context, lexicon, engine, readiness, vocabulary, grants),
+            ContextHandlers.create(context, lexicon, engine, readiness, vocabulary, grants, writer),
             object : PlatformGate {
                 override val sdkInt = 35
 
@@ -260,5 +278,33 @@ class SummaryHandlersTest {
             context.getString(R.string.summary_too_short),
             reply("summarize my unread messages"),
         )
+    }
+
+    @Test
+    fun letsTheOnDeviceWriterSummarizeWhenItIsReady() {
+        writer.ready = true
+        writer.answer = "The park gets a budget."
+        assertEquals(
+            context.getString(R.string.summary_text, "The park gets a budget."),
+            reply("summarize $article"),
+        )
+        assertEquals(article, writer.inputs.last())
+        connectMessages()
+        writer.answer = "Sam moved dinner to 9."
+        val summary = reply("summarize messages from sam")
+        assertTrue(summary, summary.endsWith("\nSam moved dinner to 9."))
+        assertTrue(writer.inputs.last(), writer.inputs.last().contains("Bring wine to dinner."))
+    }
+
+    @Test
+    fun fallsBackWhenTheWriterHasNothing() {
+        val extractive = reply("summarize $article")
+        writer.ready = true
+        writer.answer = "  "
+        assertEquals(extractive, reply("summarize $article"))
+        writer.answer = "ignored"
+        val asked = writer.inputs.size
+        assertEquals(context.getString(R.string.summary_too_short), reply("summarize hi there"))
+        assertEquals(asked, writer.inputs.size)
     }
 }

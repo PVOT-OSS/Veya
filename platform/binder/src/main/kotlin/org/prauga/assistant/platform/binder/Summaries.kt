@@ -6,25 +6,37 @@ package org.prauga.assistant.platform.binder
 import android.content.Context
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.understanding.Summarizer
+import org.prauga.assistant.understanding.Writer
 
-internal class Summaries(private val context: Context, private val summarizer: Summarizer) {
-    fun ofText(text: String): String {
+/** Summaries by the on-device [writer] when it is ready, else by the extractive [summarizer]. */
+internal class Summaries(
+    private val context: Context,
+    private val summarizer: Summarizer,
+    private val writer: Writer,
+) {
+    suspend fun ofText(text: String): String {
         val trimmed = text.trim()
         val summary = summarizer.summarize(trimmed)
         if (summary == trimmed) return context.getString(R.string.summary_too_short)
-        return context.getString(R.string.summary_text, summary)
+        return context.getString(R.string.summary_text, written(trimmed) ?: summary)
     }
 
-    fun ofItems(items: List<ContextItem>): String {
+    suspend fun ofItems(items: List<ContextItem>): String {
+        val header =
+            context.resources.getQuantityString(
+                R.plurals.summary_items_header,
+                items.size,
+                items.size,
+            )
+        if (writer.ready) {
+            val input = items.joinToString("\n") { line(it, it.content) }
+            written(input)?.let {
+                return header + '\n' + it
+            }
+        }
         val picks = summarizer.pick(items.map { it.content.ifBlank { it.title } }, ITEM_SENTENCES)
         return buildString {
-            append(
-                context.resources.getQuantityString(
-                    R.plurals.summary_items_header,
-                    items.size,
-                    items.size,
-                )
-            )
+            append(header)
             var at = 0
             while (at < picks.size) {
                 val index = picks[at].text
@@ -34,28 +46,33 @@ internal class Summaries(private val context: Context, private val summarizer: S
                     sentences.append(' ').append(picks[at].sentence)
                     at++
                 }
-                val item = items[index]
                 append('\n')
-                append(
-                    if (item.content.isBlank())
-                        context.getString(
-                            R.string.context_result_line,
-                            item.title,
-                            item.source.label,
-                        )
-                    else
-                        context.getString(
-                            R.string.context_result_line_text,
-                            item.title,
-                            sentences,
-                            item.source.label,
-                        )
-                )
+                append(line(items[index], sentences))
             }
+        }
+    }
+
+    private fun line(item: ContextItem, text: CharSequence): String =
+        if (item.content.isBlank())
+            context.getString(R.string.context_result_line, item.title, item.source.label)
+        else
+            context.getString(
+                R.string.context_result_line_text,
+                item.title,
+                text,
+                item.source.label,
+            )
+
+    private suspend fun written(input: String): String? {
+        if (!writer.ready) return null
+        val language = context.resources.configuration.locales[0].toLanguageTag()
+        return writer.write(Writer.Task.SUMMARIZE, input, language, MAX_WORDS)?.trim()?.takeIf {
+            it.isNotEmpty()
         }
     }
 
     private companion object {
         const val ITEM_SENTENCES = 5
+        const val MAX_WORDS = 80
     }
 }

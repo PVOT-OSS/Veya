@@ -35,6 +35,7 @@ import org.prauga.assistant.platform.binder.ContextLookup
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.VocabularyStore
+import org.prauga.assistant.understanding.Writer
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class IoDispatcher
 
@@ -61,6 +62,7 @@ object AssistantModule {
         live: LiveProviders,
         vocabulary: VocabularyStore,
         grants: IntegrationGrants,
+        writer: Writer,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -79,6 +81,7 @@ object AssistantModule {
                         live,
                         vocabulary,
                         grants,
+                        writer,
                     ) +
                     PhoneSearch.create(context, lexicon, lookup::find),
                 AndroidPlatformGate(context),
@@ -122,4 +125,7 @@ object AssistantModule {
     @Singleton
     fun donatedContext(memory: MemoryEngine, engine: ContextEngine): DonatedContextStore =
         memory.donatedContext(engine)
+
+    /** No on-device model yet: summaries and drafts use their own rules. */
+    @Provides @Singleton fun writer(): Writer = Writer.None
 }
