@@ -12,6 +12,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.context.ContextEngine
+import org.prauga.assistant.context.ContextFlagInfo
+import org.prauga.assistant.context.ContextGrant
+import org.prauga.assistant.context.ContextItem
+import org.prauga.assistant.context.ContextProvider
+import org.prauga.assistant.context.ContextProviderDescriptor
+import org.prauga.assistant.context.ContextQuery
+import org.prauga.assistant.context.ContextSource
+import org.prauga.assistant.context.ContextTypeInfo
+import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.PlatformGate
@@ -53,6 +62,69 @@ class SummaryHandlersTest {
             "It rained all afternoon. " +
             "Council members said the park budget will be reviewed again next year. " +
             "Work on the park starts in spring."
+
+    private val queries = mutableListOf<ContextQuery>()
+    private val messagesSource = ContextSource("org.prauga.messages", "Messages")
+    private val messageType =
+        ContextTypeInfo(
+            "message",
+            "Messages",
+            listOf("messages", "texts", "message"),
+            listOf(ContextFlagInfo("unread", listOf("unread", "new"))),
+        )
+
+    private fun message(id: String, who: String, text: String, isUnread: Boolean) =
+        ContextItem(
+            id,
+            "message",
+            who,
+            text,
+            messagesSource,
+            10L,
+            sensitivity = Sensitivity.SENSITIVE,
+            metadata = mapOf("unread" to isUnread.toString()),
+        )
+
+    private val messages =
+        listOf(
+            message("m1", "Sam", "Dinner at 8? I booked the Italian place on Main Street.", true),
+            message("m2", "Alex", "The package arrives tomorrow.", false),
+            message("m3", "Sam", "Dinner moved to 9. The Italian place was full at 8.", true),
+            message("m4", "Mia", "Happy birthday!", true),
+            message("m5", "Lee", "Can you send the slides? The meeting starts at 10.", true),
+            message("m6", "Sam", "Bring wine to dinner.", true),
+        )
+
+    private fun connectMessages(items: List<ContextItem> = messages) {
+        val provider =
+            object : ContextProvider {
+                override val descriptor =
+                    ContextProviderDescriptor(
+                        "live:org.prauga.messages",
+                        "org.prauga.messages",
+                        "Messages",
+                        setOf("message"),
+                        Sensitivity.SENSITIVE,
+                        listOf(messageType),
+                    )
+
+                override suspend fun query(query: ContextQuery): List<ContextItem> {
+                    queries += query
+                    val words = query.text?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+                    return items.filter { item ->
+                        words.isEmpty() ||
+                            words.any {
+                                item.title.contains(it, true) || item.content.contains(it, true)
+                            }
+                    }
+                }
+            }
+        grants.set("org.prauga.messages", ContextGrant(true, Sensitivity.SENSITIVE))
+        vocabulary.put(AppVocabulary("org.prauga.messages", "Messages", listOf(messageType)))
+        engine.register(provider)
+    }
+
+    private fun lines(text: String) = text.lines().drop(1)
 
     private fun resolve(text: String) = (intents.resolve(text) as? Resolution.Matched)?.candidate
 
@@ -114,5 +186,79 @@ class SummaryHandlersTest {
             SummarizeTextHandler.original("what’s the gist of x", "what's the gist of x", 19),
         )
         assertNull(SummarizeTextHandler.original("other", "summarize x", 10))
+    }
+
+    @Test
+    fun summarizesWhatAConnectedAppShares() {
+        connectMessages()
+        assertEquals(
+            SummarizeContextHandler.ID,
+            resolve("summarize my unread messages")?.match?.intentId,
+        )
+        val summary = reply("summarize my unread messages")
+        assertTrue(
+            summary,
+            summary.startsWith(
+                context.resources.getQuantityString(R.plurals.summary_items_header, 5, 5)
+            ),
+        )
+        assertTrue(summary, !summary.contains("Alex"))
+        assertTrue(summary, lines(summary).size in 1..5)
+        assertTrue(summary, lines(summary).all { it.endsWith("(Messages)") })
+        assertEquals(setOf("message"), queries.last().types)
+    }
+
+    @Test
+    fun summarizesWhatSomeoneSaid() {
+        connectMessages()
+        val summary = reply("summarize messages from sam")
+        assertEquals("sam", queries.last().text)
+        assertTrue(summary, lines(summary).all { it.startsWith("• Sam: ") })
+        reply("summarize what sam said")
+        assertEquals("sam", queries.last().text)
+        assertEquals(setOf("message"), queries.last().types)
+        assertEquals(SummarizeContextHandler.ID, resolve("tl;dr my unread")?.match?.intentId)
+    }
+
+    @Test
+    fun keepsShortListsWhole() {
+        connectMessages(listOf(messages[1], messages[3]))
+        val summary = reply("summarize my messages")
+        assertEquals(
+            listOf(
+                context.getString(
+                    R.string.context_result_line_text,
+                    "Alex",
+                    "The package arrives tomorrow.",
+                    "Messages",
+                ),
+                context.getString(
+                    R.string.context_result_line_text,
+                    "Mia",
+                    "Happy birthday!",
+                    "Messages",
+                ),
+            ),
+            lines(summary),
+        )
+    }
+
+    @Test
+    fun respectsGrantsAndSensitivity() {
+        connectMessages()
+        grants.set("org.prauga.messages", ContextGrant(true, Sensitivity.PERSONAL))
+        assertEquals(
+            context.getString(R.string.context_nothing_of, "unread messages"),
+            reply("summarize my unread messages"),
+        )
+        grants.set("org.prauga.messages", ContextGrant(false, Sensitivity.SENSITIVE))
+        assertEquals(
+            SummarizeTextHandler.ID,
+            resolve("summarize my unread messages")?.match?.intentId,
+        )
+        assertEquals(
+            context.getString(R.string.summary_too_short),
+            reply("summarize my unread messages"),
+        )
     }
 }

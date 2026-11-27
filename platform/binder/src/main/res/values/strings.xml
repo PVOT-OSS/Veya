@@ -17,4 +17,9 @@
     <string name="summary_question">What should I summarize? Paste or type the text.</string>
     <string name="summary_too_short">There isn\'t enough there to summarize. Paste the text after “summarize”, or turn on an app in Integrations to summarize what it shares.</string>
     <string name="summary_text">In short: %1$s</string>
+    <string name="intent_summarize_context">Summarize what your apps share</string>
+    <plurals name="summary_items_header">
+        <item quantity="one">The gist of %1$d item:</item>
+        <item quantity="other">The gist of %1$d items:</item>
+    </plurals>
 </resources>

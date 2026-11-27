@@ -227,6 +227,11 @@ class LexiconTest {
                 "summarize: the meeting moved. bring slides.",
                 "tl;dr the meeting moved to friday",
                 "give me the gist of this: we won",
+                "summarize my unread messages",
+                "summarize messages from sam",
+                "summarize my unread",
+                "summarize what sam said",
+                "give me the gist of my notes",
             )
         val ids =
             listOf(
@@ -265,6 +270,8 @@ class LexiconTest {
                 "command.call.contact",
                 "command.text.contact",
                 "summary.text",
+                "summary.context",
+                "summary.context.messages",
             )
         var matched = 0
         ids.forEach { id ->

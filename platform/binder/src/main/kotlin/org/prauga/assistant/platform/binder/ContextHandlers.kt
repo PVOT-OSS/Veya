@@ -23,6 +23,7 @@ object ContextHandlers {
         return listOf(
             VocabularyHandler(context, lexicon, vocabulary, grants, replies),
             SummarizeTextHandler(context, lexicon, summaries),
+            SummarizeContextHandler(context, lexicon, vocabulary, grants, replies, summaries),
         )
     }
 }

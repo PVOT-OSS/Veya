@@ -20,15 +20,11 @@ internal class ContextReplies(
         keep: (ContextItem) -> Boolean = { true },
         tags: (ContextItem) -> List<String> = { emptyList() },
     ): IntentOutcome {
-        if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {
-            return IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled))
-        }
-        readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
-        val result = engine.query(query)
-        if (result.items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
-            return IntentOutcome.Reply(context.getString(R.string.context_unreachable))
-        }
-        val items = result.items.filter(keep)
+        val items =
+            when (val found = find(query, keep)) {
+                is Found.Status -> return found.outcome
+                is Found.Items -> found.items
+            }
         if (items.isEmpty()) return IntentOutcome.Reply(emptyText)
         return IntentOutcome.Reply(
             buildString {
@@ -60,9 +56,35 @@ internal class ContextReplies(
         )
     }
 
+    /** The items [query] finds that [keep] accepts, or why no app could be asked. */
+    suspend fun find(query: ContextQuery, keep: (ContextItem) -> Boolean): Found {
+        if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {
+            return Found.Status(
+                IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled))
+            )
+        }
+        readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
+        val result = engine.query(query)
+        if (result.items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
+            return Found.Status(
+                IntentOutcome.Reply(context.getString(R.string.context_unreachable))
+            )
+        }
+        return Found.Items(result.items.filter(keep))
+    }
+
+    sealed interface Found {
+        class Status(val outcome: IntentOutcome) : Found
+
+        class Items(val items: List<ContextItem>) : Found
+    }
+
     fun nothingFound(text: String): String = context.getString(R.string.context_nothing_found, text)
 
     fun nothingOf(what: String): String = context.getString(R.string.context_nothing_of, what)
+
+    fun nothingFor(request: VocabularyPhrases.Request): String =
+        request.subject?.let(::nothingFound) ?: nothingOf(request.asked)
 
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 300L
