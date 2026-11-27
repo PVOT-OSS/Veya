@@ -727,3 +727,25 @@ calendar | events | agenda | schedule
 0.8 (search for|search|find|look up|look for) (<search.article> )?{query=.+?} in (my |the )?{app=[\p{L}\p{N} ]+?}( app)?
 0.8 (search for|search|find|look up|look for)
 0.75 (search|find|look up)( for)? (<search.article> )?{query}( in my apps)?
+
+# ---- Summaries: pasted text, or what connected apps share
+
+[words summary.stop]   # words that say little about what a text is about
+a | an | the | and | or | but | nor | so | yet | if | then | than | that | this | these | those
+i | me | my | mine | myself | we | us | our | ours | you | your | yours | he | him | his | she
+her | hers | it | its | they | them | their | theirs | what | which | who | whom | whose
+am | is | are | was | were | be | been | being | have | has | had | having | do | does | did
+doing | will | would | shall | should | can | could | may | might | must | ought
+i'm | i've | i'll | i'd | you're | you've | you'll | you'd | he's | she's | it's | we're
+we've | we'll | they're | they've | they'll | that's | there's | here's | what's | let's
+don't | doesn't | didn't | isn't | aren't | wasn't | weren't | won't | wouldn't | can't
+cannot | couldn't | shouldn't | haven't | hasn't | hadn't
+of | in | on | at | by | for | with | about | against | between | into | through | during
+before | after | above | below | to | from | up | down | out | off | over | under | again
+further | once | here | there | when | where | why | how | all | any | both | each | few
+more | most | other | some | such | no | not | only | own | same | too | very | just | also
+as | until | while | because | s | t | now | ever | even | still | much | many | well
+really | quite | rather | like | get | got | one | ok | okay | oh | yes | yeah
+
+[words summary.abbreviation]   # a dot after these doesn't end a sentence
+mr | mrs | ms | dr | prof | sr | jr | st | vs | etc | e.g | i.e | approx | fig | inc | ltd

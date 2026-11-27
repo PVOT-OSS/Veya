@@ -17,6 +17,7 @@ import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
 import org.prauga.assistant.understanding.Durations
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Summarizer
 import org.prauga.assistant.understanding.Times
 
 @RunWith(AndroidJUnit4::class)
@@ -25,6 +26,7 @@ class UnderstandingBenchmark {
     private val lexicon = Lexicon.english()
     private val times = Times(lexicon)
     private val durations = Durations(lexicon)
+    private val summarizer = Summarizer(lexicon)
     private val now = ZonedDateTime.now()
 
     @Test
@@ -47,6 +49,11 @@ class UnderstandingBenchmark {
     @Test
     fun parseDuration() {
         Latency.measure("parse.duration") { durations.parse("an hour and a half") }
+    }
+
+    @Test
+    fun summarize() {
+        Latency.measure("summary.extract") { summarizer.summarize(ARTICLE) }
     }
 
     @Test
@@ -80,5 +87,15 @@ class UnderstandingBenchmark {
 
     private companion object {
         const val LOAD_ITERATIONS = 200
+        const val ARTICLE =
+            "The city council approved the new park budget on Monday. " +
+                "The budget gives the park a playground, a pond and new trees. " +
+                "Several residents spoke at the meeting, and most of them asked for more " +
+                "benches and better lighting along the paths. " +
+                "It rained all afternoon. " +
+                "Council members said the park budget will be reviewed again next year. " +
+                "Work on the park starts in spring and should take about eight months. " +
+                "Dr. Lee, who chairs the committee, called it a good day for the city. " +
+                "The next meeting is on the 3rd of March."
     }
 }
