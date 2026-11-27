@@ -98,8 +98,20 @@ class ModelWriterTest {
         val writer = writer()
         assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
         assertFalse(writer.ready)
+        assertEquals(model, writer.failed.value)
         assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
         assertEquals(1, engine.loads)
+    }
+
+    @Test
+    fun unloadingForgetsAFailedLoad() = runTest {
+        engine.failLoad = true
+        val writer = writer()
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        engine.failLoad = false
+        writer.unload()
+        assertTrue(writer.ready)
+        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
     }
 
     @Test

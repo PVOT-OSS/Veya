@@ -7,6 +7,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
@@ -58,14 +61,17 @@ class ModelWriter(
 ) : Writer {
     private val mutex = Mutex()
     private var idleUnload: Job? = null
-    @Volatile private var failedModel: LocalModel? = null
+    private val failedModel = MutableStateFlow<LocalModel?>(null)
+
+    /** The model that could not be loaded, until it is unloaded or replaced. */
+    val failed: StateFlow<LocalModel?> = failedModel.asStateFlow()
 
     init {
         scope.launch { models.refresh() }
     }
 
     override val ready: Boolean
-        get() = models.models.value.firstOrNull()?.let { it != failedModel } == true
+        get() = models.models.value.firstOrNull()?.let { it != failedModel.value } == true
 
     override suspend fun write(
         task: Writer.Task,
@@ -74,7 +80,7 @@ class ModelWriter(
         maxWords: Int,
     ): String? {
         val model = models.models.value.firstOrNull() ?: return null
-        if (model == failedModel || input.isBlank() || maxWords <= 0) return null
+        if (model == failedModel.value || input.isBlank() || maxWords <= 0) return null
         val words = minOf(maxWords, limits.maxWords)
         return try {
             val prompt =
@@ -103,6 +109,7 @@ class ModelWriter(
     suspend fun unload() {
         mutex.withLock {
             idleUnload?.cancel()
+            failedModel.value = null
             engine.unload()
         }
     }
@@ -115,7 +122,7 @@ class ModelWriter(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failedModel = model
+            failedModel.value = model
             engine.unload()
             false
         }
