@@ -3,19 +3,46 @@
 
 package org.prauga.assistant
 
+import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import org.prauga.assistant.inference.api.FileModelStore
+import org.prauga.assistant.inference.api.InferenceEngine
+import org.prauga.assistant.inference.api.ModelStore
+import org.prauga.assistant.inference.litert.LiteRtInferenceEngine
+import org.prauga.assistant.inference.writer.ModelWriter
+import org.prauga.assistant.inference.writer.ResourceTaskInstructions
 import org.prauga.assistant.understanding.Writer
 
-/**
- * No on-device model yet: summaries and drafts use their own rules. Kept apart from
- * [AssistantModule] so the module that loads a model replaces this file alone.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 object WriterModule {
-    @Provides @Singleton fun writer(): Writer = Writer.None
+    @Provides
+    @Singleton
+    fun inferenceEngine(@ApplicationContext context: Context): InferenceEngine =
+        LiteRtInferenceEngine(context.cacheDir.path, context.applicationInfo.nativeLibraryDir)
+
+    @Provides
+    @Singleton
+    fun modelStore(@ApplicationContext context: Context): ModelStore =
+        FileModelStore(File(context.filesDir, MODELS_DIRECTORY))
+
+    @Provides
+    @Singleton
+    fun modelWriter(
+        @ApplicationContext context: Context,
+        engine: InferenceEngine,
+        store: ModelStore,
+        @ApplicationScope scope: CoroutineScope,
+    ): ModelWriter = ModelWriter(engine, store, ResourceTaskInstructions(context), scope)
+
+    @Provides fun writer(model: ModelWriter): Writer = model
+
+    private const val MODELS_DIRECTORY = "models"
 }

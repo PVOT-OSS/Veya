@@ -3,7 +3,10 @@
 
 plugins { alias(libs.plugins.pvot.android.library) }
 
-android { namespace = "org.prauga.assistant.inference.litert" }
+android {
+    namespace = "org.prauga.assistant.inference.litert"
+    defaultConfig { consumerProguardFiles("consumer-rules.pro") }
+}
 
 dependencies {
     api(project(":inference:api"))
