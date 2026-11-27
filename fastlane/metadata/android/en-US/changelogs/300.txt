@@ -6,4 +6,4 @@ First release of Veya, the on-device assistant.
 - Summarize, search and compose drafts on the phone
 - Choose which app Veya uses for each task
 
-No internet permission: nothing leaves your phone.
+No internet permission: Veya sends nothing anywhere.

@@ -1,6 +1,6 @@
 Veya is an assistant that lives entirely on your phone. Type what you want and Veya does it straight away, either by answering itself or by opening one of your apps with the request filled in.
 
-Veya does not have the internet permission. Nothing you type, and nothing it reads, ever leaves your phone.
+Veya does not have the internet permission. It never sends what you type, or anything it reads, anywhere.
 
 What you can ask
 • Clock: "set a timer for 5 minutes", "wake me up at 7", "show my alarms"

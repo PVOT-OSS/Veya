@@ -10,8 +10,8 @@ chatbot: you type what you want ("set a timer for 10 minutes", "call Sam", "what
 tomorrow") and Veya understands it with fast on-device rules, then either answers straight away or
 hands the job to an app you already have.
 
-- **On-device.** Veya has no `INTERNET` permission. Nothing you type, and nothing it reads, leaves
-  the phone.
+- **On-device.** Veya has no `INTERNET` permission and never sends what you type or what it reads
+  anywhere. Its data leaves the phone only in Android's own device backup, if you use it.
 - **Works with any app.** Veya discovers what installed apps can do through standard Android
   contracts (alarms, maps, web search, media, camera, calendar, dialer, messaging, email, sharing)
   and uses them for you. Apps that add the optional [Veya SDK](assistant-sdk/) can also answer
