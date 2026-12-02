@@ -146,6 +146,20 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun aSearchWithNothingToLookForAsksWhatToFind() {
+        listOf("search", "find", "look up", "search for", "search my phone", "search my phone for")
+            .forEach {
+                val resolution = engine.resolve(it)
+                assertTrue(it, resolution is Resolution.MissingParameter)
+                assertEquals(
+                    it,
+                    PhoneSearchHandler.ID,
+                    (resolution as Resolution.MissingParameter).candidate.match.intentId,
+                )
+            }
+    }
+
+    @Test
     fun aMisspelledSearchIsSuggested() {
         assertEquals(Resolution.NoMatch, engine.resolve("serch for milk"))
         assertEquals(PhoneSearchHandler.ID, engine.suggest("serch for milk").first().match.intentId)

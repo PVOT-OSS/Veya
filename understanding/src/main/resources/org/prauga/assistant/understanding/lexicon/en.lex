@@ -711,10 +711,13 @@ calendar | events | agenda | schedule
 
 # <scopes> are the search.source.* words; {app} may also name a connected app, never "for …".
 # <pages> are the settings.page.* words: "search for battery" is a search, not a battery question.
+# A request without anything to look for ("search my phone") asks what to search for.
 [intent search.phone]
 0.9 (search|look through|look in|go through) (my |the )?<search.everywhere> for {query=.+}
+0.9 (search|look through|look in|go through) (my |the )?<search.everywhere>( for)?
 0.9 (search for|search|find|look up|look for) {query=.+?} (on|in) (my |the )?<search.everywhere>
 0.85 (search for|search|find|look up|look for) {query=.+?} in (my |the )?{app=<scopes>}
 0.85 (search for|search|find|look up|look for) {query=<pages>}( settings)?
 0.8 (search|look in|find in) (my )?{app=(?!for )[\p{L}\p{N} ]+?} for {query=.+}
+0.8 (search for|search|find|look up|look for)
 0.75 (search|find|look up)( for)? {query}( in my apps)?
