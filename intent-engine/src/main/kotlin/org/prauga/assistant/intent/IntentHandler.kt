@@ -28,8 +28,17 @@ data class IntentDescriptor(
     fun supports(sdkInt: Int): Boolean = sdkInt >= minSdk && (maxSdk == null || sdkInt <= maxSdk)
 }
 
-/** A detail an intent needs; [question] is what to ask the user when it is missing. */
-data class IntentParameter(val name: String, val required: Boolean, val question: String? = null)
+/**
+ * A detail an intent needs; [question] is what to ask the user when it is missing. A [verbatim]
+ * detail, like the words of a message, takes the answer as it is, even when it reads like a
+ * request.
+ */
+data class IntentParameter(
+    val name: String,
+    val required: Boolean,
+    val question: String? = null,
+    val verbatim: Boolean = false,
+)
 
 data class IntentMatch(
     val intentId: String,

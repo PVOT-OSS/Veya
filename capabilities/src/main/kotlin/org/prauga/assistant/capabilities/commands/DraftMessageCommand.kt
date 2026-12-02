@@ -36,6 +36,7 @@ class DraftMessageCommand(context: Context, lexicon: Lexicon, private val textin
                         BODY,
                         required = true,
                         context.getString(R.string.command_draft_message_body),
+                        verbatim = true,
                     ),
                 ),
             requiredPermissions = setOf(Manifest.permission.READ_CONTACTS),

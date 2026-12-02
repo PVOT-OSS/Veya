@@ -193,6 +193,25 @@ class AssistantTest {
     }
 
     @Test
+    fun aVerbatimDetailTakesTheAnswerEvenWhenItReadsLikeARequest() = runTest {
+        val draft =
+            handler(
+                "draft",
+                "draft a text( saying (?<body>.+))?",
+                parameters =
+                    listOf(IntentParameter("body", required = true, "Saying?", verbatim = true)),
+            ) {
+                IntentOutcome.Reply("draft ${it.entities["body"]}")
+            }
+        val assistant = assistant(draft, handler("battery", "battery"))
+        val asked = assistant.submit(null, "draft a text").toList()
+        val id = (asked[0] as AssistantEvent.TurnStarted).conversationId
+        val missing = asked[1] as AssistantEvent.MissingDetail
+        val answered = assistant.answer(id, missing.choice, "body", "Battery").toList()
+        assertEquals("draft Battery", (answered[1] as AssistantEvent.Reply).text)
+    }
+
+    @Test
     fun suggestsCloseCommandsWhenNothingMatches() = runTest {
         val alarm = handler("alarm", "(set|create) (an )?alarm( for (?<time>.+))?")
         val assistant =

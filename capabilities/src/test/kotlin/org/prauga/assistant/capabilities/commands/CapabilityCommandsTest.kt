@@ -546,6 +546,7 @@ class CapabilityCommandsTest {
         )
         val asked = engine.resolve("compose a message to Sam Lee") as Resolution.MissingParameter
         assertEquals("What should the message say?", asked.parameter.question)
+        assertTrue("“hi” or “call me” is the message, not a request", asked.parameter.verbatim)
         val answered =
             engine.resolve(
                 DraftMessageCommand.ID,

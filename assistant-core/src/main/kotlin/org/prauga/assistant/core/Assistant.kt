@@ -36,7 +36,7 @@ class Assistant(
 
     /**
      * The user's reply to a missing-detail question: fills [parameter] of [choice] with [text],
-     * unless [text] is a request of its own, which then wins.
+     * unless [text] is a request of its own, which then wins. A verbatim parameter always takes it.
      */
     fun answer(
         conversationId: String,
@@ -50,7 +50,12 @@ class Assistant(
         emit(AssistantEvent.TurnStarted(conversationId))
         store.append(conversationId, StoredMessage(MessageKind.USER, trimmed, clock()))
         val engine = engines()
-        val fresh = engine.resolve(trimmed)
+        val verbatim =
+            engine.registered
+                .firstOrNull { it.id == choice.intentId }
+                ?.parameters
+                ?.any { it.name == parameter && it.verbatim } == true
+        val fresh = if (verbatim) Resolution.NoMatch else engine.resolve(trimmed)
         val resolution =
             if (fresh != Resolution.NoMatch) fresh
             else engine.resolve(choice.intentId, choice.entities + (parameter to trimmed))
