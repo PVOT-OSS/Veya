@@ -33,7 +33,9 @@ any policy follow-up.
 > the device; Veya has no internet permission, does not copy or share contacts, and never places a
 > call or sends a message itself. Its on-screen answer (the name and number found) is kept only in
 > the conversation history on the phone, which the user can delete. Without the permission, every other feature keeps
-> working and calling or texting a number still works.
+> working and calling or texting a number still works. If the user has already granted the
+> permission, a phone search the user types ("search my phone for Sam") also lists the contact
+> names that match the search; a search never requests the permission.
 
 **User-initiated:** yes, only in response to a request the user typed.
 
@@ -50,7 +52,9 @@ any policy follow-up.
 > on-screen answer is kept only in the conversation history on the phone, which the user can
 > delete. Veya has no internet permission. Veya cannot change calendars: new events are created by opening
 > the user's calendar app with the details filled in. Without the permission, every other feature
-> keeps working.
+> keeps working. If the user has already granted the permission, a phone search the user types
+> ("search my phone for dentist") also lists events in the next 30 days whose titles match the
+> search; a search never requests the permission.
 
 **User-initiated:** yes, only in response to a question the user typed.
 
