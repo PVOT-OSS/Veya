@@ -217,6 +217,8 @@ class LexiconTest {
                 "search for milk for dinner",
                 "search my phone",
                 "search for",
+                "find my notes",
+                "find the dentist in my calendar",
             )
         val ids =
             listOf(

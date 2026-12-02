@@ -146,6 +146,23 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun looksForWhatFollowsMyOrThe() {
+        mapOf(
+                "find my notes" to "notes",
+                "look up the weather" to "weather",
+                "find a restaurant" to "restaurant",
+                "find the dentist in my calendar" to "dentist",
+                "look up my mom on my phone" to "mom",
+                "find my" to "my",
+            )
+            .forEach { (text, query) ->
+                val match = (engine.resolve(text) as Resolution.Matched).candidate.match
+                assertEquals(text, PhoneSearchHandler.ID, match.intentId)
+                assertEquals(text, query, match.entities["query"])
+            }
+    }
+
+    @Test
     fun aSearchWithNothingToLookForAsksWhatToFind() {
         listOf("search", "find", "look up", "search for", "search my phone", "search my phone for")
             .forEach {

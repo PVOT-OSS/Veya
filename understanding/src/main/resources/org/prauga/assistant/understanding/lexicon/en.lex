@@ -700,6 +700,9 @@ veya | there | buddy | friend
 [words search.everywhere]
 phone | device | everything | everywhere
 
+[words search.article]   # dropped before what to look for: "find my notes" looks for "notes"
+my | the | a | an
+
 [words search.source.apps]   # "search my <word> for" narrows the search to one place
 apps | applications
 [words search.source.settings]
@@ -715,9 +718,9 @@ calendar | events | agenda | schedule
 [intent search.phone]
 0.9 (search|look through|look in|go through) (my |the )?<search.everywhere> for {query=.+}
 0.9 (search|look through|look in|go through) (my |the )?<search.everywhere>( for)?
-0.9 (search for|search|find|look up|look for) {query=.+?} (on|in) (my |the )?<search.everywhere>
-0.85 (search for|search|find|look up|look for) {query=.+?} in (my |the )?{app=<scopes>}
+0.9 (search for|search|find|look up|look for) (<search.article> )?{query=.+?} (on|in) (my |the )?<search.everywhere>
+0.85 (search for|search|find|look up|look for) (<search.article> )?{query=.+?} in (my |the )?{app=<scopes>}
 0.85 (search for|search|find|look up|look for) {query=<pages>}( settings)?
 0.8 (search|look in|find in) (my )?{app=(?!for )[\p{L}\p{N} ]+?} for {query=.+}
 0.8 (search for|search|find|look up|look for)
-0.75 (search|find|look up)( for)? {query}( in my apps)?
+0.75 (search|find|look up)( for)? (<search.article> )?{query}( in my apps)?
