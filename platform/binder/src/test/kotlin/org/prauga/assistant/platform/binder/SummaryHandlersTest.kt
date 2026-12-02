@@ -182,7 +182,9 @@ class SummaryHandlersTest {
             context.getString(R.string.summary_question),
             (resolution as Resolution.MissingParameter).parameter.question,
         )
-        assertTrue(intents.resolve("give me the gist") !is Resolution.Matched)
+        listOf("give me the gist", "what's the short version", "tl;dr").forEach {
+            assertTrue(it, intents.resolve(it) is Resolution.MissingParameter)
+        }
     }
 
     @Test

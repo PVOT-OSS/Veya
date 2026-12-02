@@ -232,6 +232,8 @@ class LexiconTest {
                 "summarize my unread",
                 "summarize what sam said",
                 "give me the gist of my notes",
+                "give me the gist",
+                "what's the short version",
             )
         val ids =
             listOf(

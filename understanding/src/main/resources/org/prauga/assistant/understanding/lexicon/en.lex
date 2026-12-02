@@ -754,15 +754,16 @@ mr | mrs | ms | dr | prof | sr | jr | st | vs | etc | e.g | i.e | approx | fig |
 summarize | summarise | sum up | tl;dr | tldr | recap | condense
 
 [intent summary.text]   # the text follows; bare phrases first so they ask for it
+# "the gist of" is one group so that "the" and "of" alone don't make a request look close
 0.8 <summary.verb>(?: (?:this|that|it|the following|for me))*
-0.8 (?:give me |what's |what is |tell me )?the (?:gist|short version|summary) of(?: (?:this|that|it|the following))?
+0.8 (?:give me |what's |what is |tell me )?(?:the gist|the short version|the summary)(?: of(?: (?:this|that|it|the following))?)?
 0.8 <summary.verb>(?: (?:this|that|the following|for me))*:? {text=.+}
-0.8 (?:give me |what's |what is |tell me )?the (?:gist|short version|summary) of(?: (?:this|that|the following))?:? {text=.+}
+0.8 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: (?:this|that|the following))?:? {text=.+}
 
 # <types> and <flags> are the words connected apps teach Veya, as in context.vocabulary.
 [intent summary.context]
 0.95 <summary.verb>(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
-0.95 (?:give me |what's |what is |tell me )?the (?:gist|short version|summary) of(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
+0.95 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
 
 [intent summary.context.messages]
 0.95 <summary.verb>(?: <vocabulary.filler>)* {flag=<flags>}
