@@ -75,7 +75,13 @@ class PhoneSearchHandler(
         val query = match.entities[QUERY].orEmpty()
         val named = match.entities[APP]
         val scope = named?.let(scopes::get)
-        val chosen = if (scope == null) sources else sources.filter { it.scope == scope }
+        // A name that isn't a place on the phone can only be a connected app.
+        val chosen =
+            when {
+                scope != null -> sources.filter { scope.covers(it.scope) }
+                named != null -> sources.filter { it.scope == SearchScope.CONNECTED }
+                else -> sources
+            }
         val found = coroutineScope {
             chosen.map { source -> async { look(source, query) } }.awaitAll()
         }

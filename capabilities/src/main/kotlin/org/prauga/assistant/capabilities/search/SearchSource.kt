@@ -9,7 +9,12 @@ enum class SearchScope {
     SETTINGS,
     CONTACTS,
     CALENDAR,
-    CONNECTED,
+    CONNECTED;
+
+    /**
+     * Whether a search narrowed to this place looks in [other]: "my apps" includes what they share.
+     */
+    fun covers(other: SearchScope): Boolean = other == this || (this == APPS && other == CONNECTED)
 }
 
 data class SearchHit(val title: String, val rank: Int, val group: String)

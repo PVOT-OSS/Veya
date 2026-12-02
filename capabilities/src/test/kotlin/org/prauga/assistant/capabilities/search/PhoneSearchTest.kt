@@ -251,6 +251,44 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun namingAConnectedAppLooksOnlyInConnectedApps() = runBlocking {
+        val looked = mutableListOf<SearchScope>()
+        val recording =
+            SearchScope.entries.map { place ->
+                object : SearchSource {
+                    override val scope = place
+
+                    override suspend fun search(query: String): List<SearchHit> {
+                        looked += place
+                        return emptyList()
+                    }
+                }
+            }
+        val search = handler(recording)
+        search.execute(
+            IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "jazz", "app" to "spotify"))
+        )
+        assertEquals(listOf(SearchScope.CONNECTED), looked)
+        looked.clear()
+        search.execute(
+            IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "milk", "app" to "apps"))
+        )
+        assertEquals(setOf(SearchScope.APPS, SearchScope.CONNECTED), looked.toSet())
+    }
+
+    @Test
+    fun myAppsIncludesWhatConnectedAppsShare() {
+        assertEquals(
+            listOf(
+                context.resources.getQuantityString(R.plurals.search_found, 3, 3, "milk"),
+                "Notes: Milk, Groceries (milk, eggs)",
+                "Apps: Milk Tracker",
+            ),
+            reply("search for milk in my apps").lines(),
+        )
+    }
+
+    @Test
     fun capsEachPlaceAndTheWholeReply() = runBlocking {
         val many =
             listOf(
