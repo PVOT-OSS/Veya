@@ -588,6 +588,22 @@ class CapabilityCommandsTest {
     }
 
     @Test
+    fun aNumberGivenAsTheRecipientOfADraftIsTexted() {
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        val asked = engine.resolve("draft a text") as Resolution.MissingParameter
+        val answered =
+            engine.resolve(
+                DraftMessageCommand.ID,
+                asked.candidate.match.entities + mapOf("to" to "555 0100", "body" to "On my way"),
+            ) as Resolution.Matched
+        val outcome = runBlocking { answered.candidate.handler.execute(answered.candidate.match) }
+        assertTrue(outcome is IntentOutcome.Reply)
+        val text = started()
+        assertEquals("5550100", text.data?.schemeSpecificPart)
+        assertEquals("On my way", text.getStringExtra("sms_body"))
+    }
+
+    @Test
     fun aPickedReplyOpensMessagingWithIt() {
         app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
         fun pick(to: String, body: String): Intent {

@@ -23,6 +23,7 @@ object CapabilityCommands {
         val router = AppRouter(context, preferred)
         val people = ContactCommand.both(context, router, lexicon, contacts)
         val texting = people.first { it.descriptor.id == ContactCommand.TEXT_ID }
+        val numbers = TextCommand(context, router, lexicon)
         return listOf(
             TimerCommand(context, router, lexicon),
             AlarmCommand(context, router, lexicon, now),
@@ -33,11 +34,11 @@ object CapabilityCommands {
             LinkCommand(context, router, lexicon),
             EventCommand(context, router, lexicon, now),
             CallCommand(context, router, lexicon),
-            TextCommand(context, router, lexicon),
+            numbers,
         ) +
             CaptureCommand.all(context, router, lexicon) +
             people +
-            DraftMessageCommand(context, lexicon, texting) +
+            DraftMessageCommand(context, lexicon, texting, numbers) +
             EmailCommand.both(context, router, lexicon, emails, writer)
     }
 }

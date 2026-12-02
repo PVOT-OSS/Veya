@@ -19,8 +19,12 @@ import org.prauga.assistant.understanding.Lexicon
  * "Draft a text to Mom saying I'm late": texts a contact like [ContactCommand], but asks what the
  * message should say when the request doesn't, since a draft without words is no draft.
  */
-class DraftMessageCommand(context: Context, lexicon: Lexicon, private val texting: IntentHandler) :
-    IntentHandler {
+class DraftMessageCommand(
+    context: Context,
+    lexicon: Lexicon,
+    private val texting: IntentHandler,
+    private val numbers: IntentHandler,
+) : IntentHandler {
     override val descriptor =
         IntentDescriptor(
             ID,
@@ -63,17 +67,27 @@ class DraftMessageCommand(context: Context, lexicon: Lexicon, private val textin
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
-    override suspend fun execute(match: IntentMatch): IntentOutcome =
-        texting.execute(
+    /** [numbers] texts a number given as the answer to "Who is the message for?". */
+    override suspend fun execute(match: IntentMatch): IntentOutcome {
+        val to = match.entities[TO].orEmpty()
+        val body = match.entities[BODY].orEmpty()
+        if (PhoneNumbers.read(to) != null) {
+            return numbers.execute(
+                IntentMatch(
+                    TextCommand.ID,
+                    match.confidence,
+                    mapOf(TextCommand.NUMBER to to, CapabilityCommand.SUBJECT to body),
+                )
+            )
+        }
+        return texting.execute(
             IntentMatch(
                 ContactCommand.TEXT_ID,
                 match.confidence,
-                mapOf(
-                    ContactCommand.SUBJECT to match.entities[TO].orEmpty(),
-                    ContactCommand.BODY to match.entities[BODY].orEmpty(),
-                ),
+                mapOf(ContactCommand.SUBJECT to to, ContactCommand.BODY to body),
             )
         )
+    }
 
     private fun original(raw: String, fragment: String): String {
         val start = raw.indexOf(fragment, ignoreCase = true)
