@@ -4,3 +4,7 @@
 # LiteRT-LM's native library looks up its Kotlin classes, fields and callbacks by name over JNI,
 # and the AAR ships no keep rules of its own.
 -keep class com.google.ai.edge.litertlm.** { *; }
+
+# Only LiteRT's Google Play model download uses these, and that library is left out.
+-dontwarn com.google.android.play.**
+-dontwarn com.google.android.gms.**
