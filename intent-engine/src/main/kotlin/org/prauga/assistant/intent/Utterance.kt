@@ -9,6 +9,47 @@ class Utterance(val raw: String, fillers: Fillers = Fillers.NONE) {
     val normalized: String = fillers.normalize(raw)
 
     /**
+     * What the user typed for [tail], the end of [normalized]: with the capitals, fillers and
+     * closing punctuation that normalizing dropped, so a message says exactly what the user wrote.
+     * [tail] itself when it can't be traced back.
+     */
+    fun original(tail: String): String {
+        if (tail.isEmpty() || !normalized.endsWith(tail)) return tail
+        val lower = raw.lowercase().replace('’', '\'')
+        if (lower.length != raw.length) return tail
+        val before = normalized.length - tail.length
+        var position = 0
+        var start = 0
+        while (start < before) {
+            var end = normalized.indexOf(' ', start)
+            if (end < 0 || end > before) end = before
+            if (end > start) {
+                position = wordAt(lower, normalized, start, end, position)
+                if (position < 0) return tail
+            }
+            start = end + 1
+        }
+        while (position < raw.length && raw[position].isWhitespace()) position++
+        return raw.substring(position).trim().ifEmpty { tail }
+    }
+
+    /** The end of the next whole word of [lower] from [from] that is `text[start, end)`, or -1. */
+    private fun wordAt(lower: String, text: String, start: Int, end: Int, from: Int): Int {
+        val length = end - start
+        var at = from
+        while (at + length <= lower.length) {
+            at = lower.indexOf(text.substring(start, end), at)
+            if (at < 0) return -1
+            val after = at + length
+            val wholeStart = at == 0 || !lower[at - 1].isLetterOrDigit()
+            val wholeEnd = after == lower.length || !lower[after].isLetterOrDigit()
+            if (wholeStart && wholeEnd) return after
+            at++
+        }
+        return -1
+    }
+
+    /**
      * Words that carry no meaning: [words] anywhere ("please", "can you"), and [wake] words only at
      * the start ("hey veya"), so a contact called Veya keeps the name.
      */

@@ -532,6 +532,19 @@ class CapabilityCommandsTest {
     }
 
     @Test
+    fun aMessageKeepsTheWordsAndPunctuationTheUserTyped() {
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        run("Draft a text to Mom saying: Could you call me back?!")
+        assertEquals("Could you call me back?!", started().getStringExtra("sms_body"))
+        run("Email sam@example.com saying Would you like to come on Friday?")
+        assertEquals(
+            "Hi,\n\nWould you like to come on Friday?",
+            started().getStringExtra(Intent.EXTRA_TEXT),
+        )
+    }
+
+    @Test
     fun aPickedReplyOpensMessagingWithIt() {
         app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
         fun pick(to: String, body: String): Intent {

@@ -49,7 +49,10 @@ class DraftMessageCommand(context: Context, lexicon: Lexicon, private val textin
         if (to != null && (to.first().isDigit() || to.first() == '+')) return null
         if (found.entities.isEmpty()) return found
         val entities = HashMap<String, String>(found.entities.size)
-        found.entities.forEach { (name, value) -> entities[name] = original(utterance.raw, value) }
+        found.entities.forEach { (name, value) ->
+            entities[name] =
+                if (name == BODY) utterance.original(value) else original(utterance.raw, value)
+        }
         return found.copy(entities = entities)
     }
 

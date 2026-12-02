@@ -38,4 +38,30 @@ class UtteranceTest {
         assertEquals("call veya test", Utterance("Hey Veya, call Veya Test", fillers).normalized)
         assertEquals("what time is it", Utterance("Veya what time is it", fillers).normalized)
     }
+
+    @Test
+    fun theOriginalOfATailKeepsWhatNormalizingDropped() {
+        val utterance = Utterance("Hey Veya, text Mom saying: please, can you call me?!", fillers)
+        assertEquals("text mom saying: call me", utterance.normalized)
+        assertEquals("please, can you call me?!", utterance.original("call me"))
+        assertEquals(
+            "Mom saying: please, can you call me?!",
+            utterance.original("mom saying: call me"),
+        )
+    }
+
+    @Test
+    fun aTailThatCannotBeTracedStaysAsItIs() {
+        val utterance = Utterance("Email Sam saying hi", fillers)
+        assertEquals("sam", utterance.original("sam"))
+        assertEquals("", utterance.original(""))
+        assertEquals("hi", Utterance("İstanbul saying hi", fillers).original("hi"))
+    }
+
+    @Test
+    fun theOriginalSkipsWordsThatOnlyContainAnEarlierWord() {
+        val utterance = Utterance("Message Sam that Samantha says hi", fillers)
+        assertEquals("Samantha says hi", utterance.original("samantha says hi"))
+        assertEquals("says hi", utterance.original("says hi"))
+    }
 }
