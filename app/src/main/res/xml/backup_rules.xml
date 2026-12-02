@@ -3,4 +3,6 @@
      SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
      SPDX-License-Identifier: AGPL-3.0-or-later
 -->
-<full-backup-content />
+<full-backup-content>
+    <exclude domain="file" path="models/" />
+</full-backup-content>

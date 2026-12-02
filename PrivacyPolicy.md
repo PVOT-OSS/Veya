@@ -42,7 +42,8 @@ All of it is kept in the app's private storage on your phone:
 - **Words connected apps teach Veya** (such as the names of the kinds of items they hold), so their
   questions are understood while the app is closed.
 - **An optional model file**: if you import an on-device language model, Veya copies the file you
-  pick into its private storage. Veya never downloads one.
+  pick into its private storage. Veya never downloads one. The copy is left out of backups and
+  transfers to a new phone; import it again there.
 
 Clearing Veya's storage in Android settings, or uninstalling the app, removes all of it.
 

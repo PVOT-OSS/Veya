@@ -44,5 +44,6 @@ object WriterModule {
 
     @Provides fun writer(model: ModelWriter): Writer = model
 
+    /** Left out of backups in res/xml/backup_rules.xml and data_extraction_rules.xml. */
     private const val MODELS_DIRECTORY = "models"
 }
