@@ -70,7 +70,7 @@
     <string name="talk_try">Try “set a timer for 10 minutes”, “what\'s 18% of 240”, “call Sam” or “what\'s on my calendar tomorrow”.</string>
     <string name="talk_thanks">Any time.</string>
     <string name="talk_identity">I\'m Veya, an assistant that runs entirely on this phone. Nothing you ask leaves it. %1$s</string>
-    <string name="talk_help">I can work with your apps: timers and alarms, maps, calls and texts, your calendar, photos and recordings. I also answer maths, unit conversions and date questions myself, and I can search what connected apps share with me. The home screen shows what works on this phone.</string>
+    <string name="talk_help">I can work with your apps: timers and alarms, maps, calls and texts, your calendar, photos and recordings. I also answer maths, unit conversions and date questions myself, and I can search your phone: apps, settings, contacts, your calendar and what connected apps share with me. The home screen shows what works on this phone.</string>
     <string name="talk_wellbeing">All good, and ready when you are.</string>
     <string name="talk_goodbye">Bye for now.</string>
     <string name="app_question">Which app should I open?</string>
