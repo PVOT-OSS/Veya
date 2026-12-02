@@ -200,6 +200,8 @@ class PhoneSearchTest {
         assertEquals(PhoneSearchHandler.ID, intentOf("search for battery"))
         assertEquals(PhoneSearchHandler.ID, intentOf("find battery settings"))
         assertEquals("device.battery", intentOf("battery level"))
+        assertEquals("device.battery", intentOf("find battery level"))
+        assertEquals("device.battery", intentOf("search for my battery percentage"))
     }
 
     @Test
