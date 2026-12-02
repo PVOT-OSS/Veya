@@ -17,6 +17,7 @@ import org.prauga.assistant.context.ContextProvider
 import org.prauga.assistant.context.ContextProviderDescriptor
 import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.context.ContextSource
+import org.prauga.assistant.context.ContextTypeInfo
 import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentOption
@@ -48,7 +49,7 @@ class QuickReplyHandlerTest {
     private fun message(who: String, text: String, at: Long, type: String = "message") =
         ContextItem("$who:$at", type, who, text, source, at, sensitivity = Sensitivity.SENSITIVE)
 
-    private fun connect() {
+    private fun connect(vocabulary: List<ContextTypeInfo> = emptyList()) {
         grants.set(source.packageName, ContextGrant(true, Sensitivity.SENSITIVE))
         engine.register(
             object : ContextProvider {
@@ -57,13 +58,17 @@ class QuickReplyHandlerTest {
                         "live:${source.packageName}",
                         source.packageName,
                         source.label,
-                        setOf("message", "conversation"),
+                        setOf("message", "conversation", "note"),
                         Sensitivity.SENSITIVE,
+                        vocabulary,
                     )
 
                 override suspend fun query(query: ContextQuery): List<ContextItem> {
                     val text = query.text.orEmpty()
-                    return items.filter { it.title.contains(text, ignoreCase = true) }
+                    return items.filter {
+                        (query.types.isEmpty() || it.type in query.types) &&
+                            it.title.contains(text, ignoreCase = true)
+                    }
                 }
             }
         )
@@ -128,6 +133,20 @@ class QuickReplyHandlerTest {
             mapOf("to" to "Sam Lee", "body" to "Sounds good, see you then!"),
             outcome.options[0].entities,
         )
+    }
+
+    @Test
+    fun onlyMessagesCountWhenTheAppSaysWhichItemsAreMessages() {
+        items += message("Sam Lee", "Lunch?", 10)
+        items += message("Sam Lee", "Buy Sam a gift", 50, type = "note")
+        connect(
+            listOf(
+                ContextTypeInfo("message", "Messages", listOf("messages", "texts")),
+                ContextTypeInfo("note", "Notes", listOf("notes")),
+            )
+        )
+        val outcome = reply("reply to sam") as IntentOutcome.Choices
+        assertEquals("Sam Lee said “Lunch?” in Messages.", outcome.text)
     }
 
     @Test

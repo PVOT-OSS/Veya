@@ -41,6 +41,7 @@ class QuickReplyHandler(
 
     private val matcher = PatternMatcher.from(ID, lexicon.phrases(ID))
     private val suggestions = ReplySuggestions(context, lexicon, writer)
+    private val messageWords = lexicon.words(MESSAGE_WORDS)
 
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
@@ -58,12 +59,13 @@ class QuickReplyHandler(
             return IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled))
         }
         readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
-        val items = engine.query(ContextQuery(text = to, limit = LIMIT)).items
+        val types = messageTypes()
+        val items = engine.query(ContextQuery(text = to, types = types, limit = LIMIT)).items
         if (items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
             return IntentOutcome.Reply(context.getString(R.string.context_unreachable))
         }
         val latest =
-            latestFrom(to, items)
+            latestFrom(to, items, types)
                 ?: return IntentOutcome.Reply(context.getString(R.string.reply_nothing_from, to))
         return IntentOutcome.Choices(
             context.getString(
@@ -77,10 +79,32 @@ class QuickReplyHandler(
         )
     }
 
-    /** The newest item with text whose title names [who]: a message from that person. */
-    private fun latestFrom(who: String, items: List<ContextItem>): ContextItem? =
+    /**
+     * The types connected apps call messages, so a note titled "Sam" isn't taken for Sam's message.
+     * Empty when no app says, and then any item with text counts.
+     */
+    private fun messageTypes(): Set<String> {
+        val types = HashSet<String>()
+        for (provider in engine.providers.value.values) {
+            for (type in provider.descriptor.vocabulary) {
+                if (type.synonyms.any { it in messageWords }) types += type.id
+            }
+        }
+        return types
+    }
+
+    /** The newest message with text whose title names [who]: a message from that person. */
+    private fun latestFrom(
+        who: String,
+        items: List<ContextItem>,
+        types: Set<String>,
+    ): ContextItem? =
         items
-            .filter { it.content.isNotBlank() && it.title.contains(who, ignoreCase = true) }
+            .filter {
+                (types.isEmpty() || it.type in types) &&
+                    it.content.isNotBlank() &&
+                    it.title.contains(who, ignoreCase = true)
+            }
             .maxByOrNull { it.timestamp }
 
     companion object {
@@ -88,5 +112,6 @@ class QuickReplyHandler(
         private const val TO = "to"
         private const val LIMIT = 10
         private const val CONNECT_TIMEOUT_MILLIS = 300L
+        private const val MESSAGE_WORDS = "vocabulary.message"
     }
 }
