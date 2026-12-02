@@ -86,7 +86,7 @@ class ModelWriter(
                 InferencePrompt(
                     systemInstruction = instructions.of(task, language, words),
                     history = emptyList(),
-                    userText = input.take(limits.maxInputChars),
+                    userText = clip(input, limits.maxInputChars),
                 )
             withTimeoutOrNull(limits.queueMillis) { mutex.lock() } ?: return null
             try {
@@ -161,6 +161,13 @@ class ModelWriter(
     }
 
     private companion object {
+        /** At most [maxChars] of [text], never ending on half of a character such as an emoji. */
+        fun clip(text: String, maxChars: Int): String {
+            if (text.length <= maxChars) return text
+            val end = if (text[maxChars - 1].isHighSurrogate()) maxChars - 1 else maxChars
+            return text.substring(0, end)
+        }
+
         fun firstWords(text: CharSequence, maxWords: Int): CharSequence {
             var words = 0
             var inWord = false

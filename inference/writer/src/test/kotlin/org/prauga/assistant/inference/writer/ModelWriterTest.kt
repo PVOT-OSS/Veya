@@ -166,6 +166,15 @@ class ModelWriterTest {
     }
 
     @Test
+    fun longInputIsCutWithoutSplittingACharacter() = runTest {
+        val writer = writer(WriterLimits(maxInputChars = 4))
+        writer.write(Writer.Task.SUMMARIZE, "abc\uD83D\uDE00def", "en", 10)
+        assertEquals("abc", engine.prompts.last().userText)
+        writer.write(Writer.Task.SUMMARIZE, "abcdef", "en", 10)
+        assertEquals("abcd", engine.prompts.last().userText)
+    }
+
+    @Test
     fun blankInputWritesNothing() = runTest {
         assertNull(writer().write(Writer.Task.SUMMARIZE, " ", "en", 10))
         assertEquals(0, engine.loads)
