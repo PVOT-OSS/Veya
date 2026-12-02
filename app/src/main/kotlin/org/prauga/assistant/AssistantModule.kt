@@ -109,9 +109,6 @@ object AssistantModule {
     fun assistant(engines: LanguageEngines, store: ConversationStore): Assistant =
         Assistant(engines, store)
 
-    /** No on-device model ships yet; features fall back to their own rules. */
-    @Provides @Singleton fun writer(): Writer = Writer.None
-
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
     @Provides
