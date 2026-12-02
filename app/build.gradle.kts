@@ -20,7 +20,11 @@ android {
 
     buildTypes {
         debug { applicationIdSuffix = ".dev" }
-        release { optimization { enable = true } }
+        release {
+            optimization { enable = true }
+            // LiteRT-LM ships no 32-bit library and x86_64 is only for emulators: phones get arm64.
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
 }
 
