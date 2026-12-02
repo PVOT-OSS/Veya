@@ -17,7 +17,12 @@ internal class Summaries(
     suspend fun ofText(text: String): String {
         val trimmed = text.trim()
         val summary = summarizer.summarize(trimmed)
-        if (summary == trimmed) return context.getString(R.string.summary_too_short)
+        if (summary == trimmed) {
+            // One or two sentences can still be long, as dictated text without full stops is.
+            val written = if (trimmed.length > LONG_TEXT) written(trimmed) else null
+            return written?.let { context.getString(R.string.summary_text, it) }
+                ?: context.getString(R.string.summary_too_short)
+        }
         return context.getString(R.string.summary_text, written(trimmed) ?: summary)
     }
 
@@ -74,5 +79,6 @@ internal class Summaries(
     private companion object {
         const val ITEM_SENTENCES = 5
         const val MAX_WORDS = 80
+        const val LONG_TEXT = 400
     }
 }

@@ -325,6 +325,20 @@ class SummaryHandlersTest {
     }
 
     @Test
+    fun letsTheWriterShortenLongTextWithoutFullStops() {
+        val dictated =
+            List(12) { "we talked about the park budget and the new trees" }
+                .joinToString(" and then ")
+        assertEquals(context.getString(R.string.summary_too_short), reply("summarize $dictated"))
+        writer.ready = true
+        writer.answer = "The park budget and trees."
+        assertEquals(
+            context.getString(R.string.summary_text, "The park budget and trees."),
+            reply("summarize $dictated"),
+        )
+    }
+
+    @Test
     fun fallsBackWhenTheWriterHasNothing() {
         val extractive = reply("summarize $article")
         writer.ready = true
