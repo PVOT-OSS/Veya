@@ -193,6 +193,10 @@ class PhoneSearchTest {
         assertEquals(WebSearchCommand.ID, intentOf("search for kotlin online"))
         assertEquals(WebSearchCommand.ID, intentOf("search google for kotlin"))
         assertEquals(WebSearchCommand.ID, intentOf("search for kotlin on google"))
+        listOf("search for kotlin online", "search for kotlin on google").forEach {
+            val match = (engine.resolve(it) as Resolution.Matched).candidate.match
+            assertEquals(it, "kotlin", match.entities["subject"])
+        }
         assertEquals(VOCABULARY_ID, intentOf("search my memos for milk"))
         assertEquals("command.map", intentOf("find coffee near me"))
     }
@@ -509,5 +513,4 @@ class PhoneSearchTest {
     private companion object {
         const val VOCABULARY_ID = "context.vocabulary"
     }
-
 }
