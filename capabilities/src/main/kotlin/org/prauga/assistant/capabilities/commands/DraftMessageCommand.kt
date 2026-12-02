@@ -51,7 +51,11 @@ class DraftMessageCommand(context: Context, lexicon: Lexicon, private val textin
         val entities = HashMap<String, String>(found.entities.size)
         found.entities.forEach { (name, value) ->
             entities[name] =
-                if (name == BODY) utterance.original(value) else original(utterance.raw, value)
+                when (name) {
+                    BODY -> utterance.original(value)
+                    TO -> original(utterance.raw, value.trimEnd(::notWord)).ifEmpty { value }
+                    else -> original(utterance.raw, value)
+                }
         }
         return found.copy(entities = entities)
     }

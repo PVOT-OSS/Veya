@@ -65,7 +65,11 @@ private constructor(
         val entities = HashMap<String, String>(found.entities.size)
         found.entities.forEach { (name, value) ->
             entities[name] =
-                if (name == BODY) utterance.original(value) else original(utterance.raw, value)
+                when (name) {
+                    BODY -> utterance.original(value)
+                    TO -> original(utterance.raw, value.trimEnd(::notWord)).ifEmpty { value }
+                    else -> original(utterance.raw, value)
+                }
         }
         return found.copy(entities = entities)
     }
@@ -76,7 +80,7 @@ private constructor(
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty().trim()
-        val first = to.substringBefore(' ')
+        val first = to.substringBefore(' ').trimEnd(::notWord)
         val person =
             if (Addresses.starts(to)) {
                 ContactMatch.Found.One("", first, to.substringAfter(' ', ""))
@@ -175,12 +179,16 @@ private constructor(
     }
 }
 
+/** True for a character that ends a name or an address without being part of it, like a comma. */
+internal fun notWord(char: Char): Boolean = !char.isLetterOrDigit()
+
 internal object Addresses {
     private val SHAPE = Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
 
     /** True when [text] starts with an email address; the cheap check runs first. */
     fun starts(text: String): Boolean {
-        val end = text.indexOf(' ').let { if (it < 0) text.length else it }
+        var end = text.indexOf(' ').let { if (it < 0) text.length else it }
+        while (end > 0 && notWord(text[end - 1])) end--
         val at = text.indexOf('@')
         if (at <= 0 || at >= end) return false
         return SHAPE.matches(text.subSequence(0, end))

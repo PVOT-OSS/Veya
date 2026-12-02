@@ -454,6 +454,18 @@ class CapabilityCommandsTest {
     }
 
     @Test
+    fun aCommaAfterTheNameOrAddressIsNotPartOfIt() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        run("Email Sam, about lunch")
+        assertEquals("Sam.Lee@example.com", started().data?.schemeSpecificPart)
+        run("Email pat@example.org, saying hi")
+        assertEquals("pat@example.org", started().data?.schemeSpecificPart)
+        run("Draft a text to Mom, saying hi")
+        assertEquals("+15550200", started().data?.schemeSpecificPart)
+    }
+
+    @Test
     fun aTypedAddressIsUsedAsItIs() {
         app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
         val outcome =
