@@ -50,6 +50,8 @@ class QuickReplyHandler(
         return found.copy(entities = mapOf(TO to utterance.raw.substring(start, start + to.length)))
     }
 
+    override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty()
         if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {

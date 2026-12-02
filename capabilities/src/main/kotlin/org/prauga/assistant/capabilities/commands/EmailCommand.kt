@@ -70,6 +70,10 @@ private constructor(
         return found.copy(entities = entities)
     }
 
+    /** Only one of the pair counts, so a near miss suggests writing an email once. */
+    override fun closeness(utterance: Utterance): Float =
+        if (address) 0f else matcher.closeness(utterance)
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty().trim()
         val first = to.substringBefore(' ')

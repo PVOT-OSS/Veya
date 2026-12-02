@@ -174,6 +174,16 @@ class QuickReplyHandlerTest {
     }
 
     @Test
+    fun aNearMissSuggestsReplying() {
+        val engine = intents()
+        assertEquals(Resolution.NoMatch, engine.resolve("replly to sam"))
+        assertEquals(
+            listOf(QuickReplyHandler.ID),
+            engine.suggest("replly to sam").map { it.match.intentId },
+        )
+    }
+
+    @Test
     fun saysWhenThereIsNoMessage() {
         connect()
         val outcome = reply("reply to Bob") as IntentOutcome.Reply

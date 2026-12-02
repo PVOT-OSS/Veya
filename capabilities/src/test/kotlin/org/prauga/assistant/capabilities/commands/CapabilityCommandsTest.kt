@@ -545,6 +545,22 @@ class CapabilityCommandsTest {
     }
 
     @Test
+    fun aNearMissSuggestsWritingAnEmailOrDraftingAText() {
+        assertEquals(Resolution.NoMatch, engine.resolve("emal sam lee"))
+        val suggested = engine.suggest("emal sam lee").map { it.match.intentId }
+        assertEquals(EmailCommand.CONTACT_ID, suggested.first())
+        assertTrue(EmailCommand.ADDRESS_ID !in suggested)
+        val draft =
+            CapabilityCommands.create(context, lexicon, { now }, contacts, emails).first {
+                it.descriptor.id == DraftMessageCommand.ID
+            }
+        assertEquals(
+            1f,
+            draft.closeness(Utterance("draft a txt to mom", Utterance.Fillers.of(lexicon))),
+        )
+    }
+
+    @Test
     fun aPickedReplyOpensMessagingWithIt() {
         app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
         fun pick(to: String, body: String): Intent {

@@ -56,6 +56,8 @@ class DraftMessageCommand(context: Context, lexicon: Lexicon, private val textin
         return found.copy(entities = entities)
     }
 
+    override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
+
     override suspend fun execute(match: IntentMatch): IntentOutcome =
         texting.execute(
             IntentMatch(
