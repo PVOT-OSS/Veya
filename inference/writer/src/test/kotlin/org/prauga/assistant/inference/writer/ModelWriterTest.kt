@@ -150,6 +150,22 @@ class ModelWriterTest {
     }
 
     @Test
+    fun aWriteWaitingWhileTheModelIsRemovedDoesNotLoadIt() = runTest {
+        val writer = writer()
+        val removal = async {
+            writer.unload {
+                delay(1_000)
+                store.models.value = emptyList()
+            }
+        }
+        runCurrent()
+        val write = async { writer.write(Writer.Task.SUMMARIZE, "text", "en", 10) }
+        removal.await()
+        assertNull(write.await())
+        assertEquals(0, engine.loads)
+    }
+
+    @Test
     fun blankInputWritesNothing() = runTest {
         assertNull(writer().write(Writer.Task.SUMMARIZE, " ", "en", 10))
         assertEquals(0, engine.loads)

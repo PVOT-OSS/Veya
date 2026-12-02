@@ -78,9 +78,8 @@ constructor(
     fun remove(id: String) {
         outcome.value = null
         scope.launch {
-            writer.unload()
+            writer.unload { store.delete(id) }
             checking.value = ModelCheck.Idle
-            store.delete(id)
         }
     }
 

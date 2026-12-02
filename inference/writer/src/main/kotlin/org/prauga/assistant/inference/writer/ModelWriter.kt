@@ -79,8 +79,7 @@ class ModelWriter(
         language: String,
         maxWords: Int,
     ): String? {
-        val model = models.models.value.firstOrNull() ?: return null
-        if (model == failedModel.value || input.isBlank() || maxWords <= 0) return null
+        if (!ready || input.isBlank() || maxWords <= 0) return null
         val words = minOf(maxWords, limits.maxWords)
         return try {
             val prompt =
@@ -92,7 +91,9 @@ class ModelWriter(
             withTimeoutOrNull(limits.queueMillis) { mutex.lock() } ?: return null
             try {
                 idleUnload?.cancel()
-                if (!load(model)) return null
+                // Chosen only now: the model may have been removed while this write waited.
+                val model = models.models.value.firstOrNull()
+                if (model == null || model == failedModel.value || !load(model)) return null
                 withTimeoutOrNull(limits.writeMillis) { generate(prompt, words) }
             } finally {
                 idleUnload = scope.launch { unloadWhenIdle() }
@@ -105,12 +106,16 @@ class ModelWriter(
         }
     }
 
-    /** Frees the model now, e.g. before its file is deleted. */
-    suspend fun unload() {
+    /**
+     * Frees the model now, then runs [then] (e.g. deleting the model file) before any waiting
+     * [write] can load a model again.
+     */
+    suspend fun unload(then: suspend () -> Unit = {}) {
         mutex.withLock {
             idleUnload?.cancel()
             failedModel.value = null
             engine.unload()
+            then()
         }
     }
 
