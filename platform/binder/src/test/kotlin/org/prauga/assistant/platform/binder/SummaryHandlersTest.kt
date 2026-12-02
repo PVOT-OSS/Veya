@@ -252,6 +252,10 @@ class SummaryHandlersTest {
         assertEquals("sam", queries.last().text)
         assertEquals(setOf("message"), queries.last().types)
         assertEquals(SummarizeContextHandler.ID, resolve("tl;dr my unread")?.match?.intentId)
+        assertEquals(
+            SummarizeTextHandler.ID,
+            resolve("summarize the text of this letter: $article")?.match?.intentId,
+        )
     }
 
     @Test

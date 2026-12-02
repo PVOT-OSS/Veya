@@ -762,9 +762,9 @@ summarize | summarise | sum up | tl;dr | tldr | recap | condense
 0.8 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: (?:this|that|the following))?:? {text=.+}
 
 # <types> and <flags> are the words connected apps teach Veya, as in context.vocabulary.
-[intent summary.context]
-0.95 <summary.verb>(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
-0.95 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
+[intent summary.context]   # a colon starts pasted text, never a subject
+0.95 <summary.verb>(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject=[^:]+?})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
+0.95 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: <vocabulary.filler>)*(?: {flag=<flags>})? {type=<types>}(?: <vocabulary.link> {subject=[^:]+?})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
 
 [intent summary.context.messages]
 0.95 <summary.verb>(?: <vocabulary.filler>)* {flag=<flags>}
