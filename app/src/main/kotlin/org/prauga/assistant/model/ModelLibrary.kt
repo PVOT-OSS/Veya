@@ -113,12 +113,21 @@ constructor(
             resolver
                 .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null)
                 ?.use { cursor ->
-                    if (!cursor.moveToFirst()) return@use null
-                    val name = cursor.getString(0)
-                    val size = if (cursor.isNull(1)) null else cursor.getLong(1)
+                    // Some providers ignore the projection, so columns are found by name.
+                    val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameColumn < 0 || !cursor.moveToFirst()) return@use null
+                    val name = cursor.getString(nameColumn)
+                    val size =
+                        if (sizeColumn < 0 || cursor.isNull(sizeColumn)) null
+                        else cursor.getLong(sizeColumn).takeIf { it > 0 }
                     name?.let { it to size }
                 } ?: throw IOException("The chosen file has no name")
         } catch (e: SecurityException) {
+            throw IOException(e.message, e)
+        } catch (e: IllegalArgumentException) {
+            throw IOException(e.message, e)
+        } catch (e: IllegalStateException) {
             throw IOException(e.message, e)
         }
 
@@ -126,6 +135,10 @@ constructor(
         try {
             resolver.openInputStream(uri) ?: throw IOException("The chosen file cannot be opened")
         } catch (e: SecurityException) {
+            throw IOException(e.message, e)
+        } catch (e: IllegalArgumentException) {
+            throw IOException(e.message, e)
+        } catch (e: IllegalStateException) {
             throw IOException(e.message, e)
         }
 
