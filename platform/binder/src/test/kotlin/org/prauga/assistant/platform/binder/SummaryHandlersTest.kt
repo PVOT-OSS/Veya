@@ -188,6 +188,16 @@ class SummaryHandlersTest {
     }
 
     @Test
+    fun suggestsSummarizingWhenTheVerbIsMisspelled() {
+        assertEquals(Resolution.NoMatch, intents.resolve("sumarize"))
+        assertEquals(
+            SummarizeTextHandler.ID,
+            intents.suggest("sumarize").firstOrNull()?.handler?.descriptor?.id,
+        )
+        assertTrue(intents.suggest("what is the capital of france").isEmpty())
+    }
+
+    @Test
     fun saysWhenThereIsNothingToCut() {
         assertEquals(
             context.getString(R.string.summary_too_short),

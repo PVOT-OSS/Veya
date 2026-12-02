@@ -9,6 +9,7 @@ import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.IntentParameter
+import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Phrase
@@ -33,6 +34,7 @@ internal class SummarizeTextHandler(
         )
 
     private val phrases: List<Phrase> = lexicon.phrases(ID)
+    private val matcher = PatternMatcher.from(ID, phrases)
 
     override fun match(utterance: Utterance): IntentMatch? {
         val text = utterance.normalized
@@ -46,6 +48,8 @@ internal class SummarizeTextHandler(
         }
         return null
     }
+
+    override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
     override suspend fun execute(match: IntentMatch): IntentOutcome =
         IntentOutcome.Reply(summaries.ofText(match.entities[TEXT].orEmpty()))
