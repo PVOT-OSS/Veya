@@ -7,6 +7,7 @@ import org.prauga.assistant.context.ContextGrant
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Phrase
@@ -50,6 +51,7 @@ internal class VocabularyPhrases(
         val types: Map<String, Set<String>>,
         val flags: Map<String, Set<String>>,
         val phrases: List<Phrase>,
+        val matcher: PatternMatcher,
     )
 
     private val messageWords = lexicon.words(MESSAGE_WORDS)
@@ -75,6 +77,8 @@ internal class VocabularyPhrases(
         }
         return null
     }
+
+    fun closeness(utterance: Utterance): Float = currentIndex()?.matcher?.closeness(utterance) ?: 0f
 
     /** The request [match] makes, or null when no app the user turned on declared words. */
     fun request(match: IntentMatch): Request? {
@@ -118,13 +122,15 @@ internal class VocabularyPhrases(
                 }
             }
         }
-        if (types.isEmpty()) return Index(apps, granted, emptyMap(), emptyMap(), emptyList())
+        if (types.isEmpty()) {
+            return Index(apps, granted, emptyMap(), emptyMap(), emptyList(), NO_MATCHER)
+        }
         val lists = mapOf(TYPES to types.keys, FLAGS to flags.keys)
         val phrases =
             lexicon.phrases(intent, lists) +
                 if (messageWords.any { it in types }) lexicon.phrases(messageIntent, lists)
                 else emptyList()
-        return Index(apps, granted, types, flags, phrases)
+        return Index(apps, granted, types, flags, phrases, PatternMatcher.from(intent, phrases))
     }
 
     private companion object {
@@ -135,5 +141,6 @@ internal class VocabularyPhrases(
         const val TYPES = "types"
         const val FLAGS = "flags"
         const val MESSAGE_WORDS = "vocabulary.message"
+        val NO_MATCHER = PatternMatcher("", emptyList())
     }
 }

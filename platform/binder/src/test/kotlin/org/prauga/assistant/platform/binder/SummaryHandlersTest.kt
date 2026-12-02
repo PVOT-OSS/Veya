@@ -251,6 +251,22 @@ class SummaryHandlersTest {
     }
 
     @Test
+    fun suggestsSummarizingAppDataWhenWordsAreMisspelled() {
+        assertTrue(
+            intents.suggest("sumarize my unred mesages").none {
+                it.handler.descriptor.id == SummarizeContextHandler.ID
+            }
+        )
+        connectMessages()
+        assertEquals(Resolution.NoMatch, intents.resolve("sumarize my unred mesages"))
+        assertTrue(
+            intents.suggest("sumarize my unred mesages").any {
+                it.handler.descriptor.id == SummarizeContextHandler.ID
+            }
+        )
+    }
+
+    @Test
     fun keepsShortListsWhole() {
         connectMessages(listOf(messages[1], messages[3]))
         val summary = reply("summarize my messages")

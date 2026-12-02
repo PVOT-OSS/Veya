@@ -30,6 +30,8 @@ internal class SummarizeContextHandler(
 
     override fun match(utterance: Utterance): IntentMatch? = phrases.match(utterance, ID)
 
+    override fun closeness(utterance: Utterance): Float = phrases.closeness(utterance)
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val request = phrases.request(match) ?: return IntentOutcome.Reply(replies.nothingOf(""))
         val items =
