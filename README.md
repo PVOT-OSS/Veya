@@ -35,7 +35,7 @@ hands the job to an app you already have.
 | Dates | "how many days until christmas", "what date is 3 weeks from now", "when is halloween" |
 | Connected apps | "search my notes for milk", "messages from Sam", "what did Sam say" (apps that support Veya) |
 | Summarize | Shorten a long text to its main points |
-| Search | Find things across the phone and connected apps |
+| Search | "search my phone for milk", "find sam in my contacts", "search my calendar for dentist": apps, settings pages, contacts and calendar (if already allowed) and connected apps |
 | Compose | Draft a message or email, opened in your own app for you to review and send |
 
 Summaries and drafts use Veya's own rules. When an on-device language model is available they can
