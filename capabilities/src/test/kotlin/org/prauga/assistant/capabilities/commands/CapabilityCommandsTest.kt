@@ -440,6 +440,20 @@ class CapabilityCommandsTest {
     }
 
     @Test
+    fun understandsEmailingToSomeoneAndAboutSomething() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        val to = engine.resolve("email to Sam Lee about lunch") as Resolution.Matched
+        assertEquals(mapOf("to" to "Sam Lee", "about" to "lunch"), to.candidate.match.entities)
+        val reversed = engine.resolve("email about lunch to sam") as Resolution.Matched
+        assertEquals(mapOf("to" to "sam", "about" to "lunch"), reversed.candidate.match.entities)
+        val asked = engine.resolve("send an email about the report") as Resolution.MissingParameter
+        assertEquals(EmailCommand.CONTACT_ID, asked.candidate.match.intentId)
+        assertEquals("Who should I email?", asked.parameter.question)
+        assertEquals(mapOf("about" to "the report"), asked.candidate.match.entities)
+        assertTrue(engine.resolve("email from sam") !is Resolution.Matched)
+    }
+
+    @Test
     fun aTypedAddressIsUsedAsItIs() {
         app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
         val outcome =
