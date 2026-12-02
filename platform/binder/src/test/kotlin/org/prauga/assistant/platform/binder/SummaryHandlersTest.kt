@@ -172,6 +172,10 @@ class SummaryHandlersTest {
     fun keepsTheTextsOwnWordsAndLines() {
         val match = checkNotNull(resolve("please summarize this:\nPlease Call Sam.\nCan you?"))
         assertEquals("Please Call Sam.\nCan you?", match.match.entities["text"])
+        val pasted = checkNotNull(resolve("summarize this\nThis year we grew. That helped."))
+        assertEquals("This year we grew. That helped.", pasted.match.entities["text"])
+        val forMe = checkNotNull(resolve("sum up for me the following: A. B. C."))
+        assertEquals("A. B. C.", forMe.match.entities["text"])
     }
 
     @Test
