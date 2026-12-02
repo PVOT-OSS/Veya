@@ -125,7 +125,4 @@ object AssistantModule {
     @Singleton
     fun donatedContext(memory: MemoryEngine, engine: ContextEngine): DonatedContextStore =
         memory.donatedContext(engine)
-
-    /** No on-device model yet: summaries and drafts use their own rules. */
-    @Provides @Singleton fun writer(): Writer = Writer.None
 }
