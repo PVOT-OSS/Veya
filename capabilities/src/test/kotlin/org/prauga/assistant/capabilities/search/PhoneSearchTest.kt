@@ -191,6 +191,8 @@ class PhoneSearchTest {
     fun webAndAppWordsKeepTheirOwnIntents() {
         assertEquals(WebSearchCommand.ID, intentOf("search the web for kotlin"))
         assertEquals(WebSearchCommand.ID, intentOf("search for kotlin online"))
+        assertEquals(WebSearchCommand.ID, intentOf("search google for kotlin"))
+        assertEquals(WebSearchCommand.ID, intentOf("search for kotlin on google"))
         assertEquals(VOCABULARY_ID, intentOf("search my memos for milk"))
         assertEquals("command.map", intentOf("find coffee near me"))
     }

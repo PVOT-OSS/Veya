@@ -219,6 +219,8 @@ class LexiconTest {
                 "search for",
                 "find my notes",
                 "find battery level",
+                "search google for kotlin",
+                "search for kotlin on google",
                 "find the dentist in my calendar",
             )
         val ids =

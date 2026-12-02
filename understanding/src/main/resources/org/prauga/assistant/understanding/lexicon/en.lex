@@ -308,7 +308,8 @@ in | on | with | using | via | through
 [intent command.web]
 0.95 (search the web|search online|web search|search the internet|google something)
 0.95 search (the )?(web|internet|online) for {subject}
-0.95 (search|look up|search for) {subject} (online|on the web|on the internet)
+0.95 (search|look up|search for) {subject} (online|on the web|on the internet|on google)
+0.95 search google for {subject}
 0.95 web search( for)? {subject}
 0.9 google {subject}
 
