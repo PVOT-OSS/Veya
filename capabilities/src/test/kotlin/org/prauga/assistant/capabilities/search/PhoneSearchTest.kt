@@ -146,6 +146,17 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun aMisspelledSearchIsSuggested() {
+        assertEquals(Resolution.NoMatch, engine.resolve("serch for milk"))
+        assertEquals(PhoneSearchHandler.ID, engine.suggest("serch for milk").first().match.intentId)
+        assertTrue(
+            engine.suggest("serch my phone for milk").any {
+                it.match.intentId == PhoneSearchHandler.ID
+            }
+        )
+    }
+
+    @Test
     fun webAndAppWordsKeepTheirOwnIntents() {
         assertEquals(WebSearchCommand.ID, intentOf("search the web for kotlin"))
         assertEquals(WebSearchCommand.ID, intentOf("search for kotlin online"))

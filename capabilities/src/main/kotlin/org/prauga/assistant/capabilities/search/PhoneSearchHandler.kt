@@ -69,6 +69,8 @@ class PhoneSearchHandler(
 
     override fun match(utterance: Utterance): IntentMatch? = matcher.match(utterance)
 
+    override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val query = match.entities[QUERY].orEmpty()
         val named = match.entities[APP]
