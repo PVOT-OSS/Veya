@@ -277,6 +277,21 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun findsInAConnectedAppNamedAtTheEnd() {
+        assertEquals(
+            listOf(
+                context.resources.getQuantityString(R.plurals.search_found, 2, 2, "milk"),
+                "Notes: Milk, Groceries (milk, eggs)",
+            ),
+            reply("find milk in my notes").lines(),
+        )
+        assertEquals(
+            context.getString(R.string.search_nothing_in, "jazz", "spotify"),
+            reply("look for jazz in the spotify app"),
+        )
+    }
+
+    @Test
     fun myAppsIncludesWhatConnectedAppsShare() {
         assertEquals(
             listOf(
@@ -494,4 +509,5 @@ class PhoneSearchTest {
     private companion object {
         const val VOCABULARY_ID = "context.vocabulary"
     }
+
 }

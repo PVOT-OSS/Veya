@@ -218,6 +218,7 @@ class LexiconTest {
                 "search my phone",
                 "search for",
                 "find my notes",
+                "find milk in my notes",
                 "find battery level",
                 "search google for kotlin",
                 "search for kotlin on google",
