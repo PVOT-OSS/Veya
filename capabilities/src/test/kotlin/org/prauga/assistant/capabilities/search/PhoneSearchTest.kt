@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -246,6 +247,45 @@ class PhoneSearchTest {
                     as IntentOutcome.Reply)
                 .text
         assertEquals("Apps: Milk Tracker", text.lines().last())
+    }
+
+    @Test
+    fun aPlaceThatBlocksOrFailsDoesNotHoldUpTheRest() = runBlocking {
+        val release = CountDownLatch(1)
+        val blocking =
+            object : SearchSource {
+                override val scope = SearchScope.CONTACTS
+                override val timeoutMillis = 100L
+
+                override suspend fun search(query: String): List<SearchHit> {
+                    // Like a content provider query: blocks and ignores cancellation.
+                    release.await(5, TimeUnit.SECONDS)
+                    return listOf(SearchHit("Late", SearchRank.EXACT, "Blocked"))
+                }
+            }
+        val failing =
+            object : SearchSource {
+                override val scope = SearchScope.CALENDAR
+
+                override suspend fun search(query: String): List<SearchHit> =
+                    throw IllegalStateException("provider went away")
+            }
+        val sources = listOf(blocking, failing, source(SearchScope.APPS, "Apps", "Milk Tracker"))
+        val started = System.nanoTime()
+        val text =
+            (PhoneSearchHandler(context, lexicon, sources, Dispatchers.IO)
+                    .execute(IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "milk")))
+                    as IntentOutcome.Reply)
+                .text
+        release.countDown()
+        assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) < 2_000)
+        assertEquals(
+            listOf(
+                context.resources.getQuantityString(R.plurals.search_found, 1, 1, "milk"),
+                "Apps: Milk Tracker",
+            ),
+            text.lines(),
+        )
     }
 
     @Test

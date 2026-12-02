@@ -4,7 +4,10 @@
 package org.prauga.assistant.capabilities.search
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -28,8 +31,11 @@ class PhoneSearchHandler(
     private val context: Context,
     lexicon: Lexicon,
     private val sources: List<SearchSource>,
-    private val io: CoroutineDispatcher,
+    io: CoroutineDispatcher,
 ) : IntentHandler {
+    /** Runs the sources outside the request, so one that blocks can be left behind. */
+    private val background = CoroutineScope(SupervisorJob() + io)
+
     override val descriptor =
         IntentDescriptor(
             ID,
@@ -69,13 +75,7 @@ class PhoneSearchHandler(
         val scope = named?.let(scopes::get)
         val chosen = if (scope == null) sources else sources.filter { it.scope == scope }
         val found = coroutineScope {
-            chosen
-                .map { source ->
-                    async(io) {
-                        withTimeoutOrNull(source.timeoutMillis) { source.search(query) }.orEmpty()
-                    }
-                }
-                .awaitAll()
+            chosen.map { source -> async { look(source, query) } }.awaitAll()
         }
         val hits =
             found.flatten().let { all ->
@@ -89,6 +89,24 @@ class PhoneSearchHandler(
             )
         }
         return IntentOutcome.Reply(reply(query, hits))
+    }
+
+    /**
+     * What [source] found within its timeout. Content providers and binder calls block and ignore
+     * cancellation, so the reply stops waiting rather than waiting for them to notice; a source
+     * that fails gives nothing instead of failing the whole search.
+     */
+    private suspend fun look(source: SearchSource, query: String): List<SearchHit> {
+        val pending = background.async { source.search(query) }
+        return try {
+            withTimeoutOrNull(source.timeoutMillis) { pending.await() }
+                ?: emptyList<SearchHit>().also { pending.cancel() }
+        } catch (e: CancellationException) {
+            pending.cancel()
+            throw e
+        } catch (e: RuntimeException) {
+            emptyList()
+        }
     }
 
     private fun reply(query: String, hits: List<SearchHit>): String = buildString {
