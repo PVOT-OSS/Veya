@@ -626,4 +626,15 @@ class CapabilityCommandsTest {
         assertEquals("device.torch.on", intentOf("start the torch"))
         assertEquals("app.open", intentOf("start camera"))
     }
+
+    @Test
+    fun toSayAfterTheTopicIsTheTextNotTheRecipient() {
+        val asked = engine.resolve("email about lunch to say hi") as Resolution.MissingParameter
+        assertEquals(mapOf("about" to "lunch", "body" to "hi"), asked.candidate.match.entities)
+        val drafted =
+            engine.resolve("write an email about lunch to say hi") as Resolution.MissingParameter
+        assertEquals(mapOf("about" to "lunch", "body" to "hi"), drafted.candidate.match.entities)
+        val named = engine.resolve("email about lunch to sam") as Resolution.Matched
+        assertEquals("sam", named.candidate.match.entities["to"])
+    }
 }

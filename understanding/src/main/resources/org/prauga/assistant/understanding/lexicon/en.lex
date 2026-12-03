@@ -780,13 +780,14 @@ summarize | summarise | sum up | tl;dr | tldr | recap | condense
 saying | that says | to say | that
 
 [intent compose.email]   # {to} is a contact's name or an address; "email from sam" is a search
+# "about lunch to say hi" says what to write, not to whom
 0.95 (?:email|e-mail)
 0.95 (?:email|e-mail|mail)(?: to)? (?!(?:to|from|about|regarding|re) ){to}(?: (?:about|regarding|re) {about})?(?: (?:saying|that says|to say|that):? {body})?
-0.9 (?:email|e-mail|mail) (?:about|regarding) {about} to {to}
+0.9 (?:email|e-mail|mail) (?:about|regarding) {about} (?!<compose.body.lead>\b)to {to}
 0.9 (?:email|e-mail|mail) (?:about|regarding) {about}(?: (?:saying|that says|to say|that):? {body})?
 0.95 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)?
 0.95 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? to {to}(?: (?:about|regarding|re) {about})?(?: (?:saying|that says|to say|that):? {body})?
-0.9 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? (?:about|regarding) {about} to {to}
+0.9 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? (?:about|regarding) {about} (?!<compose.body.lead>\b)to {to}
 0.9 (?:write|draft|compose|send|start|create)(?: me)?(?: an?| the)? (?:email|e-mail|mail)(?: message)? (?:about|regarding) {about}(?: (?:saying|that says|to say|that):? {body})?
 
 [intent compose.message]   # a contact's name; asks for the words when they are missing

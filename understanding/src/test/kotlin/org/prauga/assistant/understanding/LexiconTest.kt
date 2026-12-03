@@ -250,6 +250,7 @@ class LexiconTest {
                 "start the torch",
                 "start camera",
                 "start an email about lunch to sam",
+                "email about lunch to say hi",
             )
         val ids =
             listOf(
