@@ -173,8 +173,11 @@ class AppActionHandler(
 
     companion object {
         const val ID = "app.action"
-        private const val APP = "@app"
-        private const val ACTION = "@action"
+        /** Entity naming the app whose action runs. */
+        const val APP = "@app"
+
+        /** Entity naming the action that runs, as its app declared it. */
+        const val ACTION = "@action"
         private const val EXACT = 0.68f
         private const val WITH_SLOTS = 0.64f
         private const val TIMEOUT_MILLIS = 5_000L

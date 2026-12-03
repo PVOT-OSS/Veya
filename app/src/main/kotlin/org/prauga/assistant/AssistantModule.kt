@@ -24,6 +24,7 @@ import org.prauga.assistant.capabilities.search.PhoneSearch
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.ConversationStore
+import org.prauga.assistant.inference.litert.UnderstandingModels
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Utterance
@@ -70,6 +71,7 @@ object AssistantModule {
         writer: Writer,
         actions: ActionStore,
         performer: ActionPerformer,
+        understanding: LoadedUnderstanding,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -107,8 +109,23 @@ object AssistantModule {
                     AppActionHandler(context, lexicon, actions, grants, performer),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
+                understanding = understanding,
             )
         }
+
+    @Provides
+    @Singleton
+    fun understanding(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+        actions: ActionStore,
+        grants: IntegrationGrants,
+    ): LoadedUnderstanding =
+        LoadedUnderstanding(
+            scope,
+            load = { UnderstandingModels.fromAssets(context.assets) },
+            cards = LoadedUnderstanding.cards(actions.apps, grants.all),
+        )
 
     @Provides
     @Singleton
