@@ -115,6 +115,33 @@ class ActionsTest {
     }
 
     @Test
+    fun aProviderThatCrashesListingItsActionsStillAnswers() {
+        val broken =
+            object : ActionProvider {
+                override val actions: List<AssistantAction>
+                    get() = error("not ready")
+
+                override fun perform(actionId: String, slots: Map<String, String>) =
+                    ActionResult.done("")
+            }
+        val outcome = ActionRunner.run(broken, "list.add", null, null)
+        assertEquals(Protocol.ACTION_FAILED, outcome.status)
+    }
+
+    @Test
+    fun missingSlotNamesOrValuesAreSkipped() {
+        val outcome =
+            ActionRunner.run(
+                provider,
+                "list.add",
+                arrayOf("item", null, "count"),
+                arrayOf("milk", "x", null),
+            )
+        assertEquals(Protocol.ACTION_DONE, outcome.status)
+        assertEquals(mapOf("item" to "milk"), provider.asked)
+    }
+
+    @Test
     fun unknownActionsAreNotRun() {
         val outcome = ActionRunner.run(provider, "list.remove", null, null)
         assertEquals(Protocol.ACTION_UNKNOWN, outcome.status)
