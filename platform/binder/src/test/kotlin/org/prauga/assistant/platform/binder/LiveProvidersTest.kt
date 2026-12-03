@@ -278,6 +278,27 @@ class LiveProvidersTest {
     }
 
     @Test
+    fun anAppThatNeverConnectsIsUnreachableNotTimedOut() = runTest {
+        enable()
+        val live = live()
+        val run = async { live.perform(messages.packageName, "message.send", SAM_HI, 3_000) }
+        advanceTimeBy(3_001)
+        assertEquals(ActionRun.Unreachable, run.await())
+        assertEquals(null, remote.performed)
+    }
+
+    @Test
+    fun anAppThatCannotBeBoundIsUnreachableAtOnce() = runTest {
+        enable()
+        binder.refuse = true
+        val live = live()
+        assertEquals(
+            ActionRun.Unreachable,
+            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+        )
+    }
+
+    @Test
     fun appsTheUserHasNotEnabledAreNeverAsked() = runTest {
         val live = live()
         assertEquals(
@@ -305,6 +326,7 @@ class LiveProvidersTest {
         val bound = mutableListOf<ProviderComponent>()
         private val callbacks = mutableListOf<Pair<(IContextProvider) -> Unit, () -> Unit>>()
         var unbound = 0
+        var refuse = false
 
         private val deaths = mutableListOf<() -> Unit>()
 
@@ -313,7 +335,8 @@ class LiveProvidersTest {
             onConnected: (IContextProvider) -> Unit,
             onDisconnected: () -> Unit,
             onDied: () -> Unit,
-        ): ProviderBinding {
+        ): ProviderBinding? {
+            if (refuse) return null
             bound += component
             callbacks += onConnected to onDisconnected
             deaths += onDied

@@ -93,7 +93,8 @@ class LiveProviders(
 
     /**
      * Connects to [packageName] when needed and asks it to run [actionId], all within
-     * [timeoutMillis]. Only for apps the user turned on.
+     * [timeoutMillis]. Only for apps the user turned on. Running out of time before the request
+     * reached the app is [ActionRun.Unreachable]: the user then knows nothing was done.
      */
     override suspend fun perform(
         packageName: String,
@@ -105,17 +106,21 @@ class LiveProviders(
         val component =
             discovered.value.firstOrNull { it.packageName == packageName }
                 ?: return ActionRun.Unreachable
+        var sent = false
         return withTimeoutOrNull(timeoutMillis) {
             connect(component)
-            registrations.first { connections[packageName]?.provider != null }
+            registrations.first {
+                connections[packageName].let { it == null || it.provider != null }
+            }
             val connection =
                 connections[packageName] ?: return@withTimeoutOrNull ActionRun.Unreachable
             val provider = connection.provider ?: return@withTimeoutOrNull ActionRun.Unreachable
             if (connection.version < Protocol.VERSION_ACTIONS)
                 return@withTimeoutOrNull ActionRun.Unknown
             provider.lastUsed.set(clock())
+            sent = true
             withContext(io) { provider.remote.performAction(actionId, slots) }
-        } ?: ActionRun.TimedOut
+        } ?: if (sent) ActionRun.TimedOut else ActionRun.Unreachable
     }
 
     private fun allEnabledConnected(): Boolean =
