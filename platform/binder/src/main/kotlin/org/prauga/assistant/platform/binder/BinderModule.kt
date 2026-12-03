@@ -69,6 +69,8 @@ object BinderModule {
 
     @Provides fun contextWarmUp(live: LiveProviders): ContextWarmUp = live
 
+    @Provides fun actionPerformer(live: LiveProviders): ActionPerformer = live
+
     @Provides
     @Singleton
     fun vocabularyStore(@ApplicationContext context: Context) = VocabularyStore(context)

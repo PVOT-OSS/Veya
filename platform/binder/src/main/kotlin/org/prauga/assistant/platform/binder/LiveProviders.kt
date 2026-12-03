@@ -44,9 +44,10 @@ class LiveProviders(
     private val clock: () -> Long = System::currentTimeMillis,
     private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
     private val actions: ActionStore? = null,
-) : ContextWarmUp, ContextReadiness {
+) : ContextWarmUp, ContextReadiness, ActionPerformer {
     private class Connection(val binding: ProviderBinding) {
         @Volatile var provider: RemoteContextProvider? = null
+        @Volatile var version = 0
     }
 
     private val connections = ConcurrentHashMap<String, Connection>()
@@ -88,6 +89,33 @@ class LiveProviders(
     override suspend fun ensureConnected(timeoutMillis: Long) {
         warmUp()
         withTimeoutOrNull(timeoutMillis) { registrations.first { allEnabledConnected() } }
+    }
+
+    /**
+     * Connects to [packageName] when needed and asks it to run [actionId], all within
+     * [timeoutMillis]. Only for apps the user turned on.
+     */
+    override suspend fun perform(
+        packageName: String,
+        actionId: String,
+        slots: Map<String, String>,
+        timeoutMillis: Long,
+    ): ActionRun {
+        if (!grants.isEnabled(packageName)) return ActionRun.NotEnabled
+        val component =
+            discovered.value.firstOrNull { it.packageName == packageName }
+                ?: return ActionRun.Unreachable
+        return withTimeoutOrNull(timeoutMillis) {
+            connect(component)
+            registrations.first { connections[packageName]?.provider != null }
+            val connection =
+                connections[packageName] ?: return@withTimeoutOrNull ActionRun.Unreachable
+            val provider = connection.provider ?: return@withTimeoutOrNull ActionRun.Unreachable
+            if (connection.version < Protocol.VERSION_ACTIONS)
+                return@withTimeoutOrNull ActionRun.Unknown
+            provider.lastUsed.set(clock())
+            withContext(io) { provider.remote.performAction(actionId, slots) }
+        } ?: ActionRun.TimedOut
     }
 
     private fun allEnabledConnected(): Boolean =
@@ -169,6 +197,7 @@ class LiveProviders(
         )
         actions?.put(AppActions(component.packageName, component.label, declared(remote, version)))
         val provider = RemoteContextProvider(descriptor, remote, io, clock)
+        connection.version = version
         connection.provider = provider
         engine.register(provider)
         registrations.update { it + 1 }

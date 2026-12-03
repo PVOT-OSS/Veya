@@ -7,9 +7,11 @@ import android.content.Context
 import android.os.RemoteException
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -239,6 +241,66 @@ class LiveProvidersTest {
         assertTrue(actions.apps.value.isEmpty())
     }
 
+    @Test
+    fun actionsRunThroughTheBinderConnectingFirstWhenNeeded() = runTest {
+        enable()
+        val live = live()
+        val run = async { live.perform(messages.packageName, "message.send", SAM_HI, 5_000) }
+        runCurrent()
+        binder.connectAll(remote)
+        assertEquals(ActionRun.Done("Sent to sam."), run.await())
+        assertEquals("message.send" to SAM_HI, remote.performed)
+    }
+
+    @Test
+    fun anAppThatFailsKeepsItsReason() = runTest {
+        enable()
+        remote.answer = { it.onResult(Protocol.ACTION_FAILED, "  No\nsignal. ") }
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        assertEquals(
+            ActionRun.Failed("No signal."),
+            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+        )
+    }
+
+    @Test
+    fun anAppThatNeverAnswersTimesOut() = runTest {
+        enable()
+        remote.answer = {}
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        val run = async { live.perform(messages.packageName, "message.send", SAM_HI, 3_000) }
+        advanceTimeBy(3_001)
+        assertEquals(ActionRun.TimedOut, run.await())
+    }
+
+    @Test
+    fun appsTheUserHasNotEnabledAreNeverAsked() = runTest {
+        val live = live()
+        assertEquals(
+            ActionRun.NotEnabled,
+            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+        )
+        assertTrue(binder.bound.isEmpty())
+    }
+
+    @Test
+    fun olderAppsCannotRunActions() = runTest {
+        enable()
+        remote.version = Protocol.VERSION_DESCRIBE
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        assertEquals(
+            ActionRun.Unknown,
+            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+        )
+        assertEquals(null, remote.performed)
+    }
+
     private class FakeBinder : ProviderBinder {
         val bound = mutableListOf<ProviderComponent>()
         private val callbacks = mutableListOf<Pair<(IContextProvider) -> Unit, () -> Unit>>()
@@ -271,6 +333,10 @@ class LiveProvidersTest {
         var fail = false
         var version = Protocol.VERSION
         var actionsAsked = false
+        var performed: Pair<String?, Map<String, String>>? = null
+        var answer: (IActionCallback) -> Unit = {
+            it.onResult(Protocol.ACTION_DONE, "Sent to sam.")
+        }
         var lastQuery: ContextQueryParcel? = null
 
         override fun protocolVersion(): Int = version
@@ -330,6 +396,15 @@ class LiveProvidersTest {
             slotNames: Array<String>?,
             slotValues: Array<String>?,
             callback: IActionCallback?,
-        ) = Unit
+        ) {
+            val names = slotNames.orEmpty()
+            val values = slotValues.orEmpty()
+            performed = actionId to names.indices.associate { names[it] to values[it] }
+            callback?.let(answer)
+        }
+    }
+
+    private companion object {
+        val SAM_HI = mapOf("to" to "sam", "body" to "hi")
     }
 }

@@ -18,7 +18,7 @@ import org.prauga.assistant.sdk.protocol.IContextProvider
 
 internal class RemoteContextProvider(
     override val descriptor: ContextProviderDescriptor,
-    private val remote: IContextProvider,
+    val remote: IContextProvider,
     private val io: CoroutineDispatcher,
     private val clock: () -> Long,
 ) : ContextProvider {
