@@ -218,6 +218,21 @@ class LiveProvidersTest {
     }
 
     @Test
+    fun anAppThatLeavesWhileListingKeepsWhatItDeclaredBefore() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        remote.actionsGone = true
+        binder.dieAll()
+        binder.connectLatest(remote)
+        assertEquals(
+            listOf("message.send"),
+            actions.apps.value.getValue("org.prauga.messages").actions.map { it.id },
+        )
+    }
+
+    @Test
     fun olderAppsAreNotAskedForActions() = runTest {
         enable()
         remote.version = Protocol.VERSION_DESCRIBE
@@ -356,6 +371,7 @@ class LiveProvidersTest {
         var fail = false
         var version = Protocol.VERSION
         var actionsAsked = false
+        var actionsGone = false
         var performed: Pair<String?, Map<String, String>>? = null
         var answer: (IActionCallback) -> Unit = {
             it.onResult(Protocol.ACTION_DONE, "Sent to sam.")
@@ -401,6 +417,7 @@ class LiveProvidersTest {
 
         override fun actions(): Array<ActionParcel> {
             actionsAsked = true
+            if (actionsGone) throw RemoteException("gone")
             return arrayOf(
                 ActionParcel(
                     "message.send",

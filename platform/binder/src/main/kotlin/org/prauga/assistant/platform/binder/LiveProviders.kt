@@ -200,7 +200,9 @@ class LiveProviders(
         vocabulary?.put(
             AppVocabulary(component.packageName, component.label, descriptor.vocabulary)
         )
-        actions?.put(AppActions(component.packageName, component.label, declared(remote, version)))
+        declared(remote, version)?.let {
+            actions?.put(AppActions(component.packageName, component.label, it))
+        }
         val provider = RemoteContextProvider(descriptor, remote, io, clock)
         connection.version = version
         connection.provider = provider
@@ -208,8 +210,11 @@ class LiveProviders(
         registrations.update { it + 1 }
     }
 
-    /** The actions an app declares; none from apps older than the actions protocol. */
-    private fun declared(remote: IContextProvider, version: Int): List<AppAction> {
+    /**
+     * The actions an app declares; none from apps older than the actions protocol. Null when the
+     * app went away while listing them, so what it declared before is kept.
+     */
+    private fun declared(remote: IContextProvider, version: Int): List<AppAction>? {
         if (version < Protocol.VERSION_ACTIONS) return emptyList()
         return try {
             remote
@@ -222,7 +227,7 @@ class LiveProviders(
                 .toList()
         } catch (e: RemoteException) {
             Timber.d(e, "Provider left while listing its actions")
-            emptyList()
+            null
         } catch (e: RuntimeException) {
             Timber.d(e, "Provider sent actions Veya can't read")
             emptyList()
