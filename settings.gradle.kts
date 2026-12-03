@@ -55,6 +55,8 @@ include(":capabilities")
 
 include(":understanding")
 
+include(":understanding:model")
+
 include(":benchmarks")
 
 include(":assistant-sdk")
