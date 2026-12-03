@@ -274,6 +274,9 @@ class LexiconTest {
                 "dial a number",
                 "phone battery left",
                 "phone info",
+                "add an alarm for 7am",
+                "schedule tomorrow",
+                "schedule dinner tomorrow at 8pm",
             )
         val ids =
             listOf(

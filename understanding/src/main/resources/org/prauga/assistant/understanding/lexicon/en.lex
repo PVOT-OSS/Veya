@@ -346,7 +346,10 @@ in | on | with | using | via | through
 0.95 (add|create|schedule|make|new)( an| a)? (event|meeting|appointment)( to (my |the )?calendar)?
 0.95 (add|put|schedule|create|make)( an| a)?( event| meeting| appointment)?( called| named| for)? {subject} (to|in|on|into) (my |the )?calendar
 0.9 (add|schedule|create|make|plan|book)( an| a)? (event|meeting|appointment)( called| named| for)? {subject}
-0.85 (add|schedule|plan|book) {subject}
+0.85 (add|schedule|plan|book) (?!(?:an? |the |my )?<event.not.title>\b){subject}
+
+[words event.not.title]   # "add an alarm for 7am" is an alarm, not an event called "an alarm"
+alarm | alarms | timer | timers
 
 [intent command.call]
 0.95 (call|dial)( a number| someone| somebody| a contact)?

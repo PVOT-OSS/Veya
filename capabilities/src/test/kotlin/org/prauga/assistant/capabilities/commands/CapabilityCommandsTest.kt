@@ -686,4 +686,14 @@ class CapabilityCommandsTest {
         assertEquals(ContactCommand.CALL_ID, intentOf("call sam"))
         assertEquals(ContactCommand.CALL_ID, intentOf("phone mom"))
     }
+
+    @Test
+    fun addingAnAlarmIsAnAlarmAndScheduleTomorrowShowsTheDay() {
+        assertEquals(AlarmCommand.ID, intentOf("add an alarm for 7am"))
+        assertEquals(AlarmCommand.ID, intentOf("add alarm at 6:30"))
+        val asked = engine.resolve("add an alarm") as Resolution.MissingParameter
+        assertEquals(AlarmCommand.ID, asked.candidate.match.intentId)
+        assertEquals("calendar.day", intentOf("schedule tomorrow"))
+        assertEquals(EventCommand.ID, intentOf("schedule dinner tomorrow at 8pm"))
+    }
 }
