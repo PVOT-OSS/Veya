@@ -100,6 +100,11 @@
     <string name="model_check_writing">Writing a short summary…</string>
     <string name="model_check_written">“%1$s” · %2$d ms</string>
     <string name="model_check_nothing">The model wrote nothing. It may not run on this phone.</string>
+    <string name="model_check_rejected">The model\'s summary said something that isn\'t in the text, so Veya didn\'t use it.</string>
+    <plurals name="model_rejected">
+        <item quantity="one">Since Veya started, %1$d text the model wrote said something that wasn\'t in its source. Veya used its own text instead.</item>
+        <item quantity="other">Since Veya started, %1$d texts the model wrote said something that wasn\'t in their source. Veya used its own text instead.</item>
+    </plurals>
     <string name="model_check_input">The library will close early on Friday for the staff meeting and open again on Monday at nine. Books due over the weekend can be returned on Monday without a fine, and the book drop by the main door stays open the whole time.</string>
 
     <string name="history_title">Conversations</string>

@@ -34,6 +34,8 @@ import org.prauga.assistant.inference.api.ModelFormat
 import org.prauga.assistant.inference.api.ModelStore
 import org.prauga.assistant.inference.api.PromptTurn
 import org.prauga.assistant.inference.api.RuntimeInfo
+import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.SourceCheck
 import org.prauga.assistant.understanding.Writer
 
 class ModelWriterTest {
@@ -42,12 +44,14 @@ class ModelWriterTest {
     private val engine = FakeEngine()
     private val store = FakeStore(listOf(model))
     private val gpu = GpuRecord.InMemory()
+    private var sourceCheck = SourceCheck { _, _ -> null }
 
     private fun TestScope.writer(limits: WriterLimits = WriterLimits()) =
         ModelWriter(
             engine,
             store,
             { task, language, words -> "$task $language $words" },
+            sourceCheck,
             backgroundScope,
             limits,
             gpu,
@@ -159,6 +163,34 @@ class ModelWriterTest {
         writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
         assertEquals(listOf(ComputeBackend.CPU), engine.backends)
         assertTrue(writer.onCpuInstead.value.isEmpty())
+    }
+
+    @Test
+    fun aTextThatStatesSomethingNotInItsInputIsThrownAwayAndCounted() = runTest {
+        sourceCheck = SourceCheck.of { Lexicon.english() }
+        val writer = writer()
+        val input = "The team meeting moved to Friday at 3 pm. Bring your slides."
+        engine.reply = listOf("The team meeting ", "was on Friday ", "at 3 pm.")
+        assertEquals(
+            "The team meeting was on Friday at 3 pm.",
+            writer.write(Writer.Task.SUMMARIZE, input, "en", 40),
+        )
+        assertEquals(0, writer.rejected.value)
+        engine.reply = listOf("Sarah moved ", "the meeting ", "to Friday at 4 pm.")
+        assertNull(writer.write(Writer.Task.SUMMARIZE, input, "en", 40))
+        engine.reply = listOf("Sure, see you ", "at 8!")
+        assertNull(writer.write(Writer.Task.REPLY, "Dinner at 7?", "en", 40))
+        assertEquals(2, writer.rejected.value)
+        assertTrue(writer.ready)
+    }
+
+    @Test
+    fun theInputIsCheckedAsTheModelSawIt() = runTest {
+        sourceCheck = SourceCheck.of { Lexicon.english() }
+        engine.reply = listOf("Call 555 0100")
+        val writer = writer(WriterLimits(maxInputChars = 12))
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "Call Sam on 555 0100", "en", 10))
+        assertEquals(1, writer.rejected.value)
     }
 
     @Test

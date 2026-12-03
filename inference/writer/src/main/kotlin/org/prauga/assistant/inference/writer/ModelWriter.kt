@@ -26,6 +26,7 @@ import org.prauga.assistant.inference.api.InferenceException
 import org.prauga.assistant.inference.api.InferencePrompt
 import org.prauga.assistant.inference.api.LocalModel
 import org.prauga.assistant.inference.api.ModelStore
+import org.prauga.assistant.understanding.SourceCheck
 import org.prauga.assistant.understanding.Writer
 
 data class WriterLimits(
@@ -56,11 +57,15 @@ data class WriterLimits(
  *
  * Models load on [WriterLimits.backend] (the GPU) first. When the GPU can't load or run a model,
  * [gpu] remembers that and the model loads on the CPU, now and on every later load.
+ *
+ * A text that states something its input doesn't (see [SourceCheck]) is thrown away: [write]
+ * returns null, so the caller uses its own rule-based text, and [rejected] counts it.
  */
 class ModelWriter(
     private val engine: InferenceEngine,
     private val models: ModelStore,
     private val instructions: TaskInstructions,
+    private val sourceCheck: SourceCheck,
     private val scope: CoroutineScope,
     private val limits: WriterLimits = WriterLimits(),
     private val gpu: GpuRecord = GpuRecord.InMemory(),
@@ -69,6 +74,10 @@ class ModelWriter(
     private var idleUnload: Job? = null
     private val failedModel = MutableStateFlow<LocalModel?>(null)
     private val cpuFallback = MutableStateFlow<Set<String>>(emptySet())
+    private val rejectedTexts = MutableStateFlow(0)
+
+    /** Texts thrown away since Veya started because they stated something not in their input. */
+    val rejected: StateFlow<Int> = rejectedTexts.asStateFlow()
 
     /** The model that could not be loaded, until it is unloaded or replaced. */
     val failed: StateFlow<LocalModel?> = failedModel.asStateFlow()
@@ -99,21 +108,23 @@ class ModelWriter(
                     userText = clip(input, limits.maxInputChars),
                 )
             withTimeoutOrNull(limits.queueMillis) { mutex.lock() } ?: return null
-            try {
-                idleUnload?.cancel()
-                // Chosen only now: the model may have been removed while this write waited.
-                val model = models.models.value.firstOrNull()
-                if (model == null || model == failedModel.value || !load(model)) return null
+            val text =
                 try {
-                    withTimeoutOrNull(limits.writeMillis) { generate(prompt, words) }
-                } catch (e: InferenceException) {
-                    onGenerationFailed(model)
-                    null
+                    idleUnload?.cancel()
+                    // Chosen only now: the model may have been removed while this write waited.
+                    val model = models.models.value.firstOrNull()
+                    if (model == null || model == failedModel.value || !load(model)) return null
+                    try {
+                        withTimeoutOrNull(limits.writeMillis) { generate(prompt, words) }
+                    } catch (e: InferenceException) {
+                        onGenerationFailed(model)
+                        null
+                    }
+                } finally {
+                    idleUnload = scope.launch { unloadWhenIdle() }
+                    mutex.unlock()
                 }
-            } finally {
-                idleUnload = scope.launch { unloadWhenIdle() }
-                mutex.unlock()
-            }
+            text?.let { checked(it, prompt.userText) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -206,6 +217,12 @@ class ModelWriter(
             }
             .collect()
         return firstWords(text, maxWords).trim().toString().ifEmpty { null }
+    }
+
+    private fun checked(text: String, source: String): String? {
+        if (sourceCheck.unsupported(text, source) == null) return text
+        rejectedTexts.update { it + 1 }
+        return null
     }
 
     private suspend fun unloadWhenIdle() {

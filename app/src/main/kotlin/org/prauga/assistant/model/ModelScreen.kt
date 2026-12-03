@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +94,17 @@ fun ModelScreen(onBack: () -> Unit, viewModel: ModelViewModel = hiltViewModel())
                     }
                     if (state.models.isNotEmpty()) {
                         Check(state.check) { viewModel.onEvent(ModelEvent.Check) }
+                    }
+                    if (state.rejected > 0) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.model_rejected,
+                                state.rejected,
+                                state.rejected,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -212,13 +224,15 @@ private fun Check(check: ModelCheck, onCheck: () -> Unit) {
             is ModelCheck.Written ->
                 stringResource(R.string.model_check_written, check.text, check.millis)
             ModelCheck.Empty -> stringResource(R.string.model_check_nothing)
+            ModelCheck.Rejected -> stringResource(R.string.model_check_rejected)
         }
     if (text != null) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color =
-                if (check == ModelCheck.Empty) MaterialTheme.colorScheme.error
+                if (check == ModelCheck.Empty || check == ModelCheck.Rejected)
+                    MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurface,
         )
     }

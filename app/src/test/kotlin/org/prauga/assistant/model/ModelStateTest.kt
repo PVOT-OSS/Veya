@@ -86,4 +86,10 @@ class ModelStateTest {
         assertTrue(state.importing)
         assertEquals(ImportResult.AlreadyExists, state.outcome)
     }
+
+    @Test
+    fun countsTheTextsVeyaThrewAway() {
+        val state = modelState(listOf(gemma), EngineState.Unloaded, null, false, null, rejected = 3)
+        assertEquals(3, state.rejected)
+    }
 }

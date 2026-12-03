@@ -850,6 +850,20 @@ tonight | tomorrow | today | later | this evening | this weekend | weekend | mee
 [words reply.cue.greeting]   # at the start of the message
 hi | hey | hello | good morning | good evening | morning | yo
 
+# ---- What the on-device writer may add on its own. Everything else it capitalises (a name, a
+# place) must be in the text it was given; summary.stop words are free too.
+
+[words writer.free]
+hi | hey | hello | dear | morning | evening | afternoon | good | great | thanks | thank | cheers
+regards | best | kind | warm | warmly | wishes | sincerely | yours | love | take | care | soon
+sure | yes | yep | nope | absolutely | definitely | certainly | course | sounds | perfect
+fine | alright | cool | nice | lovely | awesome | wonderful | excellent | glad | happy | sorry
+noted | understood | looking | forward | hope | see | talk | speak | catch | let | keep | feel
+free | please | just | also | however | unfortunately | overall | summary | short | instead
+maybe | perhaps | probably | actually | anyway | meanwhile | finally | additionally | otherwise
+call | text | message | email | reply | send | bring | come | join | meet | remember | check
+enjoy | stay | safe | congrats | congratulations | welcome | pm | fyi | asap | re
+
 # ---------------------------------------------------------------------------------------------
 # Action cards: how each built-in action reads to the on-device model. `says` is its name,
 # `slot <name>: <kind>` the kind of one of its phrases' slots (text when not given), `example` a

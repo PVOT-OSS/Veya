@@ -13,6 +13,8 @@ data class ModelUiState(
     val importing: Boolean = false,
     val outcome: ImportResult? = null,
     val check: ModelCheck = ModelCheck.Idle,
+    /** Texts the model wrote that Veya threw away for stating something not in their source. */
+    val rejected: Int = 0,
 )
 
 sealed interface ModelCheck {
@@ -23,6 +25,8 @@ sealed interface ModelCheck {
     data class Written(val text: String, val millis: Long) : ModelCheck
 
     data object Empty : ModelCheck
+
+    data object Rejected : ModelCheck
 }
 
 data class ModelRow(
@@ -53,6 +57,7 @@ internal fun modelState(
     outcome: ImportResult?,
     check: ModelCheck = ModelCheck.Idle,
     onCpuInstead: Set<String> = emptySet(),
+    rejected: Int = 0,
 ): ModelUiState =
     ModelUiState(
         models =
@@ -85,4 +90,5 @@ internal fun modelState(
         importing = importing,
         outcome = outcome,
         check = check,
+        rejected = rejected,
     )

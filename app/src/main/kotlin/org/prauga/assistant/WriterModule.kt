@@ -21,6 +21,8 @@ import org.prauga.assistant.inference.writer.ModelWriter
 import org.prauga.assistant.inference.writer.PreferencesGpuRecord
 import org.prauga.assistant.inference.writer.ResourceTaskInstructions
 import org.prauga.assistant.inference.writer.WriterLimits
+import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.SourceCheck
 import org.prauga.assistant.understanding.Writer
 
 @Module
@@ -48,8 +50,22 @@ object WriterModule {
         store: ModelStore,
         gpu: GpuRecord,
         @ApplicationScope scope: CoroutineScope,
-    ): ModelWriter =
-        ModelWriter(engine, store, ResourceTaskInstructions(context), scope, WriterLimits(), gpu)
+    ): ModelWriter {
+        val sourceCheck =
+            SourceCheck.of {
+                val locales = context.resources.configuration.locales
+                Lexicon.load((0 until locales.size()).map { locales[it] })
+            }
+        return ModelWriter(
+            engine,
+            store,
+            ResourceTaskInstructions(context),
+            sourceCheck,
+            scope,
+            WriterLimits(),
+            gpu,
+        )
+    }
 
     @Provides fun writer(model: ModelWriter): Writer = model
 

@@ -52,7 +52,14 @@ constructor(
 
     val state: Flow<ModelUiState> =
         combine(
-            combine(store.models, engine.state, writer.failed, writer.onCpuInstead, ::Writing),
+            combine(
+                store.models,
+                engine.state,
+                writer.failed,
+                writer.onCpuInstead,
+                writer.rejected,
+                ::Writing,
+            ),
             importing,
             outcome,
             checking,
@@ -65,6 +72,7 @@ constructor(
                 result,
                 check,
                 writing.onCpuInstead,
+                writing.rejected,
             )
         }
 
@@ -109,6 +117,7 @@ constructor(
         scope.launch {
             val language = context.resources.configuration.locales[0].toLanguageTag()
             val start = SystemClock.elapsedRealtime()
+            val rejected = writer.rejected.value
             val text =
                 writer.write(
                     Writer.Task.SUMMARIZE,
@@ -117,8 +126,11 @@ constructor(
                     CHECK_WORDS,
                 )
             checking.value =
-                if (text == null) ModelCheck.Empty
-                else ModelCheck.Written(text, SystemClock.elapsedRealtime() - start)
+                when {
+                    text != null -> ModelCheck.Written(text, SystemClock.elapsedRealtime() - start)
+                    writer.rejected.value > rejected -> ModelCheck.Rejected
+                    else -> ModelCheck.Empty
+                }
         }
     }
 
@@ -178,6 +190,7 @@ constructor(
         val engine: EngineState,
         val failed: LocalModel?,
         val onCpuInstead: Set<String>,
+        val rejected: Int,
     )
 
     private companion object {
