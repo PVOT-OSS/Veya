@@ -148,13 +148,31 @@ class ModelWriterTest {
 
     @Test
     fun aGpuThatLoadsButCannotWriteIsNotUsedForThatModelAgain() = runTest {
+        engine.failGenerateOn = setOf(ComputeBackend.GPU)
+        val writer = writer(WriterLimits(idleMillis = 1_000))
+        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(listOf(ComputeBackend.GPU, ComputeBackend.CPU), engine.backends)
+        assertFalse(gpu.usable(model))
+        assertEquals(setOf(model.id), writer.onCpuInstead.value)
+        advanceTimeBy(2_000)
+        runCurrent()
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        assertEquals(
+            listOf(ComputeBackend.GPU, ComputeBackend.CPU, ComputeBackend.CPU),
+            engine.backends,
+        )
+    }
+
+    @Test
+    fun aWriteThatFailsOnTheCpuTooIsNotTheGpusFault() = runTest {
+        // An input the model can't take, such as one longer than its context, fails everywhere.
         engine.failGenerate = true
         val writer = writer()
         assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
-        assertEquals(EngineState.Unloaded, engine.state.value)
-        engine.failGenerate = false
-        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
         assertEquals(listOf(ComputeBackend.GPU, ComputeBackend.CPU), engine.backends)
+        assertTrue(gpu.usable(model))
+        assertTrue(writer.onCpuInstead.value.isEmpty())
+        assertTrue(writer.ready)
     }
 
     @Test
@@ -357,6 +375,7 @@ class ModelWriterTest {
         var failOn = emptySet<ComputeBackend>()
         val backends = mutableListOf<ComputeBackend>()
         var failGenerate = false
+        var failGenerateOn = emptySet<ComputeBackend>()
         var chunkDelayMillis = 0L
         var loadDelayMillis = 0L
         var reply = listOf("one ", "two ", "three")
@@ -391,7 +410,9 @@ class ModelWriterTest {
 
         override fun generate(prompt: InferencePrompt): Flow<InferenceEvent> = flow {
             prompts += prompt
-            if (failGenerate) throw InferenceException("no")
+            if (failGenerate || config?.backend in failGenerateOn) {
+                throw InferenceException("no")
+            }
             running++
             mostAtOnce = maxOf(mostAtOnce, running)
             try {

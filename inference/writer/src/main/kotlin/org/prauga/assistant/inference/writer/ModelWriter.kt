@@ -128,8 +128,7 @@ class ModelWriter(
                     try {
                         withTimeoutOrNull(limits.writeMillis) { generate(prompt, words) }
                     } catch (e: InferenceException) {
-                        onGenerationFailed(model)
-                        null
+                        againOnCpu(model, prompt, words)
                     }
                 } finally {
                     idleUnload = scope.launch { unloadWhenIdle() }
@@ -227,14 +226,31 @@ class ModelWriter(
         return loaded
     }
 
-    /** A GPU that loads a model but can't run it is treated like one that can't load it. */
-    private suspend fun onGenerationFailed(model: LocalModel) {
+    /**
+     * After a write failed on the GPU, writes it once more on the CPU. Only when that works was the
+     * GPU at fault (an input the model can't take fails on both); then a GPU that loads a model but
+     * can't run it is treated like one that can't load it.
+     */
+    private suspend fun againOnCpu(
+        model: LocalModel,
+        prompt: InferencePrompt,
+        maxWords: Int,
+    ): String? {
         val state = engine.state.value
-        if (state is EngineState.Ready && state.config.backend != ComputeBackend.CPU) {
+        if (state !is EngineState.Ready || state.config.backend == ComputeBackend.CPU) return null
+        engine.unload()
+        if (!tryLoad(model, ComputeBackend.CPU)) return null
+        val text =
+            try {
+                withTimeoutOrNull(limits.writeMillis) { generate(prompt, maxWords) }
+            } catch (e: InferenceException) {
+                null
+            }
+        if (text != null) {
             gpu.failed(model)
             cpuFallback.update { it + model.id }
-            engine.unload()
         }
+        return text
     }
 
     private suspend fun generate(prompt: InferencePrompt, maxWords: Int): String? {
