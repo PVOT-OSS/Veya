@@ -254,6 +254,7 @@ class LexiconTest {
                 "reply to sam saying ok",
                 "answer sam",
                 "answer sam saying ok",
+                "answer whitney",
                 "respond to sam",
                 "email re lunch",
                 "email re lunch to sam",

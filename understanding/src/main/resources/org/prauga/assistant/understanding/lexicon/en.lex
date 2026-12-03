@@ -834,6 +834,7 @@ saying | that says | to say | that
 [words reply.not.person]   # "answer the call", "reply all": what follows isn't who wrote
 the | a | an | my | this | that | it | me | all | everyone | back | with | yes | no
 call | calls | phone | question | questions | email | emails | message | messages | text | texts
+what | who | whom | why | how | when | where | which   # "answer what is 2 plus 2" is a question
 
 # Cues in a message that pick the suggested replies when no on-device writer is loaded.
 [words reply.cue.question.mark]   # anywhere in the message

@@ -243,8 +243,14 @@ class QuickReplyHandlerTest {
             }
         val worded = engine.resolve("answer mom saying on my way") as Resolution.Matched
         assertEquals(mapOf("to" to "mom", "body" to "on my way"), worded.candidate.match.entities)
-        listOf("answer the call", "reply all", "answer my messages", "answer 42").forEach {
-            assertEquals(it, Resolution.NoMatch, engine.resolve(it))
-        }
+        listOf(
+                "answer the call",
+                "reply all",
+                "answer my messages",
+                "answer 42",
+                "answer what is 2 plus 2",
+                "answer who called",
+            )
+            .forEach { assertEquals(it, Resolution.NoMatch, engine.resolve(it)) }
     }
 }
