@@ -7,6 +7,9 @@ import android.content.Context
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextQuery
+import org.prauga.assistant.context.ValueCandidate
+import org.prauga.assistant.context.ValueChoice
+import org.prauga.assistant.context.ValueResolver
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
@@ -19,10 +22,10 @@ import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Writer
 
 /**
- * "Reply to Sam": reads Sam's latest message from the connected apps and offers three short replies
- * to pick from, saying which app the message is in and how old it is, or the reply the user already
- * worded ("reply to Sam saying ok"). Picking one goes through [replyWith], which opens a messaging
- * app with it ready. Nothing is sent without the user.
+ * "Reply to Sam": reads Sam's newest message across the connected apps and offers three short
+ * replies to pick from, saying which app the message is in and how old it is, or the reply the user
+ * already worded ("reply to Sam saying ok"). Picking one goes through [replyWith], which opens a
+ * messaging app with it ready. Nothing is sent without the user.
  */
 class QuickReplyHandler(
     private val context: Context,
@@ -66,13 +69,22 @@ class QuickReplyHandler(
         }
         readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
         val types = messageTypes()
-        val items = engine.query(ContextQuery(text = to, types = types, limit = LIMIT)).items
+        val query = ContextQuery(text = to, types = types, limit = LIMIT, newestFirst = true)
+        val items = engine.query(query).items
         if (items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
             return noMessage(context.getString(R.string.context_unreachable), to, body)
         }
+        val from = match.entities[FROM]
         val latest =
-            latestFrom(to, items, types)
-                ?: return noMessage(context.getString(R.string.reply_nothing_from, to), to, body)
+            when (val choice = latestFrom(to, from, items, types)) {
+                is ValueChoice.Use -> choice.candidate.value
+                // Picked from a question already: two messages at the same moment, take the first.
+                is ValueChoice.Ask ->
+                    if (from != null) choice.candidates[0].value
+                    else return whose(to, body, choice.candidates.map { it.value })
+                ValueChoice.None ->
+                    return noMessage(context.getString(R.string.reply_nothing_from, to), to, body)
+            }
         val replies = if (body != null) listOf(body) else suggestions.suggest(latest.content)
         return IntentOutcome.Choices(
             context.getString(
@@ -113,25 +125,76 @@ class QuickReplyHandler(
         return types
     }
 
-    /** The newest message with text whose title names [who]: a message from that person. */
+    /**
+     * The newest message with text whose title names [who], across all apps (or only the app [from]
+     * when the user picked one). A title that is exactly [who] beats one that only contains it.
+     * Messages from different people, or two at the same moment, are all returned to ask.
+     */
     private fun latestFrom(
         who: String,
+        from: String?,
         items: List<ContextItem>,
         types: Set<String>,
-    ): ContextItem? =
-        items
-            .filter {
+    ): ValueChoice<ContextItem> {
+        val name = who.trim()
+        val matching =
+            items.filter {
                 (types.isEmpty() || it.type in types) &&
                     it.content.isNotBlank() &&
-                    it.title.contains(who, ignoreCase = true)
+                    it.title.contains(name, ignoreCase = true) &&
+                    (from == null || it.source.packageName == from)
             }
-            .maxByOrNull { it.timestamp }
+        val exact = matching.filter { it.title.trim().equals(name, ignoreCase = true) }
+        return ValueResolver.resolve(
+            exact
+                .ifEmpty { matching }
+                .map {
+                    val person = it.title.trim().lowercase()
+                    ValueCandidate(
+                        it,
+                        person,
+                        it.source,
+                        it.timestamp,
+                        key = person + '\n' + it.content.trim(),
+                    )
+                }
+        )
+    }
+
+    /** Asks whose message to reply to when [who] fits several, newest first. */
+    /** Asks which person was meant; a reply the user already worded travels with the choice. */
+    private fun whose(who: String, body: String?, messages: List<ContextItem>): IntentOutcome =
+        IntentOutcome.Choices(
+            context.getString(R.string.reply_several, who),
+            context.getString(R.string.reply_who),
+            messages.take(MAX_PEOPLE).map {
+                IntentOption(
+                    context.getString(
+                        R.string.reply_option,
+                        it.title,
+                        it.content,
+                        provenance.of(it),
+                    ),
+                    ID,
+                    listOfNotNull(
+                            TO to it.title,
+                            FROM to it.source.packageName,
+                            body?.let { BODY to it },
+                        )
+                        .toMap(),
+                )
+            },
+        )
 
     companion object {
         const val ID = "compose.reply"
         private const val TO = "to"
         private const val BODY = "body"
-        private const val LIMIT = 10
+
+        /** The app the user picked when several had a message from someone of that name. */
+        private const val FROM = "from"
+        private const val LIMIT = 30
+        private const val MAX_PEOPLE = 3
         private const val CONNECT_TIMEOUT_MILLIS = 300L
         private const val MESSAGE_WORDS = "vocabulary.message"
     }

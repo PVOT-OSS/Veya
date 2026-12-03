@@ -47,18 +47,28 @@ class QuickReplyHandlerTest {
     private val items = mutableListOf<ContextItem>()
     private val now = 3 * HOUR
 
-    private fun message(who: String, text: String, at: Long, type: String = "message") =
-        ContextItem("$who:$at", type, who, text, source, at, sensitivity = Sensitivity.SENSITIVE)
+    private val chat = ContextSource("org.example.chat", "Chat")
 
-    private fun connect(vocabulary: List<ContextTypeInfo> = emptyList()) {
-        grants.set(source.packageName, ContextGrant(true, Sensitivity.SENSITIVE))
+    private fun message(
+        who: String,
+        text: String,
+        at: Long,
+        type: String = "message",
+        from: ContextSource = source,
+    ) = ContextItem("$who:$at", type, who, text, from, at, sensitivity = Sensitivity.SENSITIVE)
+
+    private fun connect(
+        vocabulary: List<ContextTypeInfo> = emptyList(),
+        app: ContextSource = source,
+    ) {
+        grants.set(app.packageName, ContextGrant(true, Sensitivity.SENSITIVE))
         engine.register(
             object : ContextProvider {
                 override val descriptor =
                     ContextProviderDescriptor(
-                        "live:${source.packageName}",
-                        source.packageName,
-                        source.label,
+                        "live:${app.packageName}",
+                        app.packageName,
+                        app.label,
                         setOf("message", "conversation", "note"),
                         Sensitivity.SENSITIVE,
                         vocabulary,
@@ -145,6 +155,68 @@ class QuickReplyHandlerTest {
             mapOf("to" to "Sam Lee", "body" to "Sounds good, see you then!"),
             outcome.options[0].entities,
         )
+    }
+
+    private fun pick(option: IntentOption): IntentOutcome = runBlocking {
+        val candidate =
+            (intents().resolve(option.intentId, option.entities) as Resolution.Matched).candidate
+        candidate.handler.execute(candidate.match)
+    }
+
+    @Test
+    fun theNewestMessageWinsAcrossAppsOverAnOlderWordierOne() {
+        items += message("Sam Lee", "Sam here, my number is 555 0101, call Sam", HOUR)
+        items += message("Sam Lee", "Use my new number 555 0199", 2 * HOUR, from = chat)
+        connect()
+        connect(app = chat)
+        val outcome = reply("reply to sam lee") as IntentOutcome.Choices
+        assertEquals("Sam Lee said “Use my new number 555 0199” (Chat, 1 h ago).", outcome.text)
+        assertEquals("Sam Lee", outcome.options[0].entities["to"])
+    }
+
+    @Test
+    fun asksWhichSamWhenTwoPeopleFit() {
+        items += message("Sam Lee", "Is the plumber coming today?", HOUR)
+        items += message("Sam Park", "Running 10 minutes late", 2 * HOUR, from = chat)
+        connect()
+        connect(app = chat)
+        val asked = reply("reply to sam") as IntentOutcome.Choices
+        assertEquals("More than one “sam” wrote to you.", asked.text)
+        assertEquals("Whose message should I reply to?", asked.question)
+        assertEquals(
+            listOf(
+                "Sam Park: “Running 10 minutes late” (Chat, 1 h ago)",
+                "Sam Lee: “Is the plumber coming today?” (Messages, 2 h ago)",
+            ),
+            asked.options.map { it.label },
+        )
+        val picked = pick(asked.options[1]) as IntentOutcome.Choices
+        assertEquals(
+            "Sam Lee said “Is the plumber coming today?” (Messages, 2 h ago).",
+            picked.text,
+        )
+    }
+
+    @Test
+    fun anExactNameBeatsALongerOneThatContainsIt() {
+        items += message("Sam", "See you at 6", HOUR)
+        items += message("Sam Park", "Running late", 2 * HOUR)
+        connect()
+        val outcome = reply("reply to sam") as IntentOutcome.Choices
+        assertEquals("Sam said “See you at 6” (Messages, 2 h ago).", outcome.text)
+    }
+
+    @Test
+    fun twoAppsWithMessagesAtTheSameMomentAreAskedAbout() {
+        items += message("Sam Lee", "Meet at 3", HOUR)
+        items += message("Sam Lee", "Meet at 4", HOUR, from = chat)
+        connect()
+        connect(app = chat)
+        val asked = reply("reply to Sam Lee") as IntentOutcome.Choices
+        assertEquals(2, asked.options.size)
+        val chatOption = asked.options.first { it.entities["from"] == chat.packageName }
+        val picked = pick(chatOption) as IntentOutcome.Choices
+        assertEquals("Sam Lee said “Meet at 4” (Chat, 2 h ago).", picked.text)
     }
 
     @Test
