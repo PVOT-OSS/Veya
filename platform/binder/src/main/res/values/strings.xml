@@ -58,6 +58,8 @@
     <string name="reply_pick">Reply with:</string>
     <string name="reply_several">More than one “%1$s” wrote to you.</string>
     <string name="reply_option">%1$s: “%2$s” (%3$s)</string>
+    <!-- A long message cut short in a choice. -->
+    <string name="reply_excerpt">%1$s…</string>
     <string name="reply_nothing_from">I didn\'t find a message from “%1$s” in the apps you connected.</string>
     <string-array name="reply_thanks">
         <item>You\'re welcome!</item>

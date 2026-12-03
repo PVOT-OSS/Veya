@@ -172,7 +172,7 @@ class QuickReplyHandler(
                     context.getString(
                         R.string.reply_option,
                         it.title,
-                        it.content,
+                        excerpt(it.content),
                         provenance.of(it),
                     ),
                     ID,
@@ -186,6 +186,14 @@ class QuickReplyHandler(
             },
         )
 
+    /** [text] short enough for an option, cut between characters rather than inside an emoji. */
+    private fun excerpt(text: String): String {
+        val trimmed = text.trim()
+        if (trimmed.length <= MAX_EXCERPT) return trimmed
+        val end = if (trimmed[MAX_EXCERPT - 1].isHighSurrogate()) MAX_EXCERPT - 1 else MAX_EXCERPT
+        return context.getString(R.string.reply_excerpt, trimmed.substring(0, end).trimEnd())
+    }
+
     companion object {
         const val ID = "compose.reply"
         private const val TO = "to"
@@ -195,6 +203,7 @@ class QuickReplyHandler(
         private const val FROM = "from"
         private const val LIMIT = 30
         private const val MAX_PEOPLE = 3
+        private const val MAX_EXCERPT = 60
         private const val CONNECT_TIMEOUT_MILLIS = 300L
         private const val MESSAGE_WORDS = "vocabulary.message"
     }

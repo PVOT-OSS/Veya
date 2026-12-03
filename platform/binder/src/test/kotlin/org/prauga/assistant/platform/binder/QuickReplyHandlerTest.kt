@@ -198,6 +198,26 @@ class QuickReplyHandlerTest {
     }
 
     @Test
+    fun aLongMessageIsCutShortInTheChoices() {
+        val long = "Can you pick up the keys from the front desk before six, and the rest too"
+        val emoji = "x".repeat(59) + "🍕🍕"
+        items += message("Sam Lee", long, HOUR)
+        items += message("Sam Park", emoji, 2 * HOUR)
+        connect()
+        val asked = reply("reply to sam") as IntentOutcome.Choices
+        assertEquals(
+            listOf(
+                "Sam Park: “${"x".repeat(59)}…” (Messages, 1 h ago)",
+                "Sam Lee: “Can you pick up the keys from the front desk before six, and…” " +
+                    "(Messages, 2 h ago)",
+            ),
+            asked.options.map { it.label },
+        )
+        val picked = pick(asked.options[1]) as IntentOutcome.Choices
+        assertEquals("Sam Lee said “$long” (Messages, 2 h ago).", picked.text)
+    }
+
+    @Test
     fun anExactNameBeatsALongerOneThatContainsIt() {
         items += message("Sam", "See you at 6", HOUR)
         items += message("Sam Park", "Running late", 2 * HOUR)
