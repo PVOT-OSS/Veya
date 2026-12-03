@@ -349,11 +349,15 @@ in | on | with | using | via | through
 0.85 (add|schedule|plan|book) {subject}
 
 [intent command.call]
-0.95 (call|dial)( a number| someone)?
+0.95 (call|dial)( a number| someone| somebody| a contact)?
 0.95 (call|dial|ring|phone) {subject=\+?[\d(][\d ()-]*\d(?: .+)?}
 
+[words call.not.contact]   # "call someone" asks who; "phone battery left" is about the phone
+someone | somebody | anyone | anybody | a number | a contact | number | contact
+battery | info | information | details | settings | storage | version
+
 [intent command.call.contact]   # a name, not a number: needs the phone's contacts
-0.9 (call|ring|phone|dial) {subject}
+0.9 (call|ring|phone|dial) (?!<call.not.contact>\b){subject}
 
 [intent command.text.contact]
 0.9 (text|message|sms)( to)? {subject}

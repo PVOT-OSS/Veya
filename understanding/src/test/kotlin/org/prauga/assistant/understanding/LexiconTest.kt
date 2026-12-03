@@ -270,6 +270,10 @@ class LexiconTest {
                 "record a voice memo",
                 "what commands use",
                 "what commands can i use",
+                "call someone",
+                "dial a number",
+                "phone battery left",
+                "phone info",
             )
         val ids =
             listOf(

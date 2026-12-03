@@ -674,4 +674,16 @@ class CapabilityCommandsTest {
             assertEquals(it, emptyMap<String, String>(), match.entities)
         }
     }
+
+    @Test
+    fun callingSomeoneAsksWhoAndPhoneQuestionsAreNotCalls() {
+        listOf("call someone", "dial a number").forEach {
+            val asked = engine.resolve(it) as Resolution.MissingParameter
+            assertEquals(it, CallCommand.ID, asked.candidate.match.intentId)
+        }
+        assertEquals("device.battery", intentOf("phone battery left"))
+        assertEquals("device.info", intentOf("phone info"))
+        assertEquals(ContactCommand.CALL_ID, intentOf("call sam"))
+        assertEquals(ContactCommand.CALL_ID, intentOf("phone mom"))
+    }
 }
