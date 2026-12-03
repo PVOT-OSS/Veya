@@ -203,6 +203,21 @@ class ModelWriterTest {
     }
 
     @Test
+    fun aReplyKeepsTheLinesThatStateNothingNew() = runTest {
+        sourceCheck = SourceCheck.of { Lexicon.english() }
+        val writer = writer()
+        engine.reply = listOf("Sounds good!\n", "See you at 8.\n", "See you at 7.")
+        assertEquals(
+            "Sounds good!\nSee you at 7.",
+            writer.write(Writer.Task.REPLY, "Dinner at 7?", "en", 40),
+        )
+        assertEquals(1, writer.rejected.value)
+        engine.reply = listOf("Sure, see you ", "at 8!")
+        assertNull(writer.write(Writer.Task.REPLY, "Dinner at 7?", "en", 40))
+        assertEquals(2, writer.rejected.value)
+    }
+
+    @Test
     fun theInputIsCheckedAsTheModelSawIt() = runTest {
         sourceCheck = SourceCheck.of { Lexicon.english() }
         engine.reply = listOf("Call 555 0100")

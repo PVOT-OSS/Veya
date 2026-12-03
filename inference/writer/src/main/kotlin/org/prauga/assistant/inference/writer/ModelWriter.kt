@@ -62,7 +62,8 @@ data class WriterLimits(
  * [gpu] remembers that and the model loads on the CPU, now and on every later load.
  *
  * A text that states something its input doesn't (see [SourceCheck]) is thrown away: [write]
- * returns null, so the caller uses its own rule-based text, and [rejected] counts it.
+ * returns null, so the caller uses its own rule-based text, and [rejected] counts it. Replies are
+ * checked line by line, since each line is offered as a reply of its own.
  */
 class ModelWriter(
     private val engine: InferenceEngine,
@@ -134,7 +135,7 @@ class ModelWriter(
                     idleUnload = scope.launch { unloadWhenIdle() }
                     mutex.unlock()
                 }
-            text?.let { checked(it, prompt.userText) }
+            text?.let { checked(task, it, prompt.userText) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -275,10 +276,16 @@ class ModelWriter(
         return firstWords(text, maxWords).trim().toString().ifEmpty { null }
     }
 
-    private fun checked(text: String, source: String): String? {
-        if (sourceCheck.unsupported(text, source) == null) return text
-        rejectedTexts.update { it + 1 }
-        return null
+    private fun checked(task: Writer.Task, text: String, source: String): String? {
+        if (task != Writer.Task.REPLY) {
+            if (sourceCheck.unsupported(text, source) == null) return text
+            rejectedTexts.update { it + 1 }
+            return null
+        }
+        val lines = text.lines()
+        val kept = lines.filter { sourceCheck.unsupported(it, source) == null }
+        if (kept.size < lines.size) rejectedTexts.update { it + 1 }
+        return kept.joinToString("\n").trim().ifEmpty { null }
     }
 
     private suspend fun unloadWhenIdle() {
