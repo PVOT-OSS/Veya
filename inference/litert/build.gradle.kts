@@ -10,6 +10,8 @@ android {
 
 dependencies {
     api(project(":inference:api"))
+    api(project(":understanding:model"))
+    implementation(libs.litert)
     implementation(libs.litertlm.android) {
         // Google Play model downloads (with WorkManager and Play services): Veya never downloads.
         exclude(group = "com.google.android.play", module = "ai-delivery")
