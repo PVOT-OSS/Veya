@@ -637,4 +637,15 @@ class CapabilityCommandsTest {
         val named = engine.resolve("email about lunch to sam") as Resolution.Matched
         assertEquals("sam", named.candidate.match.entities["to"])
     }
+
+    @Test
+    fun reStartsTheTopicAndMailAloneAsksWhoToEmail() {
+        val about = engine.resolve("email re lunch") as Resolution.MissingParameter
+        assertEquals(EmailCommand.CONTACT_ID, about.candidate.match.intentId)
+        assertEquals(mapOf("about" to "lunch"), about.candidate.match.entities)
+        val named = engine.resolve("email re lunch to sam") as Resolution.Matched
+        assertEquals(mapOf("about" to "lunch", "to" to "sam"), named.candidate.match.entities)
+        val bare = engine.resolve("mail") as Resolution.MissingParameter
+        assertEquals(EmailCommand.CONTACT_ID, bare.candidate.match.intentId)
+    }
 }
