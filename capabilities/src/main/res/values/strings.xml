@@ -95,8 +95,8 @@
     <string name="command_number_unclear">That doesn\'t look like a phone number.</string>
     <string name="command_call_contact">Call a contact</string>
     <string name="command_text_contact">Text a contact</string>
-    <string name="command_call_contact_done">Opening %3$s with %1$s (%2$s) ready to call.</string>
-    <string name="command_text_contact_done">Opening %3$s with a text to %1$s (%2$s) ready to send.</string>
+    <string name="command_call_contact_done">Opening %3$s with %1$s (%2$s, from your contacts) ready to call.</string>
+    <string name="command_text_contact_done">Opening %3$s with a text to %1$s (%2$s, from your contacts) ready to send.</string>
     <string name="contact_not_found">I couldn\'t find “%1$s” in your contacts.</string>
     <string name="contact_several">Several contacts match “%1$s”: %2$s. Say the full name.</string>
     <plurals name="contact_numbers">
@@ -115,7 +115,7 @@
     <string name="command_email">Write an email</string>
     <string name="command_email_question">Who should I email?</string>
     <string name="command_email_done">Opening %2$s with an email to %1$s ready to send.</string>
-    <string name="command_email_contact_done">Opening %3$s with an email to %1$s (%2$s) ready to send.</string>
+    <string name="command_email_contact_done">Opening %3$s with an email to %1$s (%2$s, from your contacts) ready to send.</string>
     <string name="email_not_found">I couldn\'t find an email address for “%1$s” in your contacts.</string>
     <string name="email_number">“%1$s” is a phone number, not an email address. To message it, say “text %1$s” and what to say; to email someone, give their address or name.</string>
     <string name="email_greeting">Hi %1$s,</string>

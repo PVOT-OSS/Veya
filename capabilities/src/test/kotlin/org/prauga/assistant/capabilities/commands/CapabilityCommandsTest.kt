@@ -350,7 +350,10 @@ class CapabilityCommandsTest {
         assertEquals(CallCommand.ID, intentOf("call 555 0100"))
         val call = run("Call Sam Lee") as IntentOutcome.Reply
         assertEquals("+15550102", started().data?.schemeSpecificPart)
-        assertEquals("Opening Phone with Sam Lee (+15550102) ready to call.", call.text)
+        assertEquals(
+            "Opening Phone with Sam Lee (+15550102, from your contacts) ready to call.",
+            call.text,
+        )
         run("text mom saying running late")
         val text = started()
         assertEquals("+15550200", text.data?.schemeSpecificPart)
@@ -488,7 +491,7 @@ class CapabilityCommandsTest {
             intent.getStringExtra(Intent.EXTRA_TEXT),
         )
         assertEquals(
-            "Opening Mail with an email to Sam Lee (Sam.Lee@example.com) ready to send.",
+            "Opening Mail with an email to Sam Lee (Sam.Lee@example.com, from your contacts) ready to send.",
             outcome.text,
         )
     }
@@ -595,7 +598,7 @@ class CapabilityCommandsTest {
         assertEquals("+15550200", text.data?.schemeSpecificPart)
         assertEquals("I'm late", text.getStringExtra("sms_body"))
         assertEquals(
-            "Opening Messaging with a text to Mom (+15550200) ready to send.",
+            "Opening Messaging with a text to Mom (+15550200, from your contacts) ready to send.",
             outcome.text,
         )
         val asked = engine.resolve("compose a message to Sam Lee") as Resolution.MissingParameter
