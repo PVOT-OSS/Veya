@@ -352,7 +352,7 @@ in | on | with | using | via | through
 alarm | alarms | timer | timers
 
 [intent command.call]
-0.95 (call|dial)( a number| someone| somebody| a contact)?
+0.95 (call|dial)( a number| someone| somebody| anyone| anybody| a contact)?
 0.95 (call|dial|ring|phone) {subject=\+?[\d(][\d ()-]*\d(?: .+)?}
 
 [words call.not.contact]   # "call someone" asks who; "phone battery left" is about the phone

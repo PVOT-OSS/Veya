@@ -272,6 +272,7 @@ class LexiconTest {
                 "what commands can i use",
                 "call someone",
                 "dial a number",
+                "call anyone",
                 "phone battery left",
                 "phone info",
                 "add an alarm for 7am",

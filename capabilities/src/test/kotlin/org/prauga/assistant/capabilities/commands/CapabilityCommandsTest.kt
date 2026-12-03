@@ -691,7 +691,7 @@ class CapabilityCommandsTest {
 
     @Test
     fun callingSomeoneAsksWhoAndPhoneQuestionsAreNotCalls() {
-        listOf("call someone", "dial a number").forEach {
+        listOf("call someone", "dial a number", "call anyone", "dial anybody").forEach {
             val asked = engine.resolve(it) as Resolution.MissingParameter
             assertEquals(it, CallCommand.ID, asked.candidate.match.intentId)
         }
