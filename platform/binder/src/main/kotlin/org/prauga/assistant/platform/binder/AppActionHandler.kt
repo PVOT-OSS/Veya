@@ -40,9 +40,11 @@ class AppActionHandler(
         val enabled: List<AppActions>,
         val entries: List<Entry>,
         val matcher: PatternMatcher,
+        val compiled: Map<AppAction, List<Phrase>>,
     )
 
     private val fillers = Utterance.Fillers.of(lexicon)
+    private val normalize = { text: String -> Utterance(text, fillers).normalized }
 
     @Volatile private var index: Index? = null
 
@@ -118,26 +120,32 @@ class AppActionHandler(
     private fun currentIndex(): Index {
         val apps = actions.apps.value
         val granted = grants.all.value
-        index?.let { if (it.apps === apps && it.granted === granted) return it }
-        return build(apps, granted).also { index = it }
+        val previous = index
+        if (previous != null && previous.apps === apps && previous.granted === granted) {
+            return previous
+        }
+        return build(apps, granted, previous?.compiled.orEmpty()).also { index = it }
     }
 
-    private fun build(apps: Map<String, AppActions>, granted: Map<String, ContextGrant>): Index {
-        val normalize = { text: String -> Utterance(text, fillers).normalized }
+    /**
+     * Reuses the phrases of actions [compiled] already holds, so turning an app on or off, or one
+     * app declaring again, does not recompile every other app's examples on the request path.
+     */
+    private fun build(
+        apps: Map<String, AppActions>,
+        granted: Map<String, ContextGrant>,
+        compiled: Map<AppAction, List<Phrase>>,
+    ): Index {
         val entries = ArrayList<Entry>()
+        val phrases = HashMap<AppAction, List<Phrase>>()
         val enabled =
             apps.values
                 .filter { granted[it.packageName]?.enabled == true }
                 .sortedBy { it.label.lowercase() }
         enabled.forEach { app ->
             app.actions.forEach { action ->
-                action.examples.forEach { example ->
-                    val exact = ExamplePhrases.slotsIn(example)?.isEmpty() == true
-                    val confidence = if (exact) EXACT else WITH_SLOTS
-                    ExamplePhrases.compile(example, confidence, normalize)?.let {
-                        entries += Entry(app, action, it)
-                    }
-                }
+                val own = phrases.getOrPut(action) { compiled[action] ?: compile(action) }
+                own.forEach { entries += Entry(app, action, it) }
             }
         }
         entries.sortWith(SPECIFIC_FIRST)
@@ -147,8 +155,15 @@ class AppActionHandler(
             enabled,
             entries,
             PatternMatcher.from(ID, entries.map { it.phrase }),
+            phrases,
         )
     }
+
+    private fun compile(action: AppAction): List<Phrase> =
+        action.examples.mapNotNull { example ->
+            val exact = ExamplePhrases.slotsIn(example)?.isEmpty() == true
+            ExamplePhrases.compile(example, if (exact) EXACT else WITH_SLOTS, normalize)
+        }
 
     /** [value] as the user typed it, with its capitals, when it can be found in [raw]. */
     private fun original(raw: String, value: String): String {

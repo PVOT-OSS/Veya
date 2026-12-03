@@ -154,6 +154,18 @@ class AppActionHandlerTest {
     }
 
     @Test
+    fun turningAnAppOffAndOnAgainFollowsTheGrant() {
+        declare()
+        enable()
+        assertTrue(resolve("buy milk") is Resolution.Matched)
+        grants.set(SHOPPING, ContextGrant(false, Sensitivity.PUBLIC))
+        assertEquals(Resolution.NoMatch, resolve("buy milk"))
+        enable()
+        execute(resolve("buy milk"))
+        assertEquals(Triple(SHOPPING, "list.add", mapOf("item" to "milk")), asked)
+    }
+
+    @Test
     fun veyasOwnPhrasesWin() {
         declare()
         enable()
