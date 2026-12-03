@@ -798,7 +798,9 @@ saying | that says | to say | that
 0.95 (?:draft|compose|write|prepare)(?: me)?(?: an?| the)? (?:text|message|sms|text message) (?:to|for) {number=\+?[\d(][\d ()-]*\d}(?:(?: saying| that says| to say| that)?:? {subject})?
 
 [intent compose.reply]   # {to} is who sent the message, as the connected apps name them
+# {body} is a reply the user already worded: "reply to sam saying ok"
 0.95 (?:reply|respond|answer|write back)
+0.95 (?:reply|respond|answer|write back) to {to} <compose.body.lead>:? {body}
 0.95 (?:reply|respond|answer|write back) to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
 0.95 (?:what should|what can|what do|how should|how do|how can) i (?:reply|respond|answer|say|write|text)(?: back)? to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
 0.95 (?:suggest|give me|help me with|help me write)(?: a| an| some)? (?:reply|replies|response|responses|answer|answers) (?:to|for) {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?

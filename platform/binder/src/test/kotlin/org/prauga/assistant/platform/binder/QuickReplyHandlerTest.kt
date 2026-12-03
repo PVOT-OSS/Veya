@@ -209,4 +209,27 @@ class QuickReplyHandlerTest {
         assertEquals("I didn't find a message from “Bob” in the apps you connected.", outcome.text)
         assertTrue(intents().resolve("reply to Bob") is Resolution.Matched)
     }
+
+    @Test
+    fun aReplyTheUserWordedIsTheOneOffered() {
+        val matched = intents().resolve("Reply to Sam saying OK, see you!") as Resolution.Matched
+        assertEquals(
+            mapOf("to" to "Sam", "body" to "OK, see you!"),
+            matched.candidate.match.entities,
+        )
+        items += message("Sam Lee", "Dinner at 8?", 10)
+        connect()
+        val outcome = reply("reply to sam that sounds good") as IntentOutcome.Choices
+        assertEquals("Sam Lee said “Dinner at 8?” in Messages.", outcome.text)
+        assertEquals(
+            listOf(mapOf("to" to "Sam Lee", "body" to "sounds good")),
+            outcome.options.map { it.entities },
+        )
+        val unknown = reply("reply to Bob saying hi") as IntentOutcome.Choices
+        assertEquals("I didn't find a message from “Bob” in the apps you connected.", unknown.text)
+        assertEquals(
+            listOf(mapOf("to" to "Bob", "body" to "hi")),
+            unknown.options.map { it.entities },
+        )
+    }
 }

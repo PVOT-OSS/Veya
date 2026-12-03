@@ -20,8 +20,8 @@ import org.prauga.assistant.understanding.Writer
 
 /**
  * "Reply to Sam": reads Sam's latest message from the connected apps and offers three short replies
- * to pick from. Picking one goes through [replyWith], which opens a messaging app with it ready.
- * Nothing is sent without the user.
+ * to pick from, or the reply the user already worded ("reply to Sam saying ok"). Picking one goes
+ * through [replyWith], which opens a messaging app with it ready. Nothing is sent without the user.
  */
 class QuickReplyHandler(
     private val context: Context,
@@ -46,27 +46,31 @@ class QuickReplyHandler(
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
         val to = found.entities[TO] ?: return found
+        val entities = HashMap<String, String>(2)
         val start = utterance.raw.indexOf(to, ignoreCase = true)
-        if (start < 0) return found
-        return found.copy(entities = mapOf(TO to utterance.raw.substring(start, start + to.length)))
+        entities[TO] = if (start < 0) to else utterance.raw.substring(start, start + to.length)
+        found.entities[BODY]?.let { entities[BODY] = utterance.original(it) }
+        return found.copy(entities = entities)
     }
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty()
+        val body = match.entities[BODY]
         if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {
-            return IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled))
+            return noMessage(context.getString(R.string.context_nothing_enabled), to, body)
         }
         readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
         val types = messageTypes()
         val items = engine.query(ContextQuery(text = to, types = types, limit = LIMIT)).items
         if (items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
-            return IntentOutcome.Reply(context.getString(R.string.context_unreachable))
+            return noMessage(context.getString(R.string.context_unreachable), to, body)
         }
         val latest =
             latestFrom(to, items, types)
-                ?: return IntentOutcome.Reply(context.getString(R.string.reply_nothing_from, to))
+                ?: return noMessage(context.getString(R.string.reply_nothing_from, to), to, body)
+        val replies = if (body != null) listOf(body) else suggestions.suggest(latest.content)
         return IntentOutcome.Choices(
             context.getString(
                 R.string.reply_latest,
@@ -75,9 +79,22 @@ class QuickReplyHandler(
                 latest.source.label,
             ),
             context.getString(R.string.reply_pick),
-            suggestions.suggest(latest.content).map { replyWith(latest.title, it) },
+            replies.map { replyWith(latest.title, it) },
         )
     }
+
+    /**
+     * [text] says why there is no message to reply to; a reply the user already worded is still
+     * offered, to [to] as the contacts name them.
+     */
+    private fun noMessage(text: String, to: String, body: String?): IntentOutcome =
+        if (body == null) IntentOutcome.Reply(text)
+        else
+            IntentOutcome.Choices(
+                text,
+                context.getString(R.string.reply_pick),
+                listOf(replyWith(to, body)),
+            )
 
     /**
      * The types connected apps call messages, so a note titled "Sam" isn't taken for Sam's message.
@@ -110,6 +127,7 @@ class QuickReplyHandler(
     companion object {
         const val ID = "compose.reply"
         private const val TO = "to"
+        private const val BODY = "body"
         private const val LIMIT = 10
         private const val CONNECT_TIMEOUT_MILLIS = 300L
         private const val MESSAGE_WORDS = "vocabulary.message"
