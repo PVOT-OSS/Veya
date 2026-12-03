@@ -104,6 +104,10 @@ private constructor(
 
     fun has(name: String): Boolean = name in tables
 
+    /** The ids of every `[intent]` section. */
+    val intentIds: Set<String>
+        get() = intents.keys
+
     /** The ids of the actions this lexicon has a card for. */
     val cardIds: Set<String>
         get() = cards.keys

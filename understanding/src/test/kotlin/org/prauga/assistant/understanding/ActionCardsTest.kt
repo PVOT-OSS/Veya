@@ -5,6 +5,7 @@ package org.prauga.assistant.understanding
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActionCardsTest {
@@ -12,6 +13,51 @@ class ActionCardsTest {
     fun appCardsMatchTheGoldenFile() {
         val cards = appActions(resource("app-actions.txt"))
         assertGolden("app-cards.txt", ActionCards.join(cards))
+    }
+
+    @Test
+    fun builtInCardsMatchTheGoldenFile() {
+        assertGolden("builtin-cards.txt", ActionCards.join(ActionCards.builtIn(Lexicon.english())))
+    }
+
+    @Test
+    fun everyActionVeyaResolvesHasACard() {
+        val lexicon = Lexicon.english()
+        assertEquals(lexicon.intentIds - PHRASES_ONLY, lexicon.cardIds)
+    }
+
+    @Test
+    fun cardSlotsAndKindsAreRealOnes() {
+        val lexicon = Lexicon.english()
+        ActionCards.builtIn(lexicon).forEach { card ->
+            card.slots.forEach { assertTrue(card.id, it.kind in ActionCards.KINDS) }
+            val named =
+                PLACEHOLDER.findAll(card.examples.joinToString(" ")).map { it.groupValues[1] }
+            assertTrue(card.id, named.all { name -> card.slots.any { it.name == name } })
+            assertTrue(card.id, card.examples.size >= MIN_EXAMPLES)
+        }
+    }
+
+    @Test
+    fun builtInExamplesMeanTheirAction() {
+        val lexicon = Lexicon.english()
+        ActionCards.builtIn(lexicon).forEach { card ->
+            val phrases =
+                (listOf(card.id) + PHRASES_OF[card.id].orEmpty()).flatMap {
+                    lexicon.phrases(it, RUNTIME_LISTS)
+                }
+            card.examples.forEach { example ->
+                val request =
+                    PLACEHOLDER.replace(example) { slot ->
+                        val name = slot.groupValues[1]
+                        SAMPLES["${card.id}/$name"] ?: SAMPLES.getValue(name)
+                    }
+                assertTrue(
+                    "${card.id}: \"$request\"",
+                    phrases.any { it.pattern.matchEntire(request) != null },
+                )
+            }
+        }
     }
 
     @Test
@@ -81,7 +127,10 @@ class ActionCardsTest {
      * Fails when [actual] differs from the golden [name], leaving [actual] in build/ to compare.
      */
     private fun assertGolden(name: String, actual: String) {
-        val expected = resource(name)
+        val expected =
+            javaClass.getResourceAsStream("/action-cards/$name")?.use {
+                it.readBytes().toString(Charsets.UTF_8)
+            }
         if (expected != actual) {
             File("build/action-cards").mkdirs()
             File("build/action-cards/$name").writeText(actual)
@@ -108,4 +157,58 @@ class ActionCardsTest {
             }
             ActionCards.card(id, says, slots, examples)
         }
+
+    private companion object {
+        const val MIN_EXAMPLES = 3
+        val PLACEHOLDER = Regex("\\{([a-z][a-zA-Z0-9]*)\\}")
+
+        /** Sections whose phrases belong to another action, or only help read one. */
+        val PHRASES_ONLY =
+            setOf("command.app", "context.vocabulary.messages", "summary.context.messages")
+        val PHRASES_OF =
+            mapOf(
+                "context.vocabulary" to listOf("context.vocabulary.messages"),
+                "summary.context" to listOf("summary.context.messages"),
+            )
+        val RUNTIME_LISTS =
+            mapOf(
+                "types" to listOf("notes", "messages"),
+                "flags" to listOf("unread"),
+                "scopes" to listOf("contacts", "calendar"),
+                "pages" to listOf("wifi", "battery"),
+            )
+        val SAMPLES =
+            mapOf(
+                "app" to "contacts",
+                "page" to "wifi",
+                "flag" to "unread",
+                "type" to "notes",
+                "subject" to "sam",
+                "number" to "555 0100",
+                "query" to "milk",
+                "text" to "the meeting moved to friday",
+                "source" to "5 miles",
+                "target" to "km",
+                "to" to "sam",
+                "about" to "lunch",
+                "body" to "running late",
+                "command.timer/subject" to "10 minutes",
+                "command.alarm/subject" to "7am",
+                "command.alarms/subject" to "tomorrow",
+                "command.map/subject" to "the station",
+                "command.web/subject" to "kotlin",
+                "command.play/subject" to "jazz",
+                "command.link/subject" to "example.org",
+                "command.photo/subject" to "of the sunset",
+                "command.video/subject" to "of the garden",
+                "command.audio/subject" to "of the meeting",
+                "command.event/subject" to "dinner",
+                "command.call/subject" to "555 0100",
+                "command.text/subject" to "hi",
+                "math.calculate/subject" to "2 plus 2",
+                "date.until/subject" to "christmas",
+                "date.which/subject" to "christmas",
+                "calendar.day/subject" to "tomorrow",
+            )
+    }
 }

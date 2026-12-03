@@ -849,3 +849,277 @@ sorry | apologies | my bad | i apologise | i apologize
 tonight | tomorrow | today | later | this evening | this weekend | weekend | meet | meet up | dinner | lunch | breakfast | coffee | drinks | party | movie | o'clock | free | plans | come over
 [words reply.cue.greeting]   # at the start of the message
 hi | hey | hello | good morning | good evening | morning | yo
+
+# ---------------------------------------------------------------------------------------------
+# Action cards: how each built-in action reads to the on-device model. `says` is its name,
+# `slot <name>: <kind>` the kind of one of its phrases' slots (text when not given), `example` a
+# request that means it, with `{slot}` where a slot's value goes. Kinds: text, number, duration,
+# time, date, person, place.
+# ---------------------------------------------------------------------------------------------
+
+[card device.battery]
+says: Check the battery
+example: what's my battery level
+example: how much battery is left
+example: battery percentage
+
+[card device.torch.on]
+says: Turn on the flashlight
+example: turn on the flashlight
+example: torch on
+example: switch on the torch
+
+[card device.torch.off]
+says: Turn off the flashlight
+example: turn off the flashlight
+example: torch off
+example: switch the flashlight off
+
+[card device.info]
+says: Show device info
+example: show my phone info
+example: which android version is this
+example: what phone is this
+
+[card time.now]
+says: Tell the time
+example: what time is it
+example: what's the time
+example: current time
+
+[card date.today]
+says: Tell today's date
+example: what's the date today
+example: what day is it
+example: today's date
+
+[card app.open]
+says: Open an app
+example: open {app}
+example: launch the {app} app
+example: start {app}
+
+[card settings.open]
+says: Open a settings page
+example: open {page} settings
+example: go to {page}
+example: open settings
+
+[card context.vocabulary]
+says: Look up something in your apps
+example: show my {flag} {type}
+example: {type} from {subject}
+example: search my {type} for {subject}
+example: {type} in {app}
+
+[card command.timer]
+says: Set a timer
+slot subject: duration
+example: set a timer for {subject}
+example: {subject} timer
+example: count down from {subject}
+
+[card command.alarm]
+says: Set an alarm
+slot subject: time
+example: set an alarm for {subject}
+example: wake me up at {subject}
+example: alarm at {subject}
+
+[card command.alarms]
+says: Show alarms
+slot subject: date
+example: show my alarms
+example: what alarms do i have
+example: show my alarms {subject}
+
+[card command.map]
+says: Find a place on the map
+slot subject: place
+example: navigate to {subject}
+example: directions to {subject}
+example: show {subject} on the map
+
+[card command.web]
+says: Search the web
+example: search the web for {subject}
+example: google {subject}
+example: look up {subject} online
+
+[card command.play]
+says: Play music
+example: play {subject}
+example: listen to {subject}
+example: play something
+
+[card command.link]
+says: Open a website
+example: open {subject}
+example: go to {subject}
+example: open a website
+
+[card command.photo]
+says: Take a photo
+example: take a photo
+example: take a selfie
+example: snap a picture {subject}
+
+[card command.video]
+says: Record a video
+example: record a video
+example: film a clip
+example: record a video {subject}
+
+[card command.audio]
+says: Record audio
+example: record a voice note
+example: start recording
+example: record audio {subject}
+
+[card command.event]
+says: Add a calendar event
+example: add an event
+example: add {subject} to my calendar
+example: schedule a meeting {subject}
+
+[card command.call]
+says: Call a number
+slot subject: number
+example: call {subject}
+example: dial {subject}
+example: call a number
+
+[card command.call.contact]
+says: Call a contact
+slot subject: person
+example: call {subject}
+example: ring {subject}
+example: phone {subject}
+
+[card command.text.contact]
+says: Text a contact
+slot subject: person
+example: text {subject}
+example: message {subject}
+example: send a text to {subject}
+
+[card command.text]
+says: Text a number
+slot number: number
+example: text {number} {subject}
+example: send a text to {number} saying {subject}
+example: draft a text to {number} saying {subject}
+
+[card math.calculate]
+says: Calculate
+example: what's {subject}
+example: calculate {subject}
+example: how much is {subject}
+
+[card math.convert]
+says: Convert units
+example: convert {source} to {target}
+example: how many {target} in {source}
+example: {source} in {target}
+
+[card date.until]
+says: Count the days until a date
+slot subject: date
+example: how many days until {subject}
+example: how long until {subject}
+example: days until {subject}
+
+[card date.which]
+says: Find the day of a date
+slot subject: date
+example: what day is {subject}
+example: when is {subject}
+example: what date will it be {subject}
+
+[card calendar.next]
+says: Show your next event
+example: what's my next meeting
+example: next appointment
+example: what's next on my calendar
+
+[card calendar.day]
+says: Show your calendar for a day
+slot subject: date
+example: what's on my calendar {subject}
+example: what do i have {subject}
+example: am i free {subject}
+
+[card talk.greeting]
+says: Say hello
+example: hi
+example: hello veya
+example: good morning
+
+[card talk.thanks]
+says: Say thanks
+example: thanks
+example: thank you so much
+example: perfect
+
+[card talk.identity]
+says: Say who Veya is
+example: who are you
+example: what's your name
+example: who made you
+
+[card talk.help]
+says: Show what Veya can do
+example: help
+example: what can i ask
+example: how do i use this
+
+[card talk.wellbeing]
+says: Ask how Veya is
+example: how are you
+example: how's it going
+example: you good
+
+[card talk.goodbye]
+says: Say goodbye
+example: bye
+example: good night
+example: see you
+
+[card search.phone]
+says: Search your phone
+example: search my phone for {query}
+example: find {query} in my {app}
+example: look up {query} on my phone
+
+[card summary.text]
+says: Summarize text
+example: summarize {text}
+example: tl;dr {text}
+example: give me the gist of this: {text}
+
+[card summary.context]
+says: Summarize what your apps share
+example: summarize my {flag} {type}
+example: summarize {type} from {subject}
+example: give me the gist of my {type}
+
+[card compose.email]
+says: Write an email
+slot to: person
+example: email {to} about {about}
+example: write an email to {to} saying {body}
+example: draft an email about {about}
+
+[card compose.message]
+says: Draft a text
+slot to: person
+example: draft a text to {to}
+example: compose a message to {to} saying {body}
+example: write a text for {to}
+
+[card compose.reply]
+says: Suggest replies
+slot to: person
+example: reply to {to}
+example: what should i reply to {to}
+example: suggest some replies for {to}
