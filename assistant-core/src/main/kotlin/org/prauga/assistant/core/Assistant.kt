@@ -55,7 +55,9 @@ class Assistant(
                 .firstOrNull { it.id == choice.intentId }
                 ?.parameters
                 ?.any { it.name == parameter && it.verbatim } == true
-        val fresh = if (verbatim) Resolution.NoMatch else engine.resolve(trimmed)
+        // Only an exact phrase may take over a reply: the model would read "mom" or "at 5" as a
+        // request of its own.
+        val fresh = if (verbatim) Resolution.NoMatch else engine.resolve(trimmed, consult = false)
         val resolution =
             if (fresh != Resolution.NoMatch) fresh
             else engine.resolve(choice.intentId, choice.entities + (parameter to trimmed))

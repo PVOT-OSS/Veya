@@ -9,6 +9,7 @@ class IntentEngine(
     private val fillers: Utterance.Fillers = Utterance.Fillers.NONE,
     private val acceptThreshold: Float = DEFAULT_ACCEPT_THRESHOLD,
     private val ambiguityMargin: Float = DEFAULT_AMBIGUITY_MARGIN,
+    private val understanding: Understanding = Understanding.NONE,
 ) {
     private val handlers: List<IntentHandler> =
         handlers.filter { it.descriptor.supports(gate.sdkInt) }
@@ -21,9 +22,30 @@ class IntentEngine(
     val registered: List<IntentDescriptor>
         get() = handlers.map { it.descriptor }
 
-    fun resolve(text: String): Resolution {
+    /**
+     * The phrase rules' answer for [text]; when none matches and [consult] is set, what
+     * [understanding] makes of it.
+     */
+    fun resolve(text: String, consult: Boolean = true): Resolution {
         val utterance = Utterance(text, fillers)
         if (utterance.normalized.isEmpty()) return Resolution.NoMatch
+        val ruled = byRules(utterance)
+        if (ruled != Resolution.NoMatch || !consult) return ruled
+        return when (val verdict = understanding.understand(utterance)) {
+            is Verdict.Act -> candidate(verdict)?.let(::check) ?: Resolution.NoMatch
+            is Verdict.Ask -> {
+                val options = verdict.options.mapNotNull(::candidate)
+                when (options.size) {
+                    0 -> Resolution.NoMatch
+                    1 -> check(options.first())
+                    else -> Resolution.Ambiguous(options)
+                }
+            }
+            Verdict.Abstain -> Resolution.NoMatch
+        }
+    }
+
+    private fun byRules(utterance: Utterance): Resolution {
         val candidates =
             handlers
                 .mapNotNull { handler -> handler.match(utterance)?.let { Candidate(handler, it) } }
@@ -50,6 +72,16 @@ class IntentEngine(
                 Candidate(handler, IntentMatch(handler.descriptor.id, score))
             }
     }
+
+    private fun candidate(act: Verdict.Act): Candidate? =
+        handlers
+            .firstOrNull { it.descriptor.id == act.intentId }
+            ?.let {
+                Candidate(
+                    it,
+                    IntentMatch(act.intentId, act.confidence.coerceIn(0f, 1f), act.entities),
+                )
+            }
 
     fun resolve(intentId: String, entities: Map<String, String>): Resolution {
         val handler =

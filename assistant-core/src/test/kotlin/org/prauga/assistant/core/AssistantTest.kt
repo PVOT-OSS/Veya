@@ -17,7 +17,9 @@ import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
+import org.prauga.assistant.intent.Understanding
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.intent.Verdict
 
 class AssistantTest {
     private val store = InMemoryConversationStore()
@@ -52,6 +54,7 @@ class AssistantTest {
     private fun assistant(
         vararg handlers: IntentHandler,
         granted: Set<String> = emptySet(),
+        understanding: Understanding = Understanding.NONE,
     ): Assistant {
         val gate =
             object : PlatformGate {
@@ -61,7 +64,7 @@ class AssistantTest {
             }
         var nanos = 0L
         return Assistant(
-            IntentEngine(handlers.toList(), gate),
+            IntentEngine(handlers.toList(), gate, understanding = understanding),
             store,
             clock = { 1L },
             nanoTime = { nanos.also { nanos += 3_000_000 } },
@@ -190,6 +193,27 @@ class AssistantTest {
         assertEquals("timer 10 minutes", (answered[1] as AssistantEvent.Reply).text)
         val changedMind = assistant.answer(id, missing.choice, "length", "battery").toList()
         assertEquals("battery ok", (changedMind[1] as AssistantEvent.Reply).text)
+    }
+
+    @Test
+    fun theModelAnswersRequestsButNeverTakesOverAnAnswer() = runTest {
+        val timer =
+            handler(
+                "timer",
+                "set a timer( for (?<length>.+))?",
+                parameters = listOf(IntentParameter("length", required = true, "How long?")),
+            ) {
+                IntentOutcome.Reply("timer ${it.entities["length"]}")
+            }
+        val model = Understanding { Verdict.Act("battery", 0.99f) }
+        val assistant = assistant(timer, handler("battery", "battery"), understanding = model)
+        val guessed = assistant.submit(null, "juice left?").toList()
+        assertEquals("battery ok", (guessed[1] as AssistantEvent.Reply).text)
+        val asked = assistant.submit(null, "set a timer").toList()
+        val id = (asked[0] as AssistantEvent.TurnStarted).conversationId
+        val missing = asked[1] as AssistantEvent.MissingDetail
+        val answered = assistant.answer(id, missing.choice, "length", "ten minutes").toList()
+        assertEquals("timer ten minutes", (answered[1] as AssistantEvent.Reply).text)
     }
 
     @Test
