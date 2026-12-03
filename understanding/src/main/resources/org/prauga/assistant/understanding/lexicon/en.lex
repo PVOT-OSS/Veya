@@ -881,6 +881,12 @@ example: show my phone info
 example: which android version is this
 example: what phone is this
 
+[card device.find]
+says: Find my phone
+example: find my phone
+example: where is my phone
+example: i lost my phone
+
 [card time.now]
 says: Tell the time
 example: what time is it
@@ -1120,6 +1126,8 @@ example: write a text for {to}
 [card compose.reply]
 says: Suggest replies
 slot to: person
+slot body: text
 example: reply to {to}
+example: reply to {to} saying {body}
 example: what should i reply to {to}
 example: suggest some replies for {to}

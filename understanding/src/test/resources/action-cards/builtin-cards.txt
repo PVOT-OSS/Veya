@@ -100,8 +100,8 @@ examples: draft a text to {to} | compose a message to {to} saying {body} | write
 
 action: compose.reply
 says: Suggest replies
-slots: to (person)
-examples: reply to {to} | what should i reply to {to} | suggest some replies for {to}
+slots: to (person), body (text)
+examples: reply to {to} | reply to {to} saying {body} | what should i reply to {to} | suggest some replies for {to}
 
 action: context.vocabulary
 says: Look up something in your apps
@@ -127,6 +127,11 @@ action: device.battery
 says: Check the battery
 slots: none
 examples: what's my battery level | how much battery is left | battery percentage
+
+action: device.find
+says: Find my phone
+slots: none
+examples: find my phone | where is my phone | i lost my phone
 
 action: device.info
 says: Show device info
