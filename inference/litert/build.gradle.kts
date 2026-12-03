@@ -15,6 +15,7 @@ dependencies {
         exclude(group = "com.google.android.play", module = "ai-delivery")
     }
     testImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(project(":inference:writer"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlinx.coroutines.test)
