@@ -142,7 +142,10 @@ private constructor(
     }
 
     /** A phone number given as the recipient; answered with how to text it instead. */
-    private fun number(to: String): Boolean = to.first().isDigit() || to.first() == '+'
+    private fun number(to: String): Boolean {
+        val first = to.firstOrNull() ?: return false
+        return first.isDigit() || first == '+'
+    }
 
     /** The words after the name, without a leading "saying" or "that". */
     private fun body(rest: String): String? {

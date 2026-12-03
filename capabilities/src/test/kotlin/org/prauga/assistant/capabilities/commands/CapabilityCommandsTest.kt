@@ -19,6 +19,7 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -664,6 +665,19 @@ class CapabilityCommandsTest {
             (run("email 555 0100") as IntentOutcome.Failed).text,
         )
         assertNull(shadowOf(context).nextStartedActivity)
+    }
+
+    @Test
+    fun aBlankRecipientIsNotTakenForANumber() {
+        val asked = (engine.resolve("email") as Resolution.MissingParameter).candidate
+        val blank = asked.match.copy(entities = mapOf("to" to " "))
+        val outcome = runBlocking { asked.handler.execute(blank) }
+        assertTrue(outcome is IntentOutcome.Failed)
+        assertFalse(
+            (outcome as IntentOutcome.Failed)
+                .text
+                .contains("is a phone number, not an email address")
+        )
     }
 
     @Test
