@@ -1,0 +1,176 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.platform.binder
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.prauga.assistant.context.ContextGrant
+import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.intent.IntentDescriptor
+import org.prauga.assistant.intent.IntentEngine
+import org.prauga.assistant.intent.IntentHandler
+import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.PatternMatcher
+import org.prauga.assistant.intent.PlatformGate
+import org.prauga.assistant.intent.Resolution
+import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.understanding.CardSlot
+import org.prauga.assistant.understanding.Lexicon
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AppActionHandlerTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val lexicon = Lexicon.english()
+    private val grants = IntegrationGrants(context)
+    private val store = ActionStore(context)
+    private var run: ActionRun = ActionRun.Done("Added Oat Milk.")
+    private var asked: Triple<String, String, Map<String, String>>? = null
+    private val performer = ActionPerformer { packageName, actionId, slots, _ ->
+        asked = Triple(packageName, actionId, slots)
+        run
+    }
+    private val handler = AppActionHandler(context, lexicon, store, grants, performer)
+
+    /** Stands in for a built-in phrase, at the lowest confidence Veya's own phrases use. */
+    private val builtIn =
+        object : IntentHandler {
+            override val descriptor = IntentDescriptor("app.open", "Open an app")
+            private val matcher =
+                PatternMatcher("app.open", listOf(PatternMatcher.rule("open .+", 0.8f)))
+
+            override fun match(utterance: Utterance): IntentMatch? = matcher.match(utterance)
+
+            override suspend fun execute(match: IntentMatch) = IntentOutcome.Reply("")
+        }
+
+    private val engine =
+        IntentEngine(
+            listOf(builtIn, handler),
+            object : PlatformGate {
+                override val sdkInt = 35
+
+                override fun isGranted(permission: String) = true
+            },
+            Utterance.Fillers.of(lexicon),
+        )
+
+    private fun declare() {
+        store.put(
+            AppActions(
+                SHOPPING,
+                "Shopping",
+                listOf(
+                    AppAction(
+                        "list.add",
+                        "Add to shopping list",
+                        "Adds an item",
+                        listOf(CardSlot("item", "text")),
+                        listOf("add {item} to my shopping list", "buy {item}", "i need {item}"),
+                    ),
+                    AppAction(
+                        "list.open",
+                        "Open the shopping list",
+                        "Shows the list",
+                        emptyList(),
+                        listOf(
+                            "open my shopping list",
+                            "show my shopping list",
+                            "what's on my list",
+                        ),
+                    ),
+                ),
+            )
+        )
+    }
+
+    private fun enable() = grants.set(SHOPPING, ContextGrant(true, Sensitivity.PUBLIC))
+
+    private fun resolve(text: String) = engine.resolve(text)
+
+    private fun execute(resolution: Resolution): IntentOutcome = runBlocking {
+        val candidate = (resolution as Resolution.Matched).candidate
+        candidate.handler.execute(candidate.match)
+    }
+
+    @Test
+    fun aRequestWordedLikeAnExampleRunsTheAction() {
+        declare()
+        enable()
+        val resolution = resolve("Please add Oat Milk to my shopping list")
+        assertEquals(
+            AppActionHandler.ID,
+            (resolution as Resolution.Matched).candidate.match.intentId,
+        )
+        assertEquals(IntentOutcome.Reply("Shopping: Added Oat Milk."), execute(resolution))
+        assertEquals(Triple(SHOPPING, "list.add", mapOf("item" to "Oat Milk")), asked)
+    }
+
+    @Test
+    fun onlyAppsTheUserTurnedOnAreMatched() {
+        declare()
+        assertEquals(Resolution.NoMatch, resolve("buy milk"))
+    }
+
+    @Test
+    fun veyasOwnPhrasesWin() {
+        declare()
+        enable()
+        val resolution = resolve("open my shopping list")
+        assertEquals("app.open", (resolution as Resolution.Matched).candidate.match.intentId)
+        assertEquals(
+            AppActionHandler.ID,
+            engine.resolve("show my shopping list").let {
+                (it as Resolution.Matched).candidate.match.intentId
+            },
+        )
+    }
+
+    @Test
+    fun failuresSayWhatHappened() {
+        declare()
+        enable()
+        run = ActionRun.TimedOut
+        assertEquals(
+            IntentOutcome.Failed(context.getString(R.string.action_timed_out, "Shopping")),
+            execute(resolve("buy milk")),
+        )
+        run = ActionRun.Failed("The list is full.")
+        assertEquals(
+            IntentOutcome.Failed("Shopping couldn't do that: The list is full."),
+            execute(resolve("buy milk")),
+        )
+        run = ActionRun.Done("")
+        assertEquals(
+            IntentOutcome.Reply("Done: Add to shopping list in Shopping."),
+            execute(resolve("buy milk")),
+        )
+    }
+
+    @Test
+    fun nearMissesSuggestTheAppsActions() {
+        declare()
+        enable()
+        val suggestion = engine.suggest("add milk to shopping list").single()
+        assertEquals(AppActionHandler.ID, suggestion.match.intentId)
+        val listed = runBlocking { handler.execute(IntentMatch(AppActionHandler.ID, 1f)) }
+        assertTrue(listed is IntentOutcome.Reply)
+        assertEquals(
+            "Your apps can:\n• Add to shopping list (Shopping)\n• Open the shopping list (Shopping)",
+            (listed as IntentOutcome.Reply).text,
+        )
+    }
+
+    private companion object {
+        const val SHOPPING = "org.example.shopping"
+    }
+}

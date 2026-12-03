@@ -31,6 +31,9 @@ import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.MemoryEngine
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
+import org.prauga.assistant.platform.binder.ActionPerformer
+import org.prauga.assistant.platform.binder.ActionStore
+import org.prauga.assistant.platform.binder.AppActionHandler
 import org.prauga.assistant.platform.binder.ContextHandlers
 import org.prauga.assistant.platform.binder.ContextLookup
 import org.prauga.assistant.platform.binder.IntegrationGrants
@@ -65,6 +68,8 @@ object AssistantModule {
         vocabulary: VocabularyStore,
         grants: IntegrationGrants,
         writer: Writer,
+        actions: ActionStore,
+        performer: ActionPerformer,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -98,7 +103,8 @@ object AssistantModule {
                         live,
                         writer,
                         ContactCommand::textOption,
-                    ),
+                    ) +
+                    AppActionHandler(context, lexicon, actions, grants, performer),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
             )

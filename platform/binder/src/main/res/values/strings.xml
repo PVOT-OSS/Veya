@@ -23,6 +23,20 @@
         <item quantity="other">The gist of %1$d items:</item>
     </plurals>
 
+    <string name="intent_app_action">Do something in one of your apps</string>
+    <string name="action_done">%1$s: %2$s</string>
+    <string name="action_done_quietly">Done: %1$s in %2$s.</string>
+    <string name="action_failed">%1$s couldn\'t do that.</string>
+    <string name="action_failed_reason">%1$s couldn\'t do that: %2$s</string>
+    <string name="action_unknown">%1$s doesn\'t offer that any more.</string>
+    <string name="action_refused">%1$s turned the request down.</string>
+    <string name="action_timed_out">%1$s didn\'t answer in time, so I don\'t know whether it worked.</string>
+    <string name="action_unreachable">I couldn\'t reach %1$s. Is it still installed?</string>
+    <string name="action_not_enabled">Turn on %1$s in Integrations to let Veya use it.</string>
+    <string name="action_none">None of the apps you turned on offer actions yet.</string>
+    <string name="action_list_header">Your apps can:</string>
+    <string name="action_list_line">• %1$s (%2$s)</string>
+
     <string name="intent_quick_reply">Suggest replies</string>
     <string name="reply_who">Whose message should I reply to?</string>
     <string name="reply_latest">%1$s said “%2$s” in %3$s.</string>
