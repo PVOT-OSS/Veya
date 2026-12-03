@@ -13,6 +13,7 @@ dependencies {
     androidTestImplementation(project(":context-engine"))
     androidTestImplementation(project(":platform:android"))
     androidTestImplementation(project(":capabilities"))
+    androidTestImplementation(project(":inference:litert"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlinx.coroutines.core)
