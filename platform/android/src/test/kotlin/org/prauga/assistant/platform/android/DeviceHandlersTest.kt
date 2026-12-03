@@ -220,6 +220,8 @@ class DeviceHandlersTest {
         assertEquals("talk.thanks", intentOf("thanks!"))
         assertEquals("talk.identity", intentOf("who are you?"))
         assertEquals("talk.help", intentOf("what can you do"))
+        assertEquals("talk.help", intentOf("what commands can you use"))
+        assertEquals("talk.help", intentOf("which things can I say"))
         assertEquals("talk.wellbeing", intentOf("how are you"))
         assertEquals("talk.goodbye", intentOf("bye"))
         assertEquals("app.open", intentOf("open camera"))

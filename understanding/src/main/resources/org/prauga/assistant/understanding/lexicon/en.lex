@@ -698,7 +698,7 @@ veya | there | buddy | friend
 
 [intent talk.help]   # "can you" is a filler, so "what can you do" arrives as "what do"
 0.95 (help|help me|what do|what can you do|what do you do|what can i (ask|say)|how do (you|i) (work|use you|use this))
-0.95 (show me )?(what|which) (commands|things) (can|do) (you|i) (do|use|say)
+0.95 (show me )?(what|which) (commands|things)( (can|do) (you|i))? (do|use|say)
 
 [intent talk.wellbeing]
 0.95 (how are you|how're you|how are you doing|how's it going|how is it going|you ok|you good)( <talk.name>)?
