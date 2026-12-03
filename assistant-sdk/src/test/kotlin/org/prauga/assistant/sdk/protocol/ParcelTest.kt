@@ -137,6 +137,50 @@ class ParcelTest {
         assertArrayEquals(arrayOf("unread", "new"), copy.flagSynonyms[0])
     }
 
+    @Test
+    fun actionsSurviveARoundTrip() {
+        val action =
+            ActionParcel(
+                "list.add",
+                "Add to shopping list",
+                "Adds an item",
+                arrayOf("item"),
+                arrayOf(Protocol.SLOT_TEXT),
+                arrayOf("add {item}", "buy {item}", "get {item}"),
+            )
+        val copies =
+            roundTrip(
+                { it.writeTypedArray(arrayOf(action, action), 0) },
+                { it.createTypedArray(ActionParcel.CREATOR) },
+            )
+        val copy = copies?.get(1)
+        assertEquals("list.add", copy?.id)
+        assertEquals("Add to shopping list", copy?.name)
+        assertEquals("Adds an item", copy?.description)
+        assertArrayEquals(arrayOf("item"), copy?.slotNames)
+        assertArrayEquals(arrayOf(Protocol.SLOT_TEXT), copy?.slotKinds)
+        assertArrayEquals(arrayOf("add {item}", "buy {item}", "get {item}"), copy?.examples)
+    }
+
+    @Test
+    fun actionsWithUnpairedSlotsKeepOnlyThePairs() {
+        val copy =
+            roundTrip(
+                { parcel ->
+                    ParcelFrame.write(parcel) {
+                        parcel.writeString("a")
+                        parcel.writeString("A")
+                        parcel.writeString("")
+                        parcel.writeStringArray(arrayOf("x", "y"))
+                        parcel.writeStringArray(arrayOf(Protocol.SLOT_TEXT))
+                        parcel.writeStringArray(emptyArray())
+                    }
+                },
+                ActionParcel.CREATOR::createFromParcel,
+            )
+        assertArrayEquals(arrayOf("x"), copy.slotNames)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsFramesLongerThanTheData() {
         roundTrip({ it.writeInt(10_000) }, ContextItemParcel.CREATOR::createFromParcel)

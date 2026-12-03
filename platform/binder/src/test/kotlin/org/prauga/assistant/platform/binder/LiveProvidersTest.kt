@@ -22,9 +22,11 @@ import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.context.SkipReason
 import org.prauga.assistant.context.SkippedProvider
+import org.prauga.assistant.sdk.protocol.ActionParcel
 import org.prauga.assistant.sdk.protocol.ContextItemParcel
 import org.prauga.assistant.sdk.protocol.ContextQueryParcel
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel
+import org.prauga.assistant.sdk.protocol.IActionCallback
 import org.prauga.assistant.sdk.protocol.IContextProvider
 import org.prauga.assistant.sdk.protocol.Protocol
 import org.robolectric.RobolectricTestRunner
@@ -262,5 +264,14 @@ class LiveProvidersTest {
                     arrayOf(arrayOf("New")),
                 )
             )
+
+        override fun actions(): Array<ActionParcel> = emptyArray()
+
+        override fun perform(
+            actionId: String?,
+            slotNames: Array<String>?,
+            slotValues: Array<String>?,
+            callback: IActionCallback?,
+        ) = Unit
     }
 }

@@ -3,9 +3,11 @@
 
 package org.prauga.assistant.sdk.protocol;
 
+import org.prauga.assistant.sdk.protocol.ActionParcel;
 import org.prauga.assistant.sdk.protocol.ContextItemParcel;
 import org.prauga.assistant.sdk.protocol.ContextQueryParcel;
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel;
+import org.prauga.assistant.sdk.protocol.IActionCallback;
 
 interface IContextProvider {
     int protocolVersion() = 0;
@@ -19,4 +21,8 @@ interface IContextProvider {
     int maxSensitivity() = 4;
 
     ContextTypeParcel[] describe() = 5;
+
+    ActionParcel[] actions() = 6;
+
+    oneway void perform(String actionId, in String[] slotNames, in String[] slotValues, IActionCallback callback) = 7;
 }

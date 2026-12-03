@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.sdk
 
+import org.prauga.assistant.sdk.protocol.ActionParcel
 import org.prauga.assistant.sdk.protocol.ContextItemParcel
 import org.prauga.assistant.sdk.protocol.ContextQueryParcel
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel
@@ -55,3 +56,13 @@ private fun List<String>.words(): Array<String> =
         .map { it.take(Protocol.MAX_WORD_CHARS) }
         .toList()
         .toTypedArray()
+
+internal fun AssistantAction.toParcel(): ActionParcel =
+    ActionParcel(
+        id = id,
+        name = name,
+        description = description,
+        slotNames = Array(slots.size) { slots[it].name },
+        slotKinds = Array(slots.size) { slots[it].kind.id },
+        examples = examples.toTypedArray(),
+    )

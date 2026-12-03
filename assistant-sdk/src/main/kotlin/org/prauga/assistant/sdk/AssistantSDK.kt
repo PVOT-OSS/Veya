@@ -16,6 +16,7 @@ import org.prauga.assistant.sdk.protocol.Protocol
 object AssistantSDK {
     private val config = AtomicReference(AssistantConfig())
     private val provider = AtomicReference<ContextProvider?>(null)
+    private val actionProvider = AtomicReference<ActionProvider?>(null)
     private val verifier = AtomicReference<CallerVerifier?>(null)
 
     fun registerContextProvider(contextProvider: ContextProvider) {
@@ -24,6 +25,17 @@ object AssistantSDK {
 
     fun unregisterContextProvider() {
         provider.set(null)
+    }
+
+    /**
+     * Offers the actions of [provider] to the assistant; it reads them the next time it connects.
+     */
+    fun registerActionProvider(provider: ActionProvider) {
+        actionProvider.set(provider)
+    }
+
+    fun unregisterActionProvider() {
+        actionProvider.set(null)
     }
 
     fun configure(assistantConfig: AssistantConfig) {
@@ -73,4 +85,6 @@ object AssistantSDK {
     }
 
     internal fun provider(): ContextProvider? = provider.get()
+
+    internal fun actionProvider(): ActionProvider? = actionProvider.get()
 }
