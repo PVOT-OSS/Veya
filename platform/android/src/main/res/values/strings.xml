@@ -12,6 +12,7 @@
     <string name="intent_time">Current time</string>
     <string name="intent_date">Today\'s date</string>
     <string name="intent_device_info">Device information</string>
+    <string name="intent_find_device">Find a lost phone</string>
     <string name="intent_calculate">Calculate</string>
     <string name="intent_convert">Convert units</string>
     <string name="intent_date_until">Days until a date</string>
@@ -75,6 +76,7 @@
     <string name="talk_goodbye">Bye for now.</string>
     <string name="app_question">Which app should I open?</string>
     <string name="app_opening">Opening %1$s.</string>
+    <string name="find_device_no_app">No app for finding a lost phone is installed. Find Hub, or your phone maker\'s own finder, can locate, ring or lock it from another device; Veya works offline and can\'t do that itself.</string>
     <string name="app_not_found">I couldn\'t find an app called “%1$s”.</string>
     <string name="settings_opening">Opening %1$s.</string>
     <string name="settings_unavailable">This device doesn\'t have that settings page.</string>

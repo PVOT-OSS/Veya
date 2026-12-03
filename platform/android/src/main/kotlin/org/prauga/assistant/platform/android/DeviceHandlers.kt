@@ -14,6 +14,7 @@ import org.prauga.assistant.platform.android.handlers.ConvertHandler
 import org.prauga.assistant.platform.android.handlers.DateHandler
 import org.prauga.assistant.platform.android.handlers.DateMathHandler
 import org.prauga.assistant.platform.android.handlers.DeviceInfoHandler
+import org.prauga.assistant.platform.android.handlers.FindDeviceHandler
 import org.prauga.assistant.platform.android.handlers.OpenAppHandler
 import org.prauga.assistant.platform.android.handlers.OpenSettingsHandler
 import org.prauga.assistant.platform.android.handlers.SmallTalkHandler
@@ -33,6 +34,7 @@ object DeviceHandlers {
             TorchHandler(context, lexicon, on = true),
             TorchHandler(context, lexicon, on = false),
             OpenAppHandler(context, launcher, lexicon),
+            FindDeviceHandler(context, launcher, lexicon),
             OpenSettingsHandler(context, launcher, lexicon),
             TimeHandler(context, lexicon),
             DateHandler(context, lexicon),

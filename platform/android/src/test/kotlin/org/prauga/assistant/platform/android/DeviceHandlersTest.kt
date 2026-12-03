@@ -3,7 +3,13 @@
 
 package org.prauga.assistant.platform.android
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
 import java.time.Clock
 import java.time.Instant
@@ -26,6 +32,7 @@ import org.prauga.assistant.platform.android.handlers.CalendarHandler
 import org.prauga.assistant.platform.android.handlers.DateMathHandler
 import org.prauga.assistant.understanding.Lexicon
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -220,5 +227,51 @@ class DeviceHandlersTest {
         val greeting = (engine.resolve("hello") as Resolution.Matched).candidate
         val reply = runBlocking { greeting.handler.execute(greeting.match) as IntentOutcome.Reply }
         assertTrue(reply.text, reply.text.contains("set a timer"))
+    }
+
+    @Test
+    fun findMyPhoneOpensAFinderAppOrSaysThereIsNone() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        suspend fun outcome(text: String): IntentOutcome {
+            val candidate = (engine.resolve(text) as Resolution.Matched).candidate
+            assertEquals(text, "device.find", candidate.match.intentId)
+            return candidate.handler.execute(candidate.match)
+        }
+        listOf("find my phone", "where's my phone", "i lost my phone", "locate my device").forEach {
+            assertEquals(it, "device.find", intentOf(it))
+        }
+        assertEquals(
+            context.getString(R.string.find_device_no_app),
+            (outcome("find my phone") as IntentOutcome.Failed).text,
+        )
+        val info =
+            ApplicationInfo().apply {
+                packageName = FINDER
+                nonLocalizedLabel = "Find Hub"
+            }
+        val activity =
+            ActivityInfo().apply {
+                packageName = FINDER
+                name = "$FINDER.Main"
+                applicationInfo = info
+                exported = true
+            }
+        val packages = shadowOf(context.packageManager)
+        packages.installPackage(
+            PackageInfo().apply {
+                packageName = FINDER
+                applicationInfo = info
+            }
+        )
+        packages.addOrUpdateActivity(activity)
+        packages.addIntentFilterForActivity(
+            ComponentName(FINDER, activity.name),
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
+        assertEquals("Opening Find Hub.", (outcome("find my phone") as IntentOutcome.Reply).text)
+    }
+
+    private companion object {
+        const val FINDER = "org.example.finder"
     }
 }

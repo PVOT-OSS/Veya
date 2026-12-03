@@ -259,6 +259,9 @@ class LexiconTest {
                 "email re lunch to sam",
                 "mail",
                 "find milk in my apps",
+                "find my phone",
+                "where's my phone",
+                "i lost my phone",
             )
         val ids =
             listOf(
@@ -266,6 +269,7 @@ class LexiconTest {
                 "device.torch.on",
                 "device.torch.off",
                 "device.info",
+                "device.find",
                 "time.now",
                 "date.today",
                 "app.open",

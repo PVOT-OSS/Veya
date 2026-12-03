@@ -191,6 +191,14 @@ flashlight | flash light | torch
 0.95 what (phone|device) is this
 0.9 ((what|which) )?android version( is this| am i on| do i have)?
 
+[words device.find.app]   # app names that locate, ring or lock a lost phone
+find hub | find my device | find my mobile | find my phone
+
+[intent device.find]   # opens one of those apps; never a search of this phone for "phone"
+0.95 (find|locate|track)( my)? (phone|device|mobile)
+0.95 (where is|where's) my (phone|device|mobile)
+0.9 (i )?(lost|can't find|cannot find) my (phone|device|mobile)
+
 [intent time.now]
 0.95 what time is it( now| right now)?
 0.95 ((what's|what is|tell me) )?(the )?(current )?time( now| right now)?
