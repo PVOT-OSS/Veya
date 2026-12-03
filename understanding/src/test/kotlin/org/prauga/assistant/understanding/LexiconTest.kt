@@ -247,6 +247,9 @@ class LexiconTest {
                 "reply to sam",
                 "what should i reply to sam's last message",
                 "suggest some replies for mom",
+                "start the torch",
+                "start camera",
+                "start an email about lunch to sam",
             )
         val ids =
             listOf(

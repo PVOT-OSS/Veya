@@ -619,4 +619,11 @@ class CapabilityCommandsTest {
         assertEquals("+15550199", numbered.data?.schemeSpecificPart)
         assertEquals("Got it.", numbered.getStringExtra("sms_body"))
     }
+
+    @Test
+    fun startingSomethingThatIsACommandIsNotOpeningAnApp() {
+        assertEquals(EmailCommand.CONTACT_ID, intentOf("start an email about lunch to sam"))
+        assertEquals("device.torch.on", intentOf("start the torch"))
+        assertEquals("app.open", intentOf("start camera"))
+    }
 }

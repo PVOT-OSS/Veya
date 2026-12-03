@@ -200,8 +200,9 @@ flashlight | flash light | torch
 0.95 what day is (it|today)( today)?
 0.9 what's today
 
-[intent app.open]
-0.8 (open|launch|start|run)( the)?( {app})?( app)?
+[intent app.open]   # "start" sits lower so "start the torch" and "start an email …" keep theirs
+0.8 (open|launch|run)( the)?( {app})?( app)?
+0.7 start( the)?( {app})?( app)?
 
 # ---------------------------------------------------------------------------------------------
 # Settings pages
