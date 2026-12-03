@@ -164,6 +164,19 @@ class ModelWriterTest {
     }
 
     @Test
+    fun aSlowGpuLoadIsGivenUpOnlyAfterItKeepsTimingOut() = runTest {
+        engine.loadDelayMillis = 2_000
+        val writer = writer(WriterLimits(loadMillis = 1_000))
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertTrue(gpu.usable(model))
+        assertTrue(writer.onCpuInstead.value.isEmpty())
+        writer.unload()
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertFalse(gpu.usable(model))
+        assertEquals(setOf(model.id), writer.onCpuInstead.value)
+    }
+
+    @Test
     fun aWriteThatFailsOnTheCpuTooIsNotTheGpusFault() = runTest {
         // An input the model can't take, such as one longer than its context, fails everywhere.
         engine.failGenerate = true

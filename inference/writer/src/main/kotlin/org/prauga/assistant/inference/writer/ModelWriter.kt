@@ -199,31 +199,46 @@ class ModelWriter(
                         gpu.abandoned(model)
                         throw e
                     }
-                if (loaded) {
-                    gpu.worked(model)
-                    return true
+                when (loaded) {
+                    Load.DONE -> {
+                        gpu.worked(model)
+                        return true
+                    }
+                    Load.FAILED -> gpu.failed(model)
+                    // A first GPU load compiles its programs and may just be slow: it stays
+                    // counted as unfinished, so only repeated timeouts give up on the GPU.
+                    Load.TIMED_OUT -> Unit
                 }
-                gpu.failed(model)
             }
-            cpuFallback.update { it + model.id }
+            if (!gpu.usable(model)) cpuFallback.update { it + model.id }
         }
-        if (tryLoad(model, ComputeBackend.CPU)) return true
+        if (tryLoad(model, ComputeBackend.CPU) == Load.DONE) return true
         failedModel.value = model
         return false
     }
 
-    /** True when [model] loaded on [backend] in time; otherwise nothing stays loaded. */
-    private suspend fun tryLoad(model: LocalModel, backend: ComputeBackend): Boolean {
+    private enum class Load {
+        DONE,
+        FAILED,
+        TIMED_OUT,
+    }
+
+    /** Whether [model] loaded on [backend] in time; unless it did, nothing stays loaded. */
+    private suspend fun tryLoad(model: LocalModel, backend: ComputeBackend): Load {
         val loaded =
             try {
                 val config = limits.config(backend)
-                withTimeoutOrNull(limits.loadMillis) { engine.load(model, config) } != null
+                if (withTimeoutOrNull(limits.loadMillis) { engine.load(model, config) } != null) {
+                    Load.DONE
+                } else {
+                    Load.TIMED_OUT
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                false
+                Load.FAILED
             }
-        if (!loaded) engine.unload()
+        if (loaded != Load.DONE) engine.unload()
         return loaded
     }
 
@@ -240,7 +255,7 @@ class ModelWriter(
         val state = engine.state.value
         if (state !is EngineState.Ready || state.config.backend == ComputeBackend.CPU) return null
         engine.unload()
-        if (!tryLoad(model, ComputeBackend.CPU)) return null
+        if (tryLoad(model, ComputeBackend.CPU) != Load.DONE) return null
         val text =
             try {
                 withTimeoutOrNull(limits.writeMillis) { generate(prompt, maxWords) }
