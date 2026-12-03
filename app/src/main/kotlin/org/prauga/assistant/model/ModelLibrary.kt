@@ -82,15 +82,24 @@ constructor(
         scope.launch {
             val resolver = context.contentResolver
             val kept = keep(resolver, uri)
-            try {
-                val (name, size) = describe(resolver, uri)
-                outcome.value = store.import(name, size) { open(resolver, uri) }
-            } catch (e: IOException) {
-                Timber.w(e, "Could not read the chosen model file")
-                outcome.value = ImportResult.Failed(e.message)
-            } finally {
-                if (kept) release(resolver, uri)
-                importing.value = false
+            val result =
+                try {
+                    val (name, size) = describe(resolver, uri)
+                    store.import(name, size) { open(resolver, uri) }
+                } catch (e: IOException) {
+                    Timber.w(e, "Could not read the chosen model file")
+                    ImportResult.Failed(e.message)
+                } finally {
+                    if (kept) release(resolver, uri)
+                    importing.value = false
+                }
+            outcome.value = result
+            // The first load compiles the GPU programs (about 10 s on a Pixel 9): do it now, while
+            // the user is still on this screen, rather than in their first summary.
+            if (
+                result is ImportResult.Imported && store.models.value.firstOrNull() == result.model
+            ) {
+                writer.warm(keepLoaded = true)
             }
         }
     }

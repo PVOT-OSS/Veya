@@ -194,6 +194,72 @@ class ModelWriterTest {
     }
 
     @Test
+    fun warmingLoadsTheModelOnceAndFreesItAgain() = runTest {
+        val writer = writer()
+        assertTrue(writer.warm(keepLoaded = false))
+        assertEquals(listOf(ComputeBackend.GPU), engine.backends)
+        assertEquals(EngineState.Unloaded, engine.state.value)
+        assertTrue(engine.prompts.isEmpty())
+    }
+
+    @Test
+    fun warmingAfterAnImportKeepsTheModelUntilIdle() = runTest {
+        val writer = writer(WriterLimits(idleMillis = 1_000))
+        assertTrue(writer.warm(keepLoaded = true))
+        assertTrue(engine.state.value is EngineState.Ready)
+        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(1, engine.loads)
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(EngineState.Unloaded, engine.state.value)
+    }
+
+    @Test
+    fun warmingNeverWaitsForAWrite() = runTest {
+        engine.chunkDelayMillis = 1_000
+        val writer = writer()
+        val write = async { writer.write(Writer.Task.SUMMARIZE, "text", "en", 10) }
+        runCurrent()
+        assertFalse(writer.warm(keepLoaded = false))
+        assertEquals("one two three", write.await())
+        assertEquals(1, engine.loads)
+        assertTrue(engine.state.value is EngineState.Ready)
+    }
+
+    @Test
+    fun aWriteThatArrivesWhileWarmingKeepsTheModel() = runTest {
+        engine.loadDelayMillis = 1_000
+        val writer = writer()
+        val warm = async { writer.warm(keepLoaded = false) }
+        runCurrent()
+        val write = async { writer.write(Writer.Task.SUMMARIZE, "text", "en", 10) }
+        assertTrue(warm.await())
+        assertEquals("one two three", write.await())
+        assertEquals(1, engine.loads)
+    }
+
+    @Test
+    fun warmingLeavesAModelThatIsAlreadyLoaded() = runTest {
+        val writer = writer()
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        assertTrue(writer.warm(keepLoaded = false))
+        assertTrue(engine.state.value is EngineState.Ready)
+        assertEquals(1, engine.loads)
+    }
+
+    @Test
+    fun warmingDoesNothingWithoutAUsableModel() = runTest {
+        store.models.value = emptyList()
+        assertFalse(writer().warm(keepLoaded = false))
+        store.models.value = listOf(model)
+        engine.failLoad = true
+        val writer = writer()
+        assertFalse(writer.warm(keepLoaded = false))
+        assertFalse(writer.warm(keepLoaded = false))
+        assertEquals(2, engine.loads)
+    }
+
+    @Test
     fun unloadingForgetsAFailedLoad() = runTest {
         engine.failLoad = true
         val writer = writer()
@@ -292,6 +358,7 @@ class ModelWriterTest {
         val backends = mutableListOf<ComputeBackend>()
         var failGenerate = false
         var chunkDelayMillis = 0L
+        var loadDelayMillis = 0L
         var reply = listOf("one ", "two ", "three")
         var emitted = 0
         var running = 0
@@ -307,6 +374,8 @@ class ModelWriterTest {
             loads++
             this.config = config
             backends += config.backend
+            mutableState.value = EngineState.Loading(model, config)
+            delay(loadDelayMillis)
             if (failLoad || config.backend in failOn) {
                 mutableState.value = EngineState.Failed(model, config, "broken")
                 throw InferenceException("broken")

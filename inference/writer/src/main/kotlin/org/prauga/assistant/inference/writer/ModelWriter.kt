@@ -3,9 +3,11 @@
 
 package org.prauga.assistant.inference.writer
 
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.prauga.assistant.inference.api.ComputeBackend
 import org.prauga.assistant.inference.api.EngineState
@@ -71,6 +74,7 @@ class ModelWriter(
     private val gpu: GpuRecord = GpuRecord.InMemory(),
 ) : Writer {
     private val mutex = Mutex()
+    private val writers = AtomicInteger()
     private var idleUnload: Job? = null
     private val failedModel = MutableStateFlow<LocalModel?>(null)
     private val cpuFallback = MutableStateFlow<Set<String>>(emptySet())
@@ -107,7 +111,14 @@ class ModelWriter(
                     history = emptyList(),
                     userText = clip(input, limits.maxInputChars),
                 )
-            withTimeoutOrNull(limits.queueMillis) { mutex.lock() } ?: return null
+            writers.incrementAndGet()
+            val locked =
+                try {
+                    withTimeoutOrNull(limits.queueMillis) { mutex.lock() }
+                } finally {
+                    writers.decrementAndGet()
+                }
+            locked ?: return null
             val text =
                 try {
                     idleUnload?.cancel()
@@ -129,6 +140,35 @@ class ModelWriter(
             throw e
         } catch (e: Exception) {
             null
+        }
+    }
+
+    /**
+     * Loads the model once, so the GPU compiles its programs into the runtime's cache and later
+     * loads are fast. Never waits: when a [write] runs or waits, it does nothing and returns false.
+     * Unless [keepLoaded], the model is freed again afterwards, except for a write that started
+     * waiting meanwhile or a model that was already loaded.
+     */
+    suspend fun warm(keepLoaded: Boolean): Boolean {
+        if (writers.get() > 0 || !mutex.tryLock()) return false
+        var free = false
+        try {
+            idleUnload?.cancel()
+            if (models.models.value.isEmpty()) models.refresh()
+            val model = models.models.value.firstOrNull()
+            if (model == null || model == failedModel.value) return false
+            val state = engine.state.value
+            if (state is EngineState.Ready && state.model == model) return true
+            if (!load(model)) return false
+            free = !keepLoaded
+            return true
+        } finally {
+            if (free && writers.get() == 0) {
+                withContext(NonCancellable) { engine.unload() }
+            } else {
+                idleUnload = scope.launch { unloadWhenIdle() }
+            }
+            mutex.unlock()
         }
     }
 
