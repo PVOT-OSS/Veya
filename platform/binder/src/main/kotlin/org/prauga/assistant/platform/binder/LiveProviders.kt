@@ -43,6 +43,7 @@ class LiveProviders(
     private val io: CoroutineDispatcher,
     private val clock: () -> Long = System::currentTimeMillis,
     private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
+    private val actions: ActionStore? = null,
 ) : ContextWarmUp, ContextReadiness {
     private class Connection(val binding: ProviderBinding) {
         @Volatile var provider: RemoteContextProvider? = null
@@ -57,7 +58,7 @@ class LiveProviders(
     fun start() {
         scope.launch {
             discovered.value = withContext(io) { directory.discover() }
-            vocabulary?.retainOnly(discovered.value.mapTo(HashSet()) { it.packageName })
+            forgetUninstalled()
             grants.all.collect { reconcile() }
         }
         scope.launch {
@@ -71,7 +72,7 @@ class LiveProviders(
     fun refreshDirectory() {
         scope.launch {
             discovered.value = withContext(io) { directory.discover() }
-            vocabulary?.retainOnly(discovered.value.mapTo(HashSet()) { it.packageName })
+            forgetUninstalled()
             reconcile()
         }
     }
@@ -135,10 +136,12 @@ class LiveProviders(
         remote: IContextProvider,
         connection: Connection,
     ) {
+        var version = 0
         val descriptor =
             try {
+                version = remote.protocolVersion()
                 val vocabulary =
-                    if (remote.protocolVersion() >= Protocol.VERSION_DESCRIBE) {
+                    if (version >= Protocol.VERSION_DESCRIBE) {
                         remote.describe().orEmpty().take(Protocol.MAX_TYPES).mapNotNull {
                             it?.toTypeInfo()
                         }
@@ -164,10 +167,38 @@ class LiveProviders(
         vocabulary?.put(
             AppVocabulary(component.packageName, component.label, descriptor.vocabulary)
         )
+        actions?.put(AppActions(component.packageName, component.label, declared(remote, version)))
         val provider = RemoteContextProvider(descriptor, remote, io, clock)
         connection.provider = provider
         engine.register(provider)
         registrations.update { it + 1 }
+    }
+
+    /** The actions an app declares; none from apps older than the actions protocol. */
+    private fun declared(remote: IContextProvider, version: Int): List<AppAction> {
+        if (version < Protocol.VERSION_ACTIONS) return emptyList()
+        return try {
+            remote
+                .actions()
+                .orEmpty()
+                .asSequence()
+                .take(Protocol.MAX_ACTIONS)
+                .mapNotNull { it?.toAppAction() }
+                .distinctBy { it.id }
+                .toList()
+        } catch (e: RemoteException) {
+            Timber.d(e, "Provider left while listing its actions")
+            emptyList()
+        } catch (e: RuntimeException) {
+            Timber.d(e, "Provider sent actions Veya can't read")
+            emptyList()
+        }
+    }
+
+    private fun forgetUninstalled() {
+        val present = discovered.value.mapTo(HashSet()) { it.packageName }
+        vocabulary?.retainOnly(present)
+        actions?.retainOnly(present)
     }
 
     private fun lost(packageName: String, connection: Connection) {

@@ -54,6 +54,7 @@ object BinderModule {
         engine: ContextEngine,
         grants: IntegrationGrants,
         vocabulary: VocabularyStore,
+        actions: ActionStore,
     ): LiveProviders =
         LiveProviders(
             directory = PackageManagerDirectory(context.packageManager, context.packageName),
@@ -63,6 +64,7 @@ object BinderModule {
             vocabulary = vocabulary,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             io = Dispatchers.IO,
+            actions = actions,
         )
 
     @Provides fun contextWarmUp(live: LiveProviders): ContextWarmUp = live
@@ -70,6 +72,10 @@ object BinderModule {
     @Provides
     @Singleton
     fun vocabularyStore(@ApplicationContext context: Context) = VocabularyStore(context)
+
+    @Provides
+    @Singleton
+    fun actionStore(@ApplicationContext context: Context) = ActionStore(context)
 
     @Provides
     @Singleton

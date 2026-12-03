@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +41,7 @@ class LiveProvidersTest {
     private val grants = IntegrationGrants(context)
     private val engine = ContextEngine(grants)
     private val vocabulary = VocabularyStore(context)
+    private val actions = ActionStore(context)
     private val messages =
         ProviderComponent(
             "org.prauga.messages",
@@ -63,6 +65,7 @@ class LiveProvidersTest {
                 dispatcher,
                 { now },
                 idleMillis = 1_000,
+                actions = actions,
             )
             .also {
                 it.start()
@@ -196,6 +199,46 @@ class LiveProvidersTest {
         assertTrue(waiting.isCompleted)
     }
 
+    @Test
+    fun theActionsAnAppDeclaresAreRemembered() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        val app = actions.apps.value.getValue("org.prauga.messages")
+        assertEquals("Messages", app.label)
+        assertEquals(listOf("message.send"), app.actions.map { it.id })
+        assertEquals(
+            "action: message.send\nsays: Send a message\nslots: to (person), body (text)\n" +
+                "examples: send {to} {body} | message {to} saying {body} | tell {to} {body}",
+            app.actions.single().card.text,
+        )
+    }
+
+    @Test
+    fun olderAppsAreNotAskedForActions() = runTest {
+        enable()
+        remote.version = Protocol.VERSION_DESCRIBE
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        assertEquals(1, engine.providers.value.size)
+        assertFalse(remote.actionsAsked)
+        assertTrue(actions.apps.value.isEmpty())
+    }
+
+    @Test
+    fun uninstalledAppsLoseTheirActions() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        installed = emptyList()
+        live.refreshDirectory()
+        runCurrent()
+        assertTrue(actions.apps.value.isEmpty())
+    }
+
     private class FakeBinder : ProviderBinder {
         val bound = mutableListOf<ProviderComponent>()
         private val callbacks = mutableListOf<Pair<(IContextProvider) -> Unit, () -> Unit>>()
@@ -226,9 +269,11 @@ class LiveProvidersTest {
 
     private class FakeRemote : IContextProvider.Stub() {
         var fail = false
+        var version = Protocol.VERSION
+        var actionsAsked = false
         var lastQuery: ContextQueryParcel? = null
 
-        override fun protocolVersion(): Int = Protocol.VERSION
+        override fun protocolVersion(): Int = version
 
         override fun requestSync() = Unit
 
@@ -265,7 +310,20 @@ class LiveProvidersTest {
                 )
             )
 
-        override fun actions(): Array<ActionParcel> = emptyArray()
+        override fun actions(): Array<ActionParcel> {
+            actionsAsked = true
+            return arrayOf(
+                ActionParcel(
+                    "message.send",
+                    "Send a message",
+                    "Sends a text",
+                    arrayOf("to", "body"),
+                    arrayOf("person", "text"),
+                    arrayOf("send {to} {body}", "message {to} saying {body}", "tell {to} {body}"),
+                ),
+                ActionParcel("broken", "", "", emptyArray(), emptyArray(), emptyArray()),
+            )
+        }
 
         override fun perform(
             actionId: String?,
