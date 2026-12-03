@@ -64,7 +64,16 @@ class SummaryHandlersTest {
         }
     private val intents =
         IntentEngine(
-            ContextHandlers.create(context, lexicon, engine, readiness, vocabulary, grants, writer),
+            ContextHandlers.create(
+                context,
+                lexicon,
+                engine,
+                readiness,
+                vocabulary,
+                grants,
+                writer,
+                clock = { 10L + 2 * 3_600_000L },
+            ),
             object : PlatformGate {
                 override val sdkInt = 35
 
@@ -252,7 +261,7 @@ class SummaryHandlersTest {
         )
         assertTrue(summary, !summary.contains("Alex"))
         assertTrue(summary, lines(summary).size in 1..5)
-        assertTrue(summary, lines(summary).all { it.endsWith("(Messages)") })
+        assertTrue(summary, lines(summary).all { it.endsWith("(Messages, 2 h ago)") })
         assertEquals(setOf("message"), queries.last().types)
     }
 
@@ -298,13 +307,13 @@ class SummaryHandlersTest {
                     R.string.context_result_line_text,
                     "Alex",
                     "The package arrives tomorrow.",
-                    "Messages",
+                    "Messages, 2 h ago",
                 ),
                 context.getString(
                     R.string.context_result_line_text,
                     "Mia",
                     "Happy birthday!",
-                    "Messages",
+                    "Messages, 2 h ago",
                 ),
             ),
             lines(summary),

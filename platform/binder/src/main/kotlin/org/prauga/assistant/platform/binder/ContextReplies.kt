@@ -13,6 +13,7 @@ internal class ContextReplies(
     private val context: Context,
     private val engine: ContextEngine,
     private val readiness: ContextReadiness,
+    private val provenance: Provenance,
 ) {
     suspend fun answer(
         query: ContextQuery,
@@ -41,14 +42,14 @@ internal class ContextReplies(
                             context.getString(
                                 R.string.context_result_line,
                                 title,
-                                item.source.label,
+                                provenance.of(item),
                             )
                         else
                             context.getString(
                                 R.string.context_result_line_text,
                                 title,
                                 item.content,
-                                item.source.label,
+                                provenance.of(item),
                             )
                     )
                 }

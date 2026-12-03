@@ -8,11 +8,15 @@ import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.understanding.Summarizer
 import org.prauga.assistant.understanding.Writer
 
-/** Summaries by the on-device [writer] when it is ready, else by the extractive [summarizer]. */
+/**
+ * Summaries by the on-device [writer] when it is ready, else by the extractive [summarizer]. Each
+ * line about an item says which app it came from and how old it is.
+ */
 internal class Summaries(
     private val context: Context,
     private val summarizer: Summarizer,
     private val writer: Writer,
+    private val provenance: Provenance,
 ) {
     suspend fun ofText(text: String): String {
         val trimmed = text.trim()
@@ -59,13 +63,13 @@ internal class Summaries(
 
     private fun line(item: ContextItem, text: CharSequence): String =
         if (item.content.isBlank())
-            context.getString(R.string.context_result_line, item.title, item.source.label)
+            context.getString(R.string.context_result_line, item.title, provenance.of(item))
         else
             context.getString(
                 R.string.context_result_line_text,
                 item.title,
                 text,
-                item.source.label,
+                provenance.of(item),
             )
 
     private suspend fun written(input: String): String? {

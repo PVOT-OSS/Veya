@@ -45,6 +45,7 @@ class QuickReplyHandlerTest {
         }
     private val source = ContextSource("org.prauga.messages", "Messages")
     private val items = mutableListOf<ContextItem>()
+    private val now = 3 * HOUR
 
     private fun message(who: String, text: String, at: Long, type: String = "message") =
         ContextItem("$who:$at", type, who, text, source, at, sensitivity = Sensitivity.SENSITIVE)
@@ -77,9 +78,17 @@ class QuickReplyHandlerTest {
     private fun intents(writer: Writer = Writer.None) =
         IntentEngine(
             listOf(
-                QuickReplyHandler(context, lexicon, engine, readiness, writer) { to, body ->
-                    IntentOption(body, "text", mapOf("to" to to, "body" to body))
-                }
+                QuickReplyHandler(
+                    context,
+                    lexicon,
+                    engine,
+                    readiness,
+                    writer,
+                    replyWith = { to, body ->
+                        IntentOption(body, "text", mapOf("to" to to, "body" to body))
+                    },
+                    clock = { now },
+                )
             ),
             object : PlatformGate {
                 override val sdkInt = 35
@@ -119,7 +128,10 @@ class QuickReplyHandlerTest {
         items += message("Alex", "Hi there", 40)
         connect()
         val outcome = reply("reply to sam") as IntentOutcome.Choices
-        assertEquals("Sam Lee said “Are you free for dinner tomorrow?” in Messages.", outcome.text)
+        assertEquals(
+            "Sam Lee said “Are you free for dinner tomorrow?” (Messages, 2 h ago).",
+            outcome.text,
+        )
         assertEquals("Reply with:", outcome.question)
         assertEquals(
             listOf(
@@ -146,7 +158,7 @@ class QuickReplyHandlerTest {
             )
         )
         val outcome = reply("reply to sam") as IntentOutcome.Choices
-        assertEquals("Sam Lee said “Lunch?” in Messages.", outcome.text)
+        assertEquals("Sam Lee said “Lunch?” (Messages, 2 h ago).", outcome.text)
     }
 
     @Test
@@ -220,7 +232,7 @@ class QuickReplyHandlerTest {
         items += message("Sam Lee", "Dinner at 8?", 10)
         connect()
         val outcome = reply("reply to sam that sounds good") as IntentOutcome.Choices
-        assertEquals("Sam Lee said “Dinner at 8?” in Messages.", outcome.text)
+        assertEquals("Sam Lee said “Dinner at 8?” (Messages, 2 h ago).", outcome.text)
         assertEquals(
             listOf(mapOf("to" to "Sam Lee", "body" to "sounds good")),
             outcome.options.map { it.entities },
@@ -252,5 +264,9 @@ class QuickReplyHandlerTest {
                 "answer who called",
             )
             .forEach { assertEquals(it, Resolution.NoMatch, engine.resolve(it)) }
+    }
+
+    private companion object {
+        const val HOUR = 3_600_000L
     }
 }

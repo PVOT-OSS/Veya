@@ -19,9 +19,11 @@ object ContextHandlers {
         vocabulary: VocabularySource,
         grants: IntegrationGrants,
         writer: Writer = Writer.None,
+        clock: () -> Long = System::currentTimeMillis,
     ): List<IntentHandler> {
-        val replies = ContextReplies(context, engine, readiness)
-        val summaries = Summaries(context, Summarizer(lexicon), writer)
+        val provenance = Provenance(context, clock)
+        val replies = ContextReplies(context, engine, readiness, provenance)
+        val summaries = Summaries(context, Summarizer(lexicon), writer, provenance)
         return listOf(
             VocabularyHandler(context, lexicon, vocabulary, grants, replies),
             SummarizeTextHandler(context, lexicon, summaries),

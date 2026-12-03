@@ -51,6 +51,7 @@ class ContextHandlersTest {
                 readiness,
                 vocabulary,
                 grants,
+                clock = { 10L + 2 * 3_600_000L },
             ),
             object : PlatformGate {
                 override val sdkInt = 35
@@ -173,13 +174,15 @@ class ContextHandlersTest {
     @Test
     fun understandsWordsTheAppsDeclared() {
         registerApps()
-        assertTrue(reply("any unread texts").contains("Sam, unread: Dinner at 8? (Messages)"))
+        assertTrue(
+            reply("any unread texts").contains("Sam, unread: Dinner at 8? (Messages, 2 h ago)")
+        )
         assertEquals(setOf("message"), queries.last().types)
         assertTrue(!reply("show me my new texts").contains("Alex"))
         reply("notes about groceries")
         assertEquals("groceries", queries.last().text)
         assertEquals(setOf("note"), queries.last().types)
-        assertTrue(reply("my memos").contains("Groceries: milk, eggs (Notes)"))
+        assertTrue(reply("my memos").contains("Groceries: milk, eggs (Notes, 2 h ago)"))
     }
 
     @Test
@@ -233,7 +236,7 @@ class ContextHandlersTest {
                 ),
             )
         )
-        assertTrue(reply("show my recordings").contains("Standup (Recorder)"))
+        assertTrue(reply("show my recordings").contains("Standup (Recorder, 2 h ago)"))
         assertTrue(reply("voice notes about standup").contains("Standup"))
     }
 

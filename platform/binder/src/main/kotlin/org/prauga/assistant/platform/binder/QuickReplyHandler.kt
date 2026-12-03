@@ -20,8 +20,9 @@ import org.prauga.assistant.understanding.Writer
 
 /**
  * "Reply to Sam": reads Sam's latest message from the connected apps and offers three short replies
- * to pick from, or the reply the user already worded ("reply to Sam saying ok"). Picking one goes
- * through [replyWith], which opens a messaging app with it ready. Nothing is sent without the user.
+ * to pick from, saying which app the message is in and how old it is, or the reply the user already
+ * worded ("reply to Sam saying ok"). Picking one goes through [replyWith], which opens a messaging
+ * app with it ready. Nothing is sent without the user.
  */
 class QuickReplyHandler(
     private val context: Context,
@@ -30,6 +31,7 @@ class QuickReplyHandler(
     private val readiness: ContextReadiness,
     writer: Writer,
     private val replyWith: (to: String, body: String) -> IntentOption,
+    clock: () -> Long = System::currentTimeMillis,
 ) : IntentHandler {
     override val descriptor =
         IntentDescriptor(
@@ -41,6 +43,7 @@ class QuickReplyHandler(
 
     private val matcher = PatternMatcher.from(ID, lexicon.phrases(ID))
     private val suggestions = ReplySuggestions(context, lexicon, writer)
+    private val provenance = Provenance(context, clock)
     private val messageWords = lexicon.words(MESSAGE_WORDS)
 
     override fun match(utterance: Utterance): IntentMatch? {
@@ -76,7 +79,7 @@ class QuickReplyHandler(
                 R.string.reply_latest,
                 latest.title,
                 latest.content,
-                latest.source.label,
+                provenance.of(latest),
             ),
             context.getString(R.string.reply_pick),
             replies.map { replyWith(latest.title, it) },
