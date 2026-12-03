@@ -1,0 +1,216 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.understanding.model
+
+import com.sun.management.ThreadMXBean
+import java.lang.management.ManagementFactory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.intent.Verdict
+
+class ModelUnderstandingTest {
+    private val tokenizerJson = resource("tokenizer.json")
+    private val tokenizer = WordPiece.fromJson(tokenizerJson)
+
+    /** Returns the vector and slot tags it is told to; counts the cards it embeds. */
+    private class FakeEncoder(override val dimension: Int = DIMENSION) : Encoder {
+        override val requestLength = 64
+        override val cardLength = 128
+        override val tags = TAGS.size
+        var request = FloatArray(dimension)
+        var tagAt: (Int) -> Int = { 0 }
+        val cards = ArrayDeque<FloatArray>()
+        var embeddedCards = 0
+
+        override fun encodeRequest(
+            ids: IntArray,
+            mask: IntArray,
+            embedding: FloatArray,
+            slotLogits: FloatArray,
+        ) {
+            request.copyInto(embedding)
+            slotLogits.fill(0f)
+            for (i in 0 until requestLength) slotLogits[i * tags + tagAt(i)] = 1f
+        }
+
+        override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) {
+            embeddedCards++
+            cards.removeFirst().copyInto(embedding)
+        }
+
+        override fun close() = Unit
+    }
+
+    private fun model(
+        encoder: FakeEncoder,
+        threshold: Float = 0.6f,
+        margin: Float = 0.1f,
+        contract: String = "0.3",
+    ): ModelUnderstanding {
+        val labels =
+            """
+            {"contract": "$contract", "tags": [${TAGS.joinToString { "\"$it\"" }}],
+             "calibration": {"temperature": 0.05, "abstain_threshold": $threshold,
+                             "clarify_margin": $margin}}
+            """
+        val actions =
+            BUILT_IN.joinToString(",", "[", "]") { (id, slots, vector) ->
+                val slotList = slots.joinToString(",") { "{\"name\": \"$it\", \"kind\": \"x\"}" }
+                "{\"action\": \"$id\", \"slots\": [$slotList], \"embedding\": " +
+                    vector.joinToString(",", "[", "]") +
+                    "}"
+            }
+        return ModelUnderstanding.load(tokenizerJson, labels, actions, encoder)
+    }
+
+    /** Tags the tokens of [span] in [text] as one span of [slot]. */
+    private fun tag(encoder: FakeEncoder, text: String, span: String, slot: String) {
+        val encoding = Encoding(64)
+        tokenizer.encode(Utterance(text).normalized, encoding)
+        val from = Utterance(text).normalized.indexOf(span.lowercase())
+        val first = (0 until encoding.size).first { encoding.starts[it] == from }
+        val b = TAGS.indexOf("B-$slot")
+        encoder.tagAt = { i ->
+            when {
+                i == first -> b
+                i > first && i < encoding.size - 1 && encoding.ends[i] <= from + span.length ->
+                    b + 1
+                else -> 0
+            }
+        }
+    }
+
+    @Test
+    fun actsOnAClearWinnerWithTheSlotsItFound() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(0)
+        tag(encoder, "Pls timer 10 MIN", "10 MIN", "subject")
+        val verdict = model(encoder).understand(Utterance("Pls timer 10 MIN")) as Verdict.Act
+        assertEquals("command.timer", verdict.intentId)
+        assertEquals(mapOf("subject" to "10 MIN"), verdict.entities)
+        assertTrue(verdict.confidence > 0.99f)
+    }
+
+    @Test
+    fun keepsOnlyTheSlotsOfThePickedAction() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(1)
+        tag(encoder, "battery for sam", "sam", "to")
+        val verdict = model(encoder).understand(Utterance("battery for sam")) as Verdict.Act
+        assertEquals("device.battery", verdict.intentId)
+        assertEquals(emptyMap<String, String>(), verdict.entities)
+    }
+
+    @Test
+    fun abstainsWhenNoneWins() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        assertEquals(Verdict.Abstain, model(encoder).understand(Utterance("why is the sky blue")))
+    }
+
+    @Test
+    fun abstainsBelowTheThreshold() {
+        val encoder = FakeEncoder()
+        encoder.request = mix(0, 1)
+        assertEquals(Verdict.Abstain, model(encoder).understand(Utterance("battery timer")))
+    }
+
+    @Test
+    fun asksWhenTheBestTwoAreClose() {
+        val encoder = FakeEncoder()
+        encoder.request = mix(0, 1)
+        val verdict = model(encoder, threshold = 0.3f).understand(Utterance("battery timer"))
+        assertEquals(
+            listOf("command.timer", "device.battery"),
+            (verdict as Verdict.Ask).options.map { it.intentId },
+        )
+    }
+
+    @Test
+    fun neverOffersNothingAsAChoice() {
+        val encoder = FakeEncoder()
+        encoder.request = mix(0, 3)
+        val verdict = model(encoder, threshold = 0.3f).understand(Utterance("timer or not"))
+        assertEquals("command.timer", (verdict as Verdict.Act).intentId)
+    }
+
+    @Test
+    fun appCardsAreEmbeddedOnceAndForgottenWhenGone() {
+        val encoder = FakeEncoder()
+        val model = model(encoder)
+        val action =
+            ModelAction(
+                "app.action",
+                setOf("subject"),
+                mapOf("@app" to "org.notes", "@action" to "add"),
+            )
+        val card =
+            AppCard(action, "action: add\nsays: Add a note\nslots: subject (text)\nexamples:")
+        encoder.cards += vector(4)
+        model.useAppCards(listOf(card))
+        model.useAppCards(listOf(card))
+        assertEquals(1, encoder.embeddedCards)
+        assertEquals(BUILT_IN.size + 1, model.actionCount)
+        encoder.request = vector(4)
+        tag(encoder, "note buy milk", "buy milk", "subject")
+        val verdict = model.understand(Utterance("note buy milk")) as Verdict.Act
+        assertEquals("app.action", verdict.intentId)
+        assertEquals(
+            mapOf("@app" to "org.notes", "@action" to "add", "subject" to "buy milk"),
+            verdict.entities,
+        )
+        model.useAppCards(emptyList())
+        assertEquals(BUILT_IN.size, model.actionCount)
+        assertEquals(Verdict.Abstain, model.understand(Utterance("note buy milk")))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun refusesAnotherContract() {
+        model(FakeEncoder(), contract = "9.0")
+    }
+
+    @Test
+    fun aRequestThatAbstainsAllocatesNothing() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        val model = model(encoder)
+        val utterance = Utterance("why is the sky blue")
+        repeat(WARM_UP) { model.understand(utterance) }
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val thread = Thread.currentThread().threadId()
+        val before = threads.getThreadAllocatedBytes(thread)
+        repeat(RUNS) { model.understand(utterance) }
+        val bytes = threads.getThreadAllocatedBytes(thread) - before
+        assertTrue("$bytes bytes for $RUNS requests", bytes < RUNS)
+    }
+
+    private fun vector(axis: Int) = FloatArray(DIMENSION).also { it[axis] = 1f }
+
+    private fun mix(a: Int, b: Int) =
+        FloatArray(DIMENSION).also {
+            it[a] = HALF
+            it[b] = HALF
+        }
+
+    private fun resource(name: String): String =
+        requireNotNull(ModelUnderstandingTest::class.java.getResource(name)) { "Missing $name" }
+            .readText()
+
+    private companion object {
+        const val DIMENSION = 5
+        const val HALF = 0.7071f
+        const val WARM_UP = 2_000
+        const val RUNS = 10_000
+        val TAGS = listOf("O", "B-subject", "I-subject", "B-to", "I-to")
+        val BUILT_IN =
+            listOf(
+                Triple("command.timer", listOf("subject"), floatArrayOf(1f, 0f, 0f, 0f, 0f)),
+                Triple("device.battery", emptyList(), floatArrayOf(0f, 1f, 0f, 0f, 0f)),
+                Triple("compose.message", listOf("to", "body"), floatArrayOf(0f, 0f, 1f, 0f, 0f)),
+                Triple("none", emptyList(), floatArrayOf(0f, 0f, 0f, 1f, 0f)),
+            )
+    }
+}
