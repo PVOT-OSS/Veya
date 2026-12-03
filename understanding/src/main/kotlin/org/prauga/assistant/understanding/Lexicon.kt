@@ -48,6 +48,7 @@ class Phrase(
  * [words name]          one word or phrase per line, or several separated by `|`
  * [values name]         `word = number` per line
  * [intent id]           `confidence pattern` per line
+ * [card id]             `says: name`, `slot name: kind` and `example: request` lines
  * ```
  *
  * In patterns, `<name>` is any word of a list and `{slot}` captures text into a slot.
@@ -58,8 +59,34 @@ private constructor(
     val languages: List<String>,
     private val tables: Map<String, Map<String, Double>>,
     private val intents: Map<String, List<Template>>,
+    private val cards: Map<String, CardText>,
 ) {
     private class Template(val confidence: Float, val pattern: String)
+
+    /** What a `[card id]` section says about an action; read by [ActionCards]. */
+    internal class CardText {
+        var says = ""
+        val kinds = LinkedHashMap<String, String>()
+        val examples = ArrayList<String>()
+
+        fun read(line: String, number: Int) {
+            val key = line.substringBefore(':').trim()
+            val value = line.substringAfter(':', "").trim()
+            require(':' in line && value.isNotEmpty()) { "Line $number: expected key: value" }
+            when {
+                key == SAYS -> says = value
+                key == EXAMPLE -> examples += value
+                key.startsWith(SLOT) -> kinds[key.removePrefix(SLOT).trim()] = value
+                else -> error("Line $number: a card has says, slot and example lines")
+            }
+        }
+
+        private companion object {
+            const val SAYS = "says"
+            const val EXAMPLE = "example"
+            const val SLOT = "slot "
+        }
+    }
 
     private val compiled = HashMap<String, WordTable>()
 
@@ -76,6 +103,30 @@ private constructor(
     fun words(name: String): Set<String> = table(name).keys
 
     fun has(name: String): Boolean = name in tables
+
+    /** The ids of the actions this lexicon has a card for. */
+    val cardIds: Set<String>
+        get() = cards.keys
+
+    internal fun card(id: String): CardText? = cards[id]
+
+    /**
+     * The slots [intentId]'s phrases capture, in the order they first appear; read from the phrase
+     * text without compiling it, so lists filled at runtime need not be known.
+     */
+    fun slots(intentId: String): List<String> {
+        val names = ArrayList<String>(4)
+        intents[intentId].orEmpty().forEach { template ->
+            val pattern = template.pattern
+            for (index in pattern.indices) {
+                if (pattern[index] != '{' || slotEnd(pattern, index) < 0) continue
+                val end = pattern.indexOfAny(SLOT_NAME_END, index + 1)
+                val name = pattern.substring(index + 1, end)
+                if (name !in names) names += name
+            }
+        }
+        return names
+    }
 
     /** The phrases of [intentId]; `<name>` resolves from [lists] first, then this lexicon. */
     fun phrases(
@@ -136,6 +187,7 @@ private constructor(
     }
 
     companion object {
+        private val SLOT_NAME_END = charArrayOf('=', '}')
         private const val ANY = ".+?"
         private const val NEVER = "(?!)"
         private const val ENGLISH = "en"
@@ -187,7 +239,8 @@ private constructor(
         ): Lexicon {
             val tables = HashMap<String, HashMap<String, Double>>()
             val intents = HashMap<String, MutableList<Template>>()
-            files.forEach { parseInto(it, tables, intents) }
+            val cards = HashMap<String, CardText>()
+            files.forEach { parseInto(it, tables, intents, cards) }
             val weekdays = tables.getOrPut(WEEKDAYS) { HashMap() }
             val months = tables.getOrPut(MONTHS) { HashMap() }
             locales.distinct().forEach { locale ->
@@ -204,14 +257,16 @@ private constructor(
                     }
                 }
             }
-            return Lexicon(languages, tables, intents)
+            return Lexicon(languages, tables, intents, cards)
         }
 
         private fun parseInto(
             text: String,
             tables: HashMap<String, HashMap<String, Double>>,
             intents: HashMap<String, MutableList<Template>>,
+            cards: HashMap<String, CardText>,
         ) {
+            val ownCards = HashMap<String, CardText>()
             var kind = ""
             var name = ""
             text.lineSequence().forEachIndexed { number, raw ->
@@ -222,10 +277,15 @@ private constructor(
                     require(header.size == 2) { "Line ${number + 1}: expected [kind name]" }
                     kind = header[0]
                     name = header[1]
-                    if (kind != "intent") tables.getOrPut(name) { HashMap() }
+                    when (kind) {
+                        "intent" -> Unit
+                        "card" -> ownCards.getOrPut(name) { CardText() }
+                        else -> tables.getOrPut(name) { HashMap() }
+                    }
                     return@forEachIndexed
                 }
                 when (kind) {
+                    "card" -> ownCards.getValue(name).read(line, number + 1)
                     "words" ->
                         line
                             .split('|')
@@ -251,6 +311,7 @@ private constructor(
                     else -> error("Line ${number + 1}: entry outside a section")
                 }
             }
+            ownCards.forEach { (id, card) -> cards.putIfAbsent(id, card) }
         }
 
         internal fun listEnd(pattern: String, start: Int): Int {
