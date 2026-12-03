@@ -3,7 +3,8 @@
 
 package org.prauga.assistant.context
 
-internal class TopItems(private val capacity: Int) {
+/** The best [capacity] items: by score then time, or by time then score when [newestFirst]. */
+internal class TopItems(private val capacity: Int, private val newestFirst: Boolean = false) {
     private val scores = IntArray(capacity)
     private val items = arrayOfNulls<ContextItem>(capacity)
     private var size = 0
@@ -28,7 +29,10 @@ internal class TopItems(private val capacity: Int) {
 
     private fun ranksBefore(score: Int, item: ContextItem, index: Int): Boolean {
         val other = scores[index]
+        val time = item.timestamp
+        val otherTime = checkNotNull(items[index]).timestamp
+        if (newestFirst && time != otherTime) return time > otherTime
         if (score != other) return score > other
-        return item.timestamp > checkNotNull(items[index]).timestamp
+        return time > otherTime
     }
 }

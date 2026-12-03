@@ -85,6 +85,41 @@ class ContextEngineTest {
     }
 
     @Test
+    fun newestFirstFindsTheLatestMentionAcrossAppsEvenPastTheCap() = runTest {
+        allow("messages")
+        allow("chat")
+        val thread =
+            (1..30).map {
+                item(
+                    "m$it",
+                    title = "Sam Lee",
+                    content = "Sam: call Sam on 555 0101",
+                    packageName = "com.example.messages",
+                    timestamp = it.toLong(),
+                )
+            }
+        engine.register(FakeProvider("messages") { thread })
+        engine.register(
+            FakeProvider("chat") {
+                listOf(
+                    item(
+                        "c1",
+                        "Sam Lee",
+                        "new number 555 0199",
+                        "com.example.chat",
+                        timestamp = 40,
+                    ),
+                    item("c2", "Alex", "lunch?", "com.example.chat", timestamp = 50),
+                )
+            }
+        )
+        val result = engine.query(ContextQuery(text = "sam", limit = 3, newestFirst = true))
+        assertEquals(listOf("c1", "m30", "m29"), result.items.map { it.id })
+        val ranked = engine.query(ContextQuery(text = "sam", limit = 3))
+        assertTrue(ranked.items.none { it.id == "c1" })
+    }
+
+    @Test
     fun enforcesTheSensitivityCeiling() = runTest {
         allow("notes", Sensitivity.PERSONAL)
         engine.register(

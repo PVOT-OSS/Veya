@@ -43,7 +43,7 @@ class ContextEngine(
     suspend fun query(query: ContextQuery): ContextResult {
         val now = clock()
         val words = queryWords(query.text)
-        val top = TopItems(query.limit)
+        val top = TopItems(query.limit, query.newestFirst)
         val skipped = ArrayList<SkippedProvider>()
         val toFetch = ArrayList<Pending>()
         for (provider in registered.value.values) {
@@ -104,18 +104,26 @@ class ContextEngine(
     ) {
         val ceiling = minOf(grant.maxSensitivity, descriptor.maxSensitivity)
         val since = query.since
+        val newestOnly = query.newestFirst
+        // A provider may list oldest first; the newest of its items must not fall past the cap.
+        val ordered =
+            if (newestOnly && items.size > maxItemsPerProvider)
+                items.sortedByDescending { it.timestamp }
+            else items
         var accepted = 0
-        for (i in items.indices) {
+        for (i in ordered.indices) {
             if (accepted == maxItemsPerProvider) return
-            val item = items[i]
+            val item = ordered[i]
             if (item.source.packageName != descriptor.packageName) continue
             val expiresAt = item.expiresAt
             if (expiresAt != null && expiresAt <= now) continue
             if (item.sensitivity > ceiling) continue
             if (query.types.isNotEmpty() && item.type !in query.types) continue
             if (since != null && item.timestamp < since) continue
+            val score = relevance(item, words)
+            if (newestOnly && score == 0 && words.isNotEmpty()) continue
             accepted++
-            top.offer(relevance(item, words), item)
+            top.offer(score, item)
         }
     }
 
