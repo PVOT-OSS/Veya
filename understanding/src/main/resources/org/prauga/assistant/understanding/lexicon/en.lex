@@ -727,7 +727,7 @@ calendar | events | agenda | schedule
 0.8 (search|look in|find in) (my )?{app=(?!for )[\p{L}\p{N} ]+?} for {query=.+}
 0.8 (search for|search|find|look up|look for) (<search.article> )?{query=.+?} in (my |the )?{app=[\p{L}\p{N} ]+?}( app)?
 0.8 (search for|search|find|look up|look for)
-0.75 (search|find|look up)( for)? (<search.article> )?{query}( in my apps)?
+0.75 (search|find|look up)( for)? (<search.article> )?{query}
 
 # ---- Summaries: pasted text, or what connected apps share
 

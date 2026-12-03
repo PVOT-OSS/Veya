@@ -296,6 +296,12 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun inMyAppsNamesTheAppsPlace() {
+        val match = (engine.resolve("find milk in my apps") as Resolution.Matched).candidate.match
+        assertEquals(mapOf("query" to "milk", "app" to "apps"), match.entities)
+    }
+
+    @Test
     fun myAppsIncludesWhatConnectedAppsShare() {
         assertEquals(
             listOf(
