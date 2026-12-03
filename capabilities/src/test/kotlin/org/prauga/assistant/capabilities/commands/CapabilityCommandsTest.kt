@@ -389,6 +389,11 @@ class CapabilityCommandsTest {
         assertEquals("+15550602", text.data?.schemeSpecificPart)
         assertEquals("on my way", text.getStringExtra("sms_body"))
         assertTrue(run("call jo") is IntentOutcome.Choices)
+        assertEquals(
+            "I couldn't find “Jo Park soon” in your contacts.",
+            (run("call Jo Park soon") as IntentOutcome.Failed).text,
+        )
+        assertEquals(run("call Sam Lee soon")::class, run("call Jo Park soon")::class)
     }
 
     @Test

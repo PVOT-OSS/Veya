@@ -62,7 +62,12 @@ private constructor(
             when (val found = ContactMatch.find(subject, directory)) {
                 is ContactMatch.Found.One -> found
                 is ContactMatch.Found.Values ->
-                    found.pick(match.entities[NUMBER]) ?: return whichNumber(found, match)
+                    // A call takes no words after the name, as for a person with one number.
+                    if (!text && found.rest.isNotEmpty())
+                        return IntentOutcome.Failed(
+                            context.getString(R.string.contact_not_found, subject)
+                        )
+                    else found.pick(match.entities[NUMBER]) ?: return whichNumber(found, match)
                 is ContactMatch.Found.Several ->
                     return IntentOutcome.Failed(
                         context.getString(
