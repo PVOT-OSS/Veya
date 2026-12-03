@@ -179,6 +179,20 @@ class SummaryHandlersTest {
     }
 
     @Test
+    fun whatThePastedTextIsIsNotPartOfIt() {
+        listOf(
+                "condense this article: A. B. C." to "A. B. C.",
+                "Summarize the email: Lunch moved." to "Lunch moved.",
+                "give me the gist of this report: We won." to "We won.",
+                "summarize: Article one was passed." to "Article one was passed.",
+            )
+            .forEach { (text, pasted) ->
+                assertEquals(text, pasted, checkNotNull(resolve(text)).match.entities["text"])
+            }
+        assertTrue(intents.resolve("summarize this article") is Resolution.MissingParameter)
+    }
+
+    @Test
     fun asksForTheTextWhenNoneFollows() {
         val resolution = intents.resolve("summarize this")
         assertTrue(resolution is Resolution.MissingParameter)

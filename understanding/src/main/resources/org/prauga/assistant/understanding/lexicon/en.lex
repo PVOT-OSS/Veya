@@ -762,10 +762,18 @@ mr | mrs | ms | dr | prof | sr | jr | st | vs | etc | e.g | i.e | approx | fig |
 [words summary.verb]
 summarize | summarise | sum up | tl;dr | tldr | recap | condense
 
+[words summary.kind]   # "condense this article: …": what the pasted text is, not part of it
+article | text | passage | paragraph | story | essay | document | page | post | thread | email
+message | note | report | letter
+
 [intent summary.text]   # the text follows; bare phrases first so they ask for it
 # "the gist of" is one group so that "the" and "of" alone don't make a request look close
 0.8 <summary.verb>(?: (?:this|that|it|the following|for me))*
+0.8 <summary.verb>(?: for me)? (?:this|that|the) <summary.kind>(?: for me)?
 0.8 (?:give me |what's |what is |tell me )?(?:the gist|the short version|the summary)(?: of(?: (?:this|that|it|the following))?)?
+# a kind word only before a colon, so pasted text that starts with "Article …" keeps it
+0.8 <summary.verb>(?: for me)?(?: (?:this|that|the))? <summary.kind>(?: for me)?: {text=.+}
+0.8 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: (?:this|that|the))? <summary.kind>: {text=.+}
 # one request word at most, so pasted text that starts with "This …" keeps it
 0.8 <summary.verb>(?: for me)?(?: (?:this|that|the following))?(?: for me)?:? {text=.+}
 0.8 (?:give me |what's |what is |tell me )?(?:the gist of|the short version of|the summary of)(?: (?:this|that|the following))?:? {text=.+}
