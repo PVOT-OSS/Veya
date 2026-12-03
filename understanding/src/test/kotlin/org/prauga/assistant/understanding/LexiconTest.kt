@@ -262,6 +262,8 @@ class LexiconTest {
                 "find my phone",
                 "where's my phone",
                 "i lost my phone",
+                "email 555 0100",
+                "draft an email to 555 0100",
             )
         val ids =
             listOf(

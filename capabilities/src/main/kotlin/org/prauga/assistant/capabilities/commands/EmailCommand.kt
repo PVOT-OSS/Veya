@@ -22,8 +22,9 @@ import org.prauga.assistant.understanding.Writer
 /**
  * "Email Sam about the meeting tomorrow": finds Sam's address in the contacts, or takes a typed
  * address, and opens a mail app with the subject and text ready. Nothing is sent without the user.
- * One instance handles names (and needs the contacts), the other typed addresses. When an on-device
- * [Writer] is loaded it words the text; otherwise the user's own words fill a template.
+ * One instance handles names (and needs the contacts), the other typed addresses and numbers, which
+ * get told how to text instead. When an on-device [Writer] is loaded it words the text; otherwise
+ * the user's own words fill a template.
  */
 class EmailCommand
 private constructor(
@@ -59,8 +60,7 @@ private constructor(
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
         val to = found.entities[TO]
-        if (address != (to != null && Addresses.starts(to))) return null
-        if (to != null && !address && (to.first().isDigit() || to.first() == '+')) return null
+        if (address != (to != null && (Addresses.starts(to) || number(to)))) return null
         if (found.entities.isEmpty()) return found
         val entities = HashMap<String, String>(found.entities.size)
         found.entities.forEach { (name, value) ->
@@ -80,6 +80,7 @@ private constructor(
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty().trim()
+        if (number(to)) return IntentOutcome.Failed(context.getString(R.string.email_number, to))
         val first = to.substringBefore(' ').trimEnd(::notWord)
         val person =
             if (Addresses.starts(to)) {
@@ -139,6 +140,9 @@ private constructor(
             null
         }
     }
+
+    /** A phone number given as the recipient; answered with how to text it instead. */
+    private fun number(to: String): Boolean = to.first().isDigit() || to.first() == '+'
 
     /** The words after the name, without a leading "saying" or "that". */
     private fun body(rest: String): String? {

@@ -24,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.capabilities.Capability
+import org.prauga.assistant.capabilities.R
 import org.prauga.assistant.capabilities.example
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentOutcome
@@ -647,5 +648,21 @@ class CapabilityCommandsTest {
         assertEquals(mapOf("about" to "lunch", "to" to "sam"), named.candidate.match.entities)
         val bare = engine.resolve("mail") as Resolution.MissingParameter
         assertEquals(EmailCommand.CONTACT_ID, bare.candidate.match.intentId)
+    }
+
+    @Test
+    fun emailingANumberSaysHowToTextItInstead() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        listOf("email 555 0100", "draft an email to 555 0100", "email +1 555 0100 about lunch")
+            .forEach { text ->
+                assertEquals(text, EmailCommand.ADDRESS_ID, intentOf(text))
+                val outcome = run(text) as IntentOutcome.Failed
+                assertTrue(text, outcome.text.contains("is a phone number, not an email address"))
+            }
+        assertEquals(
+            context.getString(R.string.email_number, "555 0100"),
+            (run("email 555 0100") as IntentOutcome.Failed).text,
+        )
+        assertNull(shadowOf(context).nextStartedActivity)
     }
 }
