@@ -116,6 +116,38 @@ class AppActionHandlerTest {
     }
 
     @Test
+    fun theWordiestExampleWinsOverAGeneralOne() {
+        store.put(
+            AppActions(
+                SHOPPING,
+                "Shopping",
+                listOf(
+                    AppAction(
+                        "list.add",
+                        "Add to shopping list",
+                        "",
+                        listOf(CardSlot("item", "text")),
+                        listOf("buy {item}", "get {item}", "i need {item}"),
+                    ),
+                    AppAction(
+                        "gift.buy",
+                        "Buy a gift",
+                        "",
+                        listOf(CardSlot("item", "text"), CardSlot("who", "person")),
+                        listOf("buy {item} for {who}", "gift {item} to {who}", "send {who} {item}"),
+                    ),
+                ),
+            )
+        )
+        enable()
+        execute(resolve("buy flowers for Sam"))
+        assertEquals(
+            Triple(SHOPPING, "gift.buy", mapOf("item" to "flowers", "who" to "Sam")),
+            asked,
+        )
+    }
+
+    @Test
     fun onlyAppsTheUserTurnedOnAreMatched() {
         declare()
         assertEquals(Resolution.NoMatch, resolve("buy milk"))

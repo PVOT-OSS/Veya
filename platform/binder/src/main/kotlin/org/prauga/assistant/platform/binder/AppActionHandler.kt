@@ -29,7 +29,10 @@ class AppActionHandler(
 ) : IntentHandler {
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_app_action))
 
-    private class Entry(val app: AppActions, val action: AppAction, val phrase: Phrase)
+    private class Entry(val app: AppActions, val action: AppAction, val phrase: Phrase) {
+        /** How much of the example is its own words; wordier examples are more specific. */
+        val literal = phrase.required.sumOf { group -> group.sumOf { it.length } }
+    }
 
     private class Index(
         val apps: Map<String, AppActions>,
@@ -137,7 +140,7 @@ class AppActionHandler(
                 }
             }
         }
-        entries.sortByDescending { it.phrase.confidence }
+        entries.sortWith(SPECIFIC_FIRST)
         return Index(
             apps,
             granted,
@@ -160,5 +163,7 @@ class AppActionHandler(
         private const val EXACT = 0.68f
         private const val WITH_SLOTS = 0.64f
         private const val TIMEOUT_MILLIS = 5_000L
+        private val SPECIFIC_FIRST =
+            compareByDescending<Entry> { it.phrase.confidence }.thenByDescending { it.literal }
     }
 }
