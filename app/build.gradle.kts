@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.pvot.android.application)
     alias(libs.plugins.pvot.android.compose)
@@ -11,6 +13,9 @@ android {
     namespace = "org.prauga.assistant"
 
     buildFeatures { buildConfig = true }
+
+    // The understanding model's encoders are memory-mapped straight from the APK.
+    androidResources { noCompress += "tflite" }
 
     defaultConfig {
         applicationId = "org.prauga.assistant"
@@ -47,4 +52,78 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+/**
+ * Copies Veya's understanding model into the app's assets under `model/`, checking every file
+ * against the release's `SHA256SUMS`. Without a release there (or with `-Pveya.modelDir=`), Veya is
+ * built without the model and keeps to its phrase rules.
+ */
+abstract class BundleUnderstandingModel : DefaultTask() {
+    @get:Input abstract val source: Property<String>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val files: ConfigurableFileCollection
+
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val target = output.get().asFile.resolve("model")
+        target.deleteRecursively()
+        val release = File(source.get())
+        val sums = release.resolve("SHA256SUMS")
+        if (source.get().isEmpty() || !sums.isFile) {
+            logger.info("No understanding model in '${source.get()}': building without it")
+            return
+        }
+        target.mkdirs()
+        sums
+            .readLines()
+            .filter { it.isNotBlank() }
+            .forEach { line ->
+                val hash = line.substringBefore(' ')
+                val name = line.substringAfter(' ').trimStart(' ', '*')
+                val file = release.resolve(name)
+                if (!file.isFile) throw GradleException("$name is listed in $sums but missing")
+                val digest = MessageDigest.getInstance("SHA-256")
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(1 shl 16)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                if (actual != hash) throw GradleException("$name does not match $sums")
+                file.copyTo(target.resolve(name), overwrite = true)
+            }
+        sums.copyTo(target.resolve(sums.name), overwrite = true)
+    }
+}
+
+val modelSource =
+    providers.gradleProperty("veya.modelDir").orElse("../Veya-model/exports/proto").map {
+        if (it.isEmpty()) it else rootProject.file(it).absolutePath
+    }
+
+val bundleUnderstandingModel =
+    tasks.register<BundleUnderstandingModel>("bundleUnderstandingModel") {
+        source.set(modelSource)
+        files.from(
+            modelSource.map {
+                if (it.isEmpty()) files()
+                else fileTree(it) { include("SHA256SUMS", "*.json", "veya-*.tflite") }
+            }
+        )
+        output.set(layout.buildDirectory.dir("generated/understanding-model"))
+    }
+
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(
+        bundleUnderstandingModel,
+        BundleUnderstandingModel::output,
+    )
 }
