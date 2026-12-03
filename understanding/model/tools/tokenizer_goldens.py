@@ -12,7 +12,6 @@ code points to UTF-16, as Kotlin strings count).
 
 import argparse
 import json
-import shutil
 import sys
 from pathlib import Path
 
@@ -105,7 +104,9 @@ def main() -> None:
         texts.append((card["text"], encoder.CARD_LENGTH))
 
     RESOURCES.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(args.export / "tokenizer.json", RESOURCES / "tokenizer.json")
+    # The repository's end-of-file hook wants a final line feed; JSON readers ignore it.
+    copied = (args.export / "tokenizer.json").read_text(encoding="utf-8")
+    (RESOURCES / "tokenizer.json").write_text(copied if copied.endswith("\n") else copied + "\n", encoding="utf-8")
     with (RESOURCES / "tokenizer-goldens.jsonl").open("w", encoding="utf-8") as out:
         for text, length in texts:
             ids, mask, offsets = encoder.encode(tok, [text], length, pad_to_length=True)
