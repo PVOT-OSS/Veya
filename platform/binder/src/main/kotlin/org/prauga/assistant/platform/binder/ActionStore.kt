@@ -51,7 +51,12 @@ class ActionStore(context: Context) : ActionSource {
         snapshot.value = HashMap(entries)
     }
 
-    /** Replaces what [actions]'s app declared; an app that declares nothing is forgotten. */
+    /**
+     * Replaces what [actions]'s app declared; an app that declares nothing is forgotten. Connected
+     * apps report on a background thread while uninstalls are handled on the main one, so changes
+     * are serialized to keep [apps] from publishing a stale copy.
+     */
+    @Synchronized
     fun put(actions: AppActions) {
         if (actions.actions.isEmpty()) {
             if (entries.remove(actions.packageName) == null) return
@@ -65,6 +70,7 @@ class ActionStore(context: Context) : ActionSource {
         preferences.edit { putString(actions.packageName, encode(actions)) }
     }
 
+    @Synchronized
     fun retainOnly(packageNames: Set<String>) {
         val gone = entries.keys - packageNames
         if (gone.isEmpty()) return
