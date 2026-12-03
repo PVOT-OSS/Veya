@@ -78,10 +78,14 @@ class QuickReplyHandler(
         val latest =
             when (val choice = latestFrom(to, from, items, types)) {
                 is ValueChoice.Use -> choice.candidate.value
-                // Picked from a question already: two messages at the same moment, take the first.
+                // Picked from a question already: keep the message picked, else the newest.
                 is ValueChoice.Ask ->
-                    if (from != null) choice.candidates[0].value
-                    else return whose(to, body, choice.candidates.map { it.value })
+                    if (from != null) {
+                        val picked = match.entities[ITEM]
+                        (choice.candidates.firstOrNull { it.value.id == picked }
+                                ?: choice.candidates[0])
+                            .value
+                    } else return whose(to, body, choice.candidates.map { it.value })
                 ValueChoice.None ->
                     return noMessage(context.getString(R.string.reply_nothing_from, to), to, body)
             }
@@ -179,6 +183,7 @@ class QuickReplyHandler(
                     listOfNotNull(
                             TO to it.title,
                             FROM to it.source.packageName,
+                            ITEM to it.id,
                             body?.let { BODY to it },
                         )
                         .toMap(),
@@ -201,6 +206,9 @@ class QuickReplyHandler(
 
         /** The app the user picked when several had a message from someone of that name. */
         private const val FROM = "from"
+
+        /** The message the user picked, for two from the same person at the same moment. */
+        private const val ITEM = "item"
         private const val LIMIT = 30
         private const val MAX_PEOPLE = 3
         private const val MAX_EXCERPT = 60

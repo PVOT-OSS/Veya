@@ -218,6 +218,17 @@ class QuickReplyHandlerTest {
     }
 
     @Test
+    fun theMessagePickedIsTheOneRepliedToWhenTwoCameAtOnceInOneApp() {
+        items += ContextItem("a", "message", "Sam Lee", "Meet at 3", source, HOUR)
+        items += ContextItem("b", "message", "Sam Lee", "Meet at 4", source, HOUR)
+        connect()
+        val asked = reply("reply to Sam Lee") as IntentOutcome.Choices
+        val second = asked.options.first { it.label.contains("Meet at 4") }
+        val picked = pick(second) as IntentOutcome.Choices
+        assertEquals("Sam Lee said “Meet at 4” (Messages, 2 h ago).", picked.text)
+    }
+
+    @Test
     fun anExactNameBeatsALongerOneThatContainsIt() {
         items += message("Sam", "See you at 6", HOUR)
         items += message("Sam Park", "Running late", 2 * HOUR)
