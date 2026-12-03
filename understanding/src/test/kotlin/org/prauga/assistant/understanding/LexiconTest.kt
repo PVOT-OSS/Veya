@@ -267,6 +267,7 @@ class LexiconTest {
                 "condense this article: we won",
                 "summarize this article",
                 "give me the gist of this report: we won",
+                "record a voice memo",
             )
         val ids =
             listOf(

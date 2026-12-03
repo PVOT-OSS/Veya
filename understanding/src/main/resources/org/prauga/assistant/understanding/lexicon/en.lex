@@ -339,7 +339,7 @@ in | on | with | using | via | through
 0.95 (record|take|shoot|film|capture|make)( me)?( a| some)? (video|videos|clip)( {subject})?
 
 [intent command.audio]
-0.95 record( some| an| a| my)? (audio|sound|voice|voice note|voice memo|voice recording|memo)( {subject})?
+0.95 record( some| an| a| my)? (voice recording|voice memo|voice note|audio|sound|voice|memo)( {subject})?   # longest first
 0.92 start( a| an)?( voice| audio| sound)? recording( {subject})?
 
 [intent command.event]

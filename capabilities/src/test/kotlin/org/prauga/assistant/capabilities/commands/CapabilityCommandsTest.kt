@@ -665,4 +665,13 @@ class CapabilityCommandsTest {
         )
         assertNull(shadowOf(context).nextStartedActivity)
     }
+
+    @Test
+    fun aVoiceMemoIsOneThingToRecord() {
+        listOf("record a voice memo", "record a voice note", "record a voice recording").forEach {
+            val match = (engine.resolve(it) as Resolution.Matched).candidate.match
+            assertEquals(it, "command.audio", match.intentId)
+            assertEquals(it, emptyMap<String, String>(), match.entities)
+        }
+    }
 }
