@@ -5,4 +5,6 @@
 -->
 <full-backup-content>
     <exclude domain="file" path="models/" />
+    <!-- What the GPU of this phone did with each model says nothing about another phone. -->
+    <exclude domain="sharedpref" path="writer_gpu.xml" />
 </full-backup-content>

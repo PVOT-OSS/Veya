@@ -41,6 +41,7 @@ class ModelWriterTest {
         LocalModel("a.litertlm", "a", "/models/a.litertlm", 10, ModelFormat.LITERT_LM)
     private val engine = FakeEngine()
     private val store = FakeStore(listOf(model))
+    private val gpu = GpuRecord.InMemory()
 
     private fun TestScope.writer(limits: WriterLimits = WriterLimits()) =
         ModelWriter(
@@ -49,6 +50,7 @@ class ModelWriterTest {
             { task, language, words -> "$task $language $words" },
             backgroundScope,
             limits,
+            gpu,
         )
 
     @Test
@@ -68,7 +70,7 @@ class ModelWriterTest {
         assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
         assertEquals("one two three", writer.write(Writer.Task.REPLY, "text", "en", 10))
         assertEquals(1, engine.loads)
-        assertEquals(ComputeBackend.CPU, engine.config?.backend)
+        assertEquals(ComputeBackend.GPU, engine.config?.backend)
         assertEquals(false, engine.config?.thinking)
         assertEquals("REPLY en 10", engine.prompts.last().systemInstruction)
         assertTrue(engine.prompts.last().history.isEmpty())
@@ -100,7 +102,63 @@ class ModelWriterTest {
         assertFalse(writer.ready)
         assertEquals(model, writer.failed.value)
         assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
-        assertEquals(1, engine.loads)
+        // Once on the GPU, once on the CPU, then never again.
+        assertEquals(listOf(ComputeBackend.GPU, ComputeBackend.CPU), engine.backends)
+    }
+
+    @Test
+    fun aModelTheGpuCannotLoadIsWrittenWithOnTheCpu() = runTest {
+        engine.failOn = setOf(ComputeBackend.GPU)
+        val writer = writer()
+        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(listOf(ComputeBackend.GPU, ComputeBackend.CPU), engine.backends)
+        assertEquals(setOf(model.id), writer.onCpuInstead.value)
+        assertTrue(writer.ready)
+        assertFalse(gpu.usable(model))
+    }
+
+    @Test
+    fun laterLoadsOfThatModelGoStraightToTheCpu() = runTest {
+        engine.failOn = setOf(ComputeBackend.GPU)
+        val writer = writer(WriterLimits(idleMillis = 1_000))
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(EngineState.Unloaded, engine.state.value)
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        assertEquals(
+            listOf(ComputeBackend.GPU, ComputeBackend.CPU, ComputeBackend.CPU),
+            engine.backends,
+        )
+    }
+
+    @Test
+    fun theGpuFailureIsRememberedPerModel() = runTest {
+        val other = LocalModel("b.litertlm", "b", "/models/b.litertlm", 10, ModelFormat.LITERT_LM)
+        gpu.failed(other)
+        val writer = writer()
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        assertEquals(listOf(ComputeBackend.GPU), engine.backends)
+        assertTrue(writer.onCpuInstead.value.isEmpty())
+    }
+
+    @Test
+    fun aGpuThatLoadsButCannotWriteIsNotUsedForThatModelAgain() = runTest {
+        engine.failGenerate = true
+        val writer = writer()
+        assertNull(writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(EngineState.Unloaded, engine.state.value)
+        engine.failGenerate = false
+        assertEquals("one two three", writer.write(Writer.Task.SUMMARIZE, "text", "en", 10))
+        assertEquals(listOf(ComputeBackend.GPU, ComputeBackend.CPU), engine.backends)
+    }
+
+    @Test
+    fun aCpuOnlyWriterNeverTriesTheGpu() = runTest {
+        val writer = writer(WriterLimits(backend = ComputeBackend.CPU))
+        writer.write(Writer.Task.SUMMARIZE, "text", "en", 10)
+        assertEquals(listOf(ComputeBackend.CPU), engine.backends)
+        assertTrue(writer.onCpuInstead.value.isEmpty())
     }
 
     @Test
@@ -198,6 +256,8 @@ class ModelWriterTest {
         var loads = 0
         var config: InferenceConfig? = null
         var failLoad = false
+        var failOn = emptySet<ComputeBackend>()
+        val backends = mutableListOf<ComputeBackend>()
         var failGenerate = false
         var chunkDelayMillis = 0L
         var reply = listOf("one ", "two ", "three")
@@ -214,7 +274,8 @@ class ModelWriterTest {
         override suspend fun load(model: LocalModel, config: InferenceConfig) {
             loads++
             this.config = config
-            if (failLoad) {
+            backends += config.backend
+            if (failLoad || config.backend in failOn) {
                 mutableState.value = EngineState.Failed(model, config, "broken")
                 throw InferenceException("broken")
             }

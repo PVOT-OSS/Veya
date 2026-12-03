@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,6 +22,7 @@ import org.prauga.assistant.inference.api.EngineState
 import org.prauga.assistant.inference.api.InferenceConfig
 import org.prauga.assistant.inference.api.InferenceEngine
 import org.prauga.assistant.inference.api.InferenceEvent
+import org.prauga.assistant.inference.api.InferenceException
 import org.prauga.assistant.inference.api.InferencePrompt
 import org.prauga.assistant.inference.api.LocalModel
 import org.prauga.assistant.inference.api.ModelStore
@@ -35,22 +37,25 @@ data class WriterLimits(
     val maxInputChars: Int = 12_000,
     val contextTokens: Int = 4_096,
     val tokensPerWord: Int = 2,
-    val backend: ComputeBackend = ComputeBackend.CPU,
+    /** Tried first; a model this backend can't run falls back to the CPU. */
+    val backend: ComputeBackend = ComputeBackend.GPU,
 ) {
-    internal val config: InferenceConfig
-        get() =
-            InferenceConfig(
-                backend = backend,
-                maxContextTokens = contextTokens,
-                maxOutputTokens = maxWords * tokensPerWord,
-                thinking = false,
-            )
+    internal fun config(backend: ComputeBackend): InferenceConfig =
+        InferenceConfig(
+            backend = backend,
+            maxContextTokens = contextTokens,
+            maxOutputTokens = maxWords * tokensPerWord,
+            thinking = false,
+        )
 }
 
 /**
  * A [Writer] backed by the first model in [models]. The model loads on the first [write], unloads
  * after [WriterLimits.idleMillis] without one, and writes one text at a time; any failure or
  * timeout makes [write] return null instead of throwing.
+ *
+ * Models load on [WriterLimits.backend] (the GPU) first. When the GPU can't load or run a model,
+ * [gpu] remembers that and the model loads on the CPU, now and on every later load.
  */
 class ModelWriter(
     private val engine: InferenceEngine,
@@ -58,13 +63,18 @@ class ModelWriter(
     private val instructions: TaskInstructions,
     private val scope: CoroutineScope,
     private val limits: WriterLimits = WriterLimits(),
+    private val gpu: GpuRecord = GpuRecord.InMemory(),
 ) : Writer {
     private val mutex = Mutex()
     private var idleUnload: Job? = null
     private val failedModel = MutableStateFlow<LocalModel?>(null)
+    private val cpuFallback = MutableStateFlow<Set<String>>(emptySet())
 
     /** The model that could not be loaded, until it is unloaded or replaced. */
     val failed: StateFlow<LocalModel?> = failedModel.asStateFlow()
+
+    /** Ids of the models that run on the CPU because the GPU couldn't run them. */
+    val onCpuInstead: StateFlow<Set<String>> = cpuFallback.asStateFlow()
 
     init {
         scope.launch { models.refresh() }
@@ -94,7 +104,12 @@ class ModelWriter(
                 // Chosen only now: the model may have been removed while this write waited.
                 val model = models.models.value.firstOrNull()
                 if (model == null || model == failedModel.value || !load(model)) return null
-                withTimeoutOrNull(limits.writeMillis) { generate(prompt, words) }
+                try {
+                    withTimeoutOrNull(limits.writeMillis) { generate(prompt, words) }
+                } catch (e: InferenceException) {
+                    onGenerationFailed(model)
+                    null
+                }
             } finally {
                 idleUnload = scope.launch { unloadWhenIdle() }
                 mutex.unlock()
@@ -114,6 +129,7 @@ class ModelWriter(
         mutex.withLock {
             idleUnload?.cancel()
             failedModel.value = null
+            cpuFallback.value = emptySet()
             engine.unload()
             then()
         }
@@ -122,14 +138,51 @@ class ModelWriter(
     private suspend fun load(model: LocalModel): Boolean {
         val state = engine.state.value
         if (state is EngineState.Ready && state.model == model) return true
-        return try {
-            withTimeoutOrNull(limits.loadMillis) { engine.load(model, limits.config) } != null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            failedModel.value = model
+        if (limits.backend != ComputeBackend.CPU) {
+            if (gpu.usable(model)) {
+                gpu.trying(model)
+                val loaded =
+                    try {
+                        tryLoad(model, limits.backend)
+                    } catch (e: CancellationException) {
+                        gpu.abandoned(model)
+                        throw e
+                    }
+                if (loaded) {
+                    gpu.worked(model)
+                    return true
+                }
+                gpu.failed(model)
+            }
+            cpuFallback.update { it + model.id }
+        }
+        if (tryLoad(model, ComputeBackend.CPU)) return true
+        failedModel.value = model
+        return false
+    }
+
+    /** True when [model] loaded on [backend] in time; otherwise nothing stays loaded. */
+    private suspend fun tryLoad(model: LocalModel, backend: ComputeBackend): Boolean {
+        val loaded =
+            try {
+                val config = limits.config(backend)
+                withTimeoutOrNull(limits.loadMillis) { engine.load(model, config) } != null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+        if (!loaded) engine.unload()
+        return loaded
+    }
+
+    /** A GPU that loads a model but can't run it is treated like one that can't load it. */
+    private suspend fun onGenerationFailed(model: LocalModel) {
+        val state = engine.state.value
+        if (state is EngineState.Ready && state.config.backend != ComputeBackend.CPU) {
+            gpu.failed(model)
+            cpuFallback.update { it + model.id }
             engine.unload()
-            false
         }
     }
 

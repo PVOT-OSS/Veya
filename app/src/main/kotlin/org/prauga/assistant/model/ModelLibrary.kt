@@ -24,6 +24,7 @@ import org.prauga.assistant.R
 import org.prauga.assistant.inference.api.ImportResult
 import org.prauga.assistant.inference.api.InferenceEngine
 import org.prauga.assistant.inference.api.ModelStore
+import org.prauga.assistant.inference.writer.GpuRecord
 import org.prauga.assistant.inference.writer.ModelWriter
 import org.prauga.assistant.understanding.Writer
 import timber.log.Timber
@@ -39,6 +40,7 @@ constructor(
     @ApplicationContext private val context: Context,
     private val store: ModelStore,
     private val writer: ModelWriter,
+    private val gpu: GpuRecord,
     engine: InferenceEngine,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -78,7 +80,10 @@ constructor(
     fun remove(id: String) {
         outcome.value = null
         scope.launch {
-            writer.unload { store.delete(id) }
+            writer.unload {
+                store.models.value.firstOrNull { it.id == id }?.let(gpu::forget)
+                store.delete(id)
+            }
             checking.value = ModelCheck.Idle
         }
     }

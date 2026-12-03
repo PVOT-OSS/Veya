@@ -16,8 +16,11 @@ import org.prauga.assistant.inference.api.FileModelStore
 import org.prauga.assistant.inference.api.InferenceEngine
 import org.prauga.assistant.inference.api.ModelStore
 import org.prauga.assistant.inference.litert.LiteRtInferenceEngine
+import org.prauga.assistant.inference.writer.GpuRecord
 import org.prauga.assistant.inference.writer.ModelWriter
+import org.prauga.assistant.inference.writer.PreferencesGpuRecord
 import org.prauga.assistant.inference.writer.ResourceTaskInstructions
+import org.prauga.assistant.inference.writer.WriterLimits
 import org.prauga.assistant.understanding.Writer
 
 @Module
@@ -35,12 +38,18 @@ object WriterModule {
 
     @Provides
     @Singleton
+    fun gpuRecord(@ApplicationContext context: Context): GpuRecord = PreferencesGpuRecord(context)
+
+    @Provides
+    @Singleton
     fun modelWriter(
         @ApplicationContext context: Context,
         engine: InferenceEngine,
         store: ModelStore,
+        gpu: GpuRecord,
         @ApplicationScope scope: CoroutineScope,
-    ): ModelWriter = ModelWriter(engine, store, ResourceTaskInstructions(context), scope)
+    ): ModelWriter =
+        ModelWriter(engine, store, ResourceTaskInstructions(context), scope, WriterLimits(), gpu)
 
     @Provides fun writer(model: ModelWriter): Writer = model
 
