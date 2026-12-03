@@ -275,6 +275,8 @@ class LexiconTest {
                 "phone battery left",
                 "phone info",
                 "add an alarm for 7am",
+                "add a timer for 5 minutes",
+                "add a 10 minute timer",
                 "schedule tomorrow",
                 "schedule dinner tomorrow at 8pm",
             )

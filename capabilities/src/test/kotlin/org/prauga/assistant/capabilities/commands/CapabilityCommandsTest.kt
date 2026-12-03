@@ -710,4 +710,14 @@ class CapabilityCommandsTest {
         assertEquals("calendar.day", intentOf("schedule tomorrow"))
         assertEquals(EventCommand.ID, intentOf("schedule dinner tomorrow at 8pm"))
     }
+
+    @Test
+    fun addingATimerSetsATimer() {
+        val timer = (engine.resolve("add a timer for 5 minutes") as Resolution.Matched).candidate
+        assertEquals(TimerCommand.ID, timer.match.intentId)
+        assertEquals(mapOf("subject" to "5 minutes"), timer.match.entities)
+        assertEquals(TimerCommand.ID, intentOf("add a 10 minute timer"))
+        val asked = engine.resolve("add a timer") as Resolution.MissingParameter
+        assertEquals(TimerCommand.ID, asked.candidate.match.intentId)
+    }
 }

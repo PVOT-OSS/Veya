@@ -287,9 +287,9 @@ in | on | with | using | via | through
 1 <command.app.link> (?:the )?{app=.+?}(?: app)?
 
 [intent command.timer]
-0.95 (set|start|create|make|put)( me)?( a| an)? timer   # first: equal confidence keeps the earlier phrase
-0.95 (set|start|create|make|put)( me)?( a| an)? timer( for)? {subject}
-0.95 (set|start|create|make|put)( me)?( a| an)? {subject} timer
+0.95 (set|start|create|make|add|put)( me)?( a| an)? timer   # first: equal confidence keeps the earlier phrase
+0.95 (set|start|create|make|add|put)( me)?( a| an)? timer( for)? {subject}
+0.95 (set|start|create|make|add|put)( me)?( a| an)? {subject} timer
 0.9 timer( for)? {subject}
 0.9 {subject} timer
 0.9 count ?down( from)? {subject}
