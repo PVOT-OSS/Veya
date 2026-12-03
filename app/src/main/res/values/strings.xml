@@ -78,6 +78,12 @@
     <string name="model_status_not_loaded">Not loaded</string>
     <string name="model_status_loading">Loading…</string>
     <string name="model_status_loaded">Loaded</string>
+    <string name="model_status_loading_on">Loading on the %1$s…</string>
+    <string name="model_status_loaded_on">Loaded on the %1$s</string>
+    <string name="model_backend_cpu">CPU</string>
+    <string name="model_backend_gpu">GPU</string>
+    <string name="model_backend_npu">NPU</string>
+    <string name="model_cpu_instead">This phone\'s GPU couldn\'t run this model, so Veya runs it on the CPU, which is slower.</string>
     <string name="model_status_failed">Couldn\'t load this model on this phone</string>
     <string name="model_in_use">Veya writes with this model</string>
     <string name="model_waiting">Used after the model above is removed</string>

@@ -6,6 +6,7 @@ package org.prauga.assistant.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.prauga.assistant.inference.api.ComputeBackend
 import org.prauga.assistant.inference.api.EngineState
 import org.prauga.assistant.inference.api.ImportResult
 import org.prauga.assistant.inference.api.InferenceConfig
@@ -53,6 +54,28 @@ class ModelStateTest {
         assertEquals(
             listOf(ModelStatus.FAILED, ModelStatus.NOT_LOADED),
             status(EngineState.Unloaded, failed = gemma),
+        )
+    }
+
+    @Test
+    fun showsWhereTheModelRunsAndWhenTheGpuCouldNot() {
+        fun rows(engine: EngineState, onCpuInstead: Set<String> = emptySet()) =
+            modelState(listOf(gemma, qwen), engine, null, false, null, onCpuInstead = onCpuInstead)
+                .models
+        val gpu = InferenceConfig(backend = ComputeBackend.GPU)
+        val cpu = InferenceConfig(backend = ComputeBackend.CPU)
+        assertEquals(listOf(null, null), rows(EngineState.Unloaded).map { it.backend })
+        assertEquals(
+            listOf(ComputeBackend.GPU, null),
+            rows(EngineState.Loading(gemma, gpu)).map { it.backend },
+        )
+        assertEquals(
+            listOf(ComputeBackend.CPU, null),
+            rows(EngineState.Ready(gemma, cpu, 10)).map { it.backend },
+        )
+        assertEquals(
+            listOf(true, false),
+            rows(EngineState.Ready(gemma, cpu, 10), setOf(gemma.id)).map { it.onCpuInstead },
         )
     }
 

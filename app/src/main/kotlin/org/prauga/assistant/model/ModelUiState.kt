@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.model
 
+import org.prauga.assistant.inference.api.ComputeBackend
 import org.prauga.assistant.inference.api.EngineState
 import org.prauga.assistant.inference.api.ImportResult
 import org.prauga.assistant.inference.api.LocalModel
@@ -31,6 +32,10 @@ data class ModelRow(
     val status: ModelStatus,
     /** Veya writes with the first model; any others wait until it is removed. */
     val inUse: Boolean,
+    /** Where the model is loading or loaded; null when it isn't. */
+    val backend: ComputeBackend? = null,
+    /** The GPU couldn't run this model, so it runs on the CPU. */
+    val onCpuInstead: Boolean = false,
 )
 
 enum class ModelStatus {
@@ -47,6 +52,7 @@ internal fun modelState(
     importing: Boolean,
     outcome: ImportResult?,
     check: ModelCheck = ModelCheck.Idle,
+    onCpuInstead: Set<String> = emptySet(),
 ): ModelUiState =
     ModelUiState(
         models =
@@ -60,7 +66,21 @@ internal fun modelState(
                         engine is EngineState.Failed && engine.model == model -> ModelStatus.FAILED
                         else -> ModelStatus.NOT_LOADED
                     }
-                ModelRow(model.id, model.displayName, model.sizeBytes, status, index == 0)
+                val backend =
+                    when (status) {
+                        ModelStatus.LOADING -> (engine as? EngineState.Loading)?.config?.backend
+                        ModelStatus.LOADED -> (engine as? EngineState.Ready)?.config?.backend
+                        else -> null
+                    }
+                ModelRow(
+                    model.id,
+                    model.displayName,
+                    model.sizeBytes,
+                    status,
+                    index == 0,
+                    backend,
+                    model.id in onCpuInstead,
+                )
             },
         importing = importing,
         outcome = outcome,

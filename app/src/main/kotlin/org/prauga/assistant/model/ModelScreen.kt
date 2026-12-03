@@ -6,6 +6,7 @@ package org.prauga.assistant.model
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
+import org.prauga.assistant.inference.api.ComputeBackend
 import org.prauga.assistant.inference.api.ImportResult
 
 @Composable
@@ -119,15 +121,18 @@ fun ModelScreen(onBack: () -> Unit, viewModel: ModelViewModel = hiltViewModel())
 @Composable
 private fun ModelCard(row: ModelRow, onRemove: () -> Unit) {
     val context = LocalContext.current
+    val backend = row.backend?.let { stringResource(backendName(it)) }
     val status =
-        stringResource(
-            when (row.status) {
-                ModelStatus.NOT_LOADED -> R.string.model_status_not_loaded
-                ModelStatus.LOADING -> R.string.model_status_loading
-                ModelStatus.LOADED -> R.string.model_status_loaded
-                ModelStatus.FAILED -> R.string.model_status_failed
-            }
-        )
+        when (row.status) {
+            ModelStatus.NOT_LOADED -> stringResource(R.string.model_status_not_loaded)
+            ModelStatus.LOADING ->
+                backend?.let { stringResource(R.string.model_status_loading_on, it) }
+                    ?: stringResource(R.string.model_status_loading)
+            ModelStatus.LOADED ->
+                backend?.let { stringResource(R.string.model_status_loaded_on, it) }
+                    ?: stringResource(R.string.model_status_loaded)
+            ModelStatus.FAILED -> stringResource(R.string.model_status_failed)
+        }
     PvotCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(PvotSpacing.L), verticalAlignment = Alignment.CenterVertically) {
             Column(
@@ -146,6 +151,13 @@ private fun ModelCard(row: ModelRow, onRemove: () -> Unit) {
                         if (row.status == ModelStatus.FAILED) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (row.onCpuInstead) {
+                    Text(
+                        stringResource(R.string.model_cpu_instead),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
                     stringResource(
                         if (row.inUse) R.string.model_in_use else R.string.model_waiting
@@ -211,5 +223,13 @@ private fun Check(check: ModelCheck, onCheck: () -> Unit) {
         )
     }
 }
+
+@StringRes
+private fun backendName(backend: ComputeBackend): Int =
+    when (backend) {
+        ComputeBackend.CPU -> R.string.model_backend_cpu
+        ComputeBackend.GPU -> R.string.model_backend_gpu
+        ComputeBackend.NPU -> R.string.model_backend_npu
+    }
 
 private const val ANY_FILE = "*/*"

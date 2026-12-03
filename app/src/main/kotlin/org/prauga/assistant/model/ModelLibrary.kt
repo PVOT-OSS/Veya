@@ -21,8 +21,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.prauga.assistant.ApplicationScope
 import org.prauga.assistant.R
+import org.prauga.assistant.inference.api.EngineState
 import org.prauga.assistant.inference.api.ImportResult
 import org.prauga.assistant.inference.api.InferenceEngine
+import org.prauga.assistant.inference.api.LocalModel
 import org.prauga.assistant.inference.api.ModelStore
 import org.prauga.assistant.inference.writer.GpuRecord
 import org.prauga.assistant.inference.writer.ModelWriter
@@ -50,12 +52,20 @@ constructor(
 
     val state: Flow<ModelUiState> =
         combine(
-            combine(store.models, engine.state, writer.failed, ::Triple),
+            combine(store.models, engine.state, writer.failed, writer.onCpuInstead, ::Writing),
             importing,
             outcome,
             checking,
-        ) { (models, engineState, failed), busy, result, check ->
-            modelState(models, engineState, failed, busy, result, check)
+        ) { writing, busy, result, check ->
+            modelState(
+                writing.models,
+                writing.engine,
+                writing.failed,
+                busy,
+                result,
+                check,
+                writing.onCpuInstead,
+            )
         }
 
     fun import(uri: Uri) {
@@ -162,6 +172,13 @@ constructor(
             Timber.d(e, "The file permission was already gone")
         }
     }
+
+    private data class Writing(
+        val models: List<LocalModel>,
+        val engine: EngineState,
+        val failed: LocalModel?,
+        val onCpuInstead: Set<String>,
+    )
 
     private companion object {
         const val CHECK_WORDS = 30
