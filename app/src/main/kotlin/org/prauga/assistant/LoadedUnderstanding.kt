@@ -35,26 +35,44 @@ class LoadedUnderstanding(
 
     init {
         scope.launch {
-            val loaded =
-                try {
-                    load()
-                } catch (e: IOException) {
-                    Timber.w(e, "Understanding model unreadable")
-                    null
-                } catch (e: IllegalArgumentException) {
-                    Timber.w(e, "Understanding model rejected")
-                    null
-                } catch (e: UnsatisfiedLinkError) {
-                    Timber.w(e, "Understanding model runtime missing")
-                    null
-                } ?: return@launch
+            val loaded = usable("Understanding model unusable") { load() } ?: return@launch
             model = loaded
-            cards.distinctUntilChanged().collect(loaded::useAppCards)
+            cards.distinctUntilChanged().collect { cards ->
+                usable("App action cards not embedded") { loaded.useAppCards(cards) }
+            }
         }
     }
 
-    override fun understand(utterance: Utterance): Verdict =
-        model?.understand(utterance) ?: Verdict.Abstain
+    /**
+     * The model's verdict. A model that fails is put aside for good, so a broken runtime costs one
+     * request rather than every one, and never crashes Veya.
+     */
+    override fun understand(utterance: Utterance): Verdict {
+        val current = model ?: return Verdict.Abstain
+        return usable("Understanding model failed") { current.understand(utterance) }
+            ?: Verdict.Abstain.also { model = null }
+    }
+
+    /**
+     * [block]'s result, or null when the model's files or runtime let it down: unreadable or
+     * rejected files, an interpreter error, or native code missing on this phone.
+     */
+    private inline fun <T> usable(what: String, block: () -> T): T? =
+        try {
+            block()
+        } catch (e: IOException) {
+            Timber.w(e, what)
+            null
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e, what)
+            null
+        } catch (e: IllegalStateException) {
+            Timber.w(e, what)
+            null
+        } catch (e: LinkageError) {
+            Timber.w(e, what)
+            null
+        }
 
     companion object {
         /** The cards of the actions [apps] declare, for the apps [grants] turned on. */

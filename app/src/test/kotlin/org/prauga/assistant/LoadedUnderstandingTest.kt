@@ -3,6 +3,7 @@
 
 package org.prauga.assistant
 
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -17,7 +18,10 @@ import org.prauga.assistant.platform.binder.AppAction
 import org.prauga.assistant.platform.binder.AppActionHandler
 import org.prauga.assistant.platform.binder.AppActions
 import org.prauga.assistant.understanding.CardSlot
+import org.prauga.assistant.understanding.model.AppCard
+import org.prauga.assistant.understanding.model.Encoder
 import org.prauga.assistant.understanding.model.ModelAction
+import org.prauga.assistant.understanding.model.ModelUnderstanding
 
 class LoadedUnderstandingTest {
     private val note =
@@ -40,9 +44,100 @@ class LoadedUnderstandingTest {
                 { throw IllegalArgumentException("bad") },
                 flowOf(emptyList()),
             )
-        testScheduler.advanceUntilIdle()
+        testScheduler.runCurrent()
         assertEquals(Verdict.Abstain, none.understand(Utterance("pls timer 10 min")))
         assertEquals(Verdict.Abstain, broken.understand(Utterance("pls timer 10 min")))
+    }
+
+    @Test
+    fun aModelThatCannotLoadNeverCrashesVeya() = runTest {
+        val failing =
+            listOf<() -> ModelUnderstanding?>(
+                { throw IllegalStateException("no vocabulary") },
+                { throw UnsatisfiedLinkError("no runtime") },
+                { throw IOException("unreadable") },
+            )
+        val loaded = failing.map { LoadedUnderstanding(backgroundScope, it, flowOf(emptyList())) }
+        testScheduler.runCurrent()
+        loaded.forEach { assertEquals(Verdict.Abstain, it.understand(Utterance("battery pls"))) }
+    }
+
+    @Test
+    fun aCardThatCannotBeEmbeddedLeavesTheModelWorking() = runTest {
+        val encoder = OneActionEncoder(cardsFail = true)
+        val card = AppCard(ModelAction(AppActionHandler.ID, emptySet()), "action: add")
+        val understanding =
+            LoadedUnderstanding(backgroundScope, { model(encoder) }, flowOf(listOf(card)))
+        testScheduler.runCurrent()
+        val verdict = understanding.understand(Utterance("battery pls")) as Verdict.Act
+        assertEquals(BATTERY, verdict.intentId)
+    }
+
+    @Test
+    fun aModelThatFailsIsPutAside() = runTest {
+        val encoder = OneActionEncoder(requestsFail = true)
+        val understanding =
+            LoadedUnderstanding(backgroundScope, { model(encoder) }, flowOf(emptyList()))
+        testScheduler.runCurrent()
+        assertEquals(Verdict.Abstain, understanding.understand(Utterance("battery pls")))
+        assertEquals(Verdict.Abstain, understanding.understand(Utterance("battery pls")))
+        assertEquals(1, encoder.requests)
+    }
+
+    /** One built-in action, a one-number embedding and no slots. */
+    private class OneActionEncoder(
+        private val requestsFail: Boolean = false,
+        private val cardsFail: Boolean = false,
+    ) : Encoder {
+        override val requestLength = 8
+        override val cardLength = 8
+        override val dimension = 1
+        override val tags = 1
+        var requests = 0
+
+        override fun encodeRequest(
+            ids: IntArray,
+            mask: IntArray,
+            embedding: FloatArray,
+            slotLogits: FloatArray,
+        ) {
+            requests++
+            check(!requestsFail) { "interpreter failed" }
+            embedding[0] = 1f
+        }
+
+        override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) {
+            require(!cardsFail) { "interpreter failed" }
+            embedding[0] = 1f
+        }
+
+        override fun close() = Unit
+    }
+
+    private fun model(encoder: Encoder): ModelUnderstanding =
+        ModelUnderstanding.load(
+            TOKENIZER,
+            """{"contract": "0.3", "tags": ["O"], "calibration":
+                {"temperature": 0.05, "abstain_threshold": 0.5, "clarify_margin": 0.1}}""",
+            """[{"action": "$BATTERY", "slots": [], "embedding": [1.0]}]""",
+            encoder,
+        )
+
+    private companion object {
+        const val BATTERY = "device.battery"
+        const val TOKENIZER =
+            """
+            {"normalizer": {"type": "BertNormalizer", "clean_text": true,
+                            "handle_chinese_chars": true, "strip_accents": false,
+                            "lowercase": true},
+             "pre_tokenizer": {"type": "BertPreTokenizer"},
+             "model": {"type": "WordPiece", "continuing_subword_prefix": "##",
+                       "unk_token": "[UNK]", "max_input_chars_per_word": 100,
+                       "vocab": {"[PAD]": 0, "[UNK]": 1, "[CLS]": 2, "[SEP]": 3, "battery": 4}},
+             "added_tokens": [{"id": 0, "content": "[PAD]"}, {"id": 1, "content": "[UNK]"},
+                              {"id": 2, "content": "[CLS]"}, {"id": 3, "content": "[SEP]"}],
+             "post_processor": {"special_tokens": {"[CLS]": {"ids": [2]}, "[SEP]": {"ids": [3]}}}}
+            """
     }
 
     @Test
