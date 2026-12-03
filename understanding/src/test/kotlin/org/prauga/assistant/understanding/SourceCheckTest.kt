@@ -50,6 +50,24 @@ class SourceCheckTest {
     }
 
     @Test
+    fun aDayNameCountsInLowerCaseToo() {
+        val source = "can we meet on friday? I sat in on the review"
+        ok("Sure, see you friday.", source)
+        rejects("thursday", "Sure, see you thursday.", source)
+        // Short forms in lower case are words more often than days.
+        ok("I sat through it.", source)
+    }
+
+    @Test
+    fun numberWordsAreReadAsWholeNumbers() {
+        val source = "Twenty-five people signed up, and the hall seats 200."
+        ok("25 people signed up; the hall seats two hundred.", source)
+        ok("Twenty five signed up.", "25 people signed up.")
+        rejects("twenty six", "Only twenty six people signed up.", source)
+        rejects("three hundred", "The hall seats three hundred.", source)
+    }
+
+    @Test
     fun numbersMayBeWrittenAsWordsOrDigits() {
         val source = "It opens again on Monday at nine. Two of the 12 rooms stay shut."
         ok("It reopens Monday at 9:00. 2 of the twelve rooms stay closed.", source)

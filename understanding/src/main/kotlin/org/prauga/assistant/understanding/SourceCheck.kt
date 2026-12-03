@@ -33,7 +33,14 @@ internal class SourceWords(lexicon: Lexicon) {
             .toMap()
     private val days = lexicon.table(DAYS)
     private val weekdays = lexicon.table(WEEKDAYS)
+    private val fullWeekdays =
+        weekdays.keys.filterTo(HashSet()) { name ->
+            weekdays.keys.none {
+                it != name && it.startsWith(name) && weekdays[it] == weekdays[name]
+            }
+        }
     private val months = lexicon.table(MONTHS)
+    private val numberReader = Numbers(lexicon)
 
     fun unsupported(text: String, source: String): String? {
         val output = text.replace(CURLY_APOSTROPHE, '\'')
@@ -52,8 +59,20 @@ internal class SourceWords(lexicon: Lexicon) {
         for (group in numberGroups(plain)) {
             if (!input.hasNumber(group)) return group
         }
-        for (word in words(plain)) {
-            if (!supported(word, input)) return word
+        val words = words(plain)
+        val lower = words.map { it.lowercase(Locale.ROOT) }
+        var i = 0
+        while (i < words.size) {
+            val phrase = if (lower[i] in numbers) numberReader.read(lower, i) else null
+            if (phrase != null && phrase.consumed > 1) {
+                if (canonical(phrase.value) !in input.numbers) {
+                    return words.subList(i, i + phrase.consumed).joinToString(" ")
+                }
+                i += phrase.consumed
+                continue
+            }
+            if (!supported(words[i], input)) return words[i]
+            i++
         }
         return null
     }
@@ -65,6 +84,8 @@ internal class SourceWords(lexicon: Lexicon) {
         val number = numbers[lower]
         if (number != null && number >= MIN_COUNTED) return canonical(number) in input.numbers
         if (lower in days) return false
+        // A full day name is a date even in lower case; a short one ("sat", "wed") may be a verb.
+        if (stem in fullWeekdays) return input.words.any { weekdays[it] == weekdays[stem] }
         if (!word[0].isUpperCase()) return true
         if (lower in free || stem in free) return true
         weekdays[stem]?.let { day ->
@@ -79,13 +100,9 @@ internal class SourceWords(lexicon: Lexicon) {
     /** What the source holds, normalised once per check. */
     private inner class Source(text: String) {
         val links: String = text.lowercase(Locale.ROOT).replace(SCHEME, "").replace(WWW, "")
+        private val ordered: List<String> = words(text).map { it.lowercase(Locale.ROOT) }
         val words: Set<String> =
-            words(text)
-                .flatMap { word ->
-                    val lower = word.lowercase(Locale.ROOT)
-                    listOf(lower, lower.substringBefore('\''))
-                }
-                .toHashSet()
+            ordered.flatMapTo(HashSet()) { listOf(it, it.substringBefore('\'')) }
         val numbers: Set<String> = buildSet {
             for (group in numberGroups(text)) {
                 add(canonicalGroup(group))
@@ -93,6 +110,11 @@ internal class SourceWords(lexicon: Lexicon) {
                 DIGITS.findAll(group).forEach { add(withoutLeadingZeros(it.value)) }
             }
             for (word in words) this@SourceWords.numbers[word]?.let { add(canonical(it)) }
+            // "twenty-five", "two hundred and five"
+            for (i in ordered.indices) {
+                if (ordered[i] !in this@SourceWords.numbers) continue
+                numberReader.read(ordered, i)?.let { add(canonical(it.value)) }
+            }
         }
 
         fun hasNumber(group: String): Boolean {
