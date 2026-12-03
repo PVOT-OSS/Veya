@@ -57,9 +57,13 @@ class CapabilityCommandsTest {
             ContactPhone(1, "Sam Lee", "+15550101", primary = false, mobile = true),
             ContactPhone(1, "Sam Lee", "+15550102", primary = true, mobile = false),
             ContactPhone(2, "Mom", "+15550200", primary = false, mobile = true),
+            ContactPhone(2, "Mom", "(555) 0200", primary = false, mobile = true),
             ContactPhone(3, "Samira Khan", "+15550300", primary = false, mobile = true),
             ContactPhone(4, "Alex Roy", "+15550400", primary = false, mobile = true),
             ContactPhone(5, "Alex Kim", "+15550500", primary = false, mobile = true),
+            ContactPhone(6, "Jo Park", "+15550601", primary = false, mobile = true),
+            ContactPhone(6, "Jo Park", "+15550602", primary = false, mobile = true),
+            ContactPhone(6, "Jo Park", "+15550603", primary = false, mobile = false),
         )
     private val contacts = ContactDirectory { word ->
         people.filter { person ->
@@ -72,6 +76,9 @@ class CapabilityCommandsTest {
             ContactEmail(1, "Sam Lee", "Sam.Lee@example.com", primary = true),
             ContactEmail(4, "Alex Roy", "alex@roy.example", primary = false),
             ContactEmail(5, "Alex Kim", "alex@kim.example", primary = false),
+            ContactEmail(6, "Jo Park", "jo@old-job.example", primary = false),
+            ContactEmail(6, "Jo Park", "jo@park.example", primary = false),
+            ContactEmail(6, "Jo Park", "JO@park.example", primary = false),
         )
     private val emails = EmailDirectory { word ->
         addresses.filter { person ->
@@ -361,6 +368,51 @@ class CapabilityCommandsTest {
         )
         assertTrue(run("call bob") is IntentOutcome.Failed)
         assertNull(shadowOf(context).nextStartedActivity)
+    }
+
+    @Test
+    fun asksWhichNumberWhenAContactHasTwoEquallyGoodOnes() {
+        app("com.android.dialer", "Phone", filter(Intent.ACTION_DIAL, scheme = "tel"))
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        val asked = run("text Jo Park saying on my way") as IntentOutcome.Choices
+        assertNull(shadowOf(context).nextStartedActivity)
+        assertEquals("Jo Park has 2 numbers in your contacts.", asked.text)
+        assertEquals("Which number should I use?", asked.question)
+        assertEquals(listOf("+15550601", "+15550602"), asked.options.map { it.label })
+        val picked = asked.options[1]
+        val candidate = (engine.resolve(picked.intentId, picked.entities) as Resolution.Matched)
+        runBlocking { candidate.candidate.handler.execute(candidate.candidate.match) }
+        val text = started()
+        assertEquals("+15550602", text.data?.schemeSpecificPart)
+        assertEquals("on my way", text.getStringExtra("sms_body"))
+        assertTrue(run("call jo") is IntentOutcome.Choices)
+    }
+
+    @Test
+    fun theSameNumberSavedTwiceIsNotAskedAbout() {
+        assertEquals(
+            ContactMatch.Found.One("Mom", "+15550200", ""),
+            ContactMatch.find("mom", contacts),
+        )
+    }
+
+    @Test
+    fun asksWhichAddressWhenAContactHasTwoEquallyGoodOnes() {
+        app("org.example.mail", "Mail", filter(Intent.ACTION_SENDTO, scheme = "mailto"))
+        val asked = run("email Jo Park about the invoice") as IntentOutcome.Choices
+        assertNull(shadowOf(context).nextStartedActivity)
+        assertEquals("Jo Park has 2 email addresses in your contacts.", asked.text)
+        assertEquals("Which address should I use?", asked.question)
+        assertEquals(
+            listOf("jo@old-job.example", "jo@park.example"),
+            asked.options.map { it.label },
+        )
+        val picked = asked.options[1]
+        val candidate = (engine.resolve(picked.intentId, picked.entities) as Resolution.Matched)
+        runBlocking { candidate.candidate.handler.execute(candidate.candidate.match) }
+        val intent = started()
+        assertEquals("jo@park.example", intent.data?.schemeSpecificPart)
+        assertEquals("The invoice", intent.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
     @Test

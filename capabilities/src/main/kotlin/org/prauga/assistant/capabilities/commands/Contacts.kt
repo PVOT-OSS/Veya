@@ -5,8 +5,13 @@ package org.prauga.assistant.capabilities.commands
 
 import android.content.Context
 import android.net.Uri
+import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import org.prauga.assistant.context.ContextSource
+import org.prauga.assistant.context.ValueCandidate
+import org.prauga.assistant.context.ValueChoice
+import org.prauga.assistant.context.ValueResolver
 
 /** One phone number of one contact. */
 data class ContactPhone(
@@ -98,6 +103,13 @@ internal object ContactMatch {
         /** [value] is the number or address to use; [rest] the words after the name. */
         data class One(val name: String, val value: String, val rest: String) : Found
 
+        /** One person with several equally good [values]: the user picks, Veya doesn't guess. */
+        data class Values(val name: String, val values: List<String>, val rest: String) : Found {
+            /** This person with [chosen], when it is one of their values. */
+            fun pick(chosen: String?): One? =
+                values.firstOrNull { it == chosen }?.let { One(name, it, rest) }
+        }
+
         data class Several(val names: List<String>) : Found
 
         data object None : Found
@@ -105,22 +117,35 @@ internal object ContactMatch {
 
     /**
      * The contact named at the start of [text], and the words after the name. The longest exact
-     * name wins; a single contact whose name starts with the first word is taken as that person.
+     * name wins; a single contact whose name starts with the first word is taken as that person. Of
+     * their numbers the primary one wins, then a mobile one; two equally good numbers are both
+     * returned to ask about. The same number saved twice in different shapes counts once.
      */
     fun find(text: String, directory: ContactDirectory): Found =
         find(text, directory::phones, ContactPhone::contactId, ContactPhone::name) { numbers ->
-            val best =
-                numbers.firstOrNull { it.primary }
-                    ?: numbers.firstOrNull { it.mobile }
-                    ?: numbers[0]
-            best.name to best.number
+            numbers.map {
+                ValueCandidate(
+                    it.number,
+                    PHONE,
+                    CONTACTS,
+                    rank = if (it.primary) PRIMARY else if (it.mobile) MOBILE else 0,
+                    key = sameNumber(it.number),
+                )
+            }
         }
 
-    /** Like [find], for the person's email address: the primary one, else the first. */
+    /** Like [find], for the person's email address: the primary one, else ask between several. */
     fun email(text: String, directory: EmailDirectory): Found =
         find(text, directory::emails, ContactEmail::contactId, ContactEmail::name) { addresses ->
-            val best = addresses.firstOrNull { it.primary } ?: addresses[0]
-            best.name to best.address
+            addresses.map {
+                ValueCandidate(
+                    it.address,
+                    EMAIL,
+                    CONTACTS,
+                    rank = if (it.primary) PRIMARY else 0,
+                    key = it.address.trim().lowercase(),
+                )
+            }
         }
 
     private inline fun <T> find(
@@ -128,7 +153,7 @@ internal object ContactMatch {
         lookup: (String) -> List<T>,
         id: (T) -> Long,
         name: (T) -> String,
-        best: (List<T>) -> Pair<String, String>,
+        candidates: (List<T>) -> List<ValueCandidate<String>>,
     ): Found {
         val words = text.trim().split(SPACES).filter { it.isNotEmpty() }
         if (words.isEmpty()) return Found.None
@@ -136,21 +161,41 @@ internal object ContactMatch {
         for (count in words.size downTo 1) {
             val wanted = words.take(count).joinToString(" ")
             val exact = people.filter { name(it[0]).equals(wanted, ignoreCase = true) }
-            if (exact.size == 1) return one(best(exact[0]), words.drop(count))
+            if (exact.size == 1) {
+                return person(name(exact[0][0]), candidates(exact[0]), words.drop(count))
+            }
             if (exact.size > 1) return Found.Several(exact.map { name(it[0]) }.distinct())
         }
         val byFirstName =
             people.filter { name(it[0]).split(SPACES)[0].equals(words[0], ignoreCase = true) }
         return when (byFirstName.size) {
             0 -> Found.None
-            1 -> one(best(byFirstName[0]), words.drop(1))
+            1 -> person(name(byFirstName[0][0]), candidates(byFirstName[0]), words.drop(1))
             else -> Found.Several(byFirstName.map { name(it[0]) }.distinct().take(MAX_NAMES))
         }
     }
 
-    private fun one(best: Pair<String, String>, rest: List<String>): Found =
-        Found.One(best.first, best.second, rest.joinToString(" "))
+    private fun person(name: String, values: List<ValueCandidate<String>>, rest: List<String>) =
+        when (val choice = ValueResolver.resolve(values)) {
+            is ValueChoice.Use -> Found.One(name, choice.candidate.value, rest.joinToString(" "))
+            is ValueChoice.Ask ->
+                Found.Values(name, choice.candidates.map { it.value }, rest.joinToString(" "))
+            ValueChoice.None -> Found.None
+        }
+
+    /**
+     * What two numbers share when they are the same number: the last digits, as Android's caller ID
+     * matching compares them, so "+1 555 0101" and "5550101" count once.
+     */
+    private fun sameNumber(number: String): String =
+        number.filter(Char::isDigit).takeLast(MIN_MATCH).ifEmpty { number }
 
     private val SPACES = Regex("\\s+")
+    private val CONTACTS = ContextSource(ContactsContract.AUTHORITY, ContactsContract.AUTHORITY)
+    private const val PHONE = "phone"
+    private const val EMAIL = "email"
+    private const val PRIMARY = 2
+    private const val MOBILE = 1
+    private const val MIN_MATCH = 7
     private const val MAX_NAMES = 3
 }

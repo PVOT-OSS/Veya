@@ -12,6 +12,7 @@ import org.prauga.assistant.capabilities.R
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
@@ -88,6 +89,8 @@ private constructor(
             } else {
                 when (val found = ContactMatch.email(to, directory)) {
                     is ContactMatch.Found.One -> found
+                    is ContactMatch.Found.Values ->
+                        found.pick(match.entities[ADDRESS]) ?: return whichAddress(found, match)
                     is ContactMatch.Found.Several ->
                         return IntentOutcome.Failed(
                             context.getString(
@@ -133,6 +136,29 @@ private constructor(
         }
     }
 
+    /** Asks which of [person]'s equally good addresses to use, keeping the subject and text. */
+    private fun whichAddress(person: ContactMatch.Found.Values, match: IntentMatch): IntentOutcome {
+        val about = match.entities[ABOUT]
+        val body = match.entities[BODY] ?: body(person.rest)
+        return IntentOutcome.Choices(
+            context.resources.getQuantityString(
+                R.plurals.contact_addresses,
+                person.values.size,
+                person.name,
+                person.values.size,
+            ),
+            context.getString(R.string.contact_which_address),
+            person.values.map { address ->
+                val entities = HashMap<String, String>(4)
+                entities[TO] = person.name
+                entities[ADDRESS] = address
+                about?.let { entities[ABOUT] = it }
+                body?.let { entities[BODY] = it }
+                IntentOption(address, id, entities)
+            },
+        )
+    }
+
     private suspend fun written(name: String, about: String?, body: String?): String? {
         if (about == null && body == null) return null
         val input = listOfNotNull(name.ifEmpty { null }, about, body).joinToString("\n")
@@ -169,6 +195,7 @@ private constructor(
         private const val TO = "to"
         private const val ABOUT = "about"
         private const val BODY = "body"
+        private const val ADDRESS = "address"
         private const val MAILTO = "mailto"
         private const val MAX_WORDS = 150
 

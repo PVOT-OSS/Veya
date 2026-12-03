@@ -99,6 +99,16 @@
     <string name="command_text_contact_done">Opening %3$s with a text to %1$s (%2$s) ready to send.</string>
     <string name="contact_not_found">I couldn\'t find “%1$s” in your contacts.</string>
     <string name="contact_several">Several contacts match “%1$s”: %2$s. Say the full name.</string>
+    <plurals name="contact_numbers">
+        <item quantity="one">%1$s has %2$d number in your contacts.</item>
+        <item quantity="other">%1$s has %2$d numbers in your contacts.</item>
+    </plurals>
+    <string name="contact_which_number">Which number should I use?</string>
+    <plurals name="contact_addresses">
+        <item quantity="one">%1$s has %2$d email address in your contacts.</item>
+        <item quantity="other">%1$s has %2$d email addresses in your contacts.</item>
+    </plurals>
+    <string name="contact_which_address">Which address should I use?</string>
     <string name="command_draft_message">Draft a text</string>
     <string name="command_draft_message_to">Who is the message for?</string>
     <string name="command_draft_message_body">What should the message say?</string>

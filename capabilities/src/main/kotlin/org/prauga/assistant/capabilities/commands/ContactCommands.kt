@@ -61,6 +61,8 @@ private constructor(
         val person =
             when (val found = ContactMatch.find(subject, directory)) {
                 is ContactMatch.Found.One -> found
+                is ContactMatch.Found.Values ->
+                    found.pick(match.entities[NUMBER]) ?: return whichNumber(found, match)
                 is ContactMatch.Found.Several ->
                     return IntentOutcome.Failed(
                         context.getString(
@@ -110,6 +112,27 @@ private constructor(
         }
     }
 
+    /** Asks which of [person]'s equally good numbers to use, keeping the message. */
+    private fun whichNumber(person: ContactMatch.Found.Values, match: IntentMatch): IntentOutcome {
+        val message = match.entities[BODY] ?: body(person.rest)
+        return IntentOutcome.Choices(
+            context.resources.getQuantityString(
+                R.plurals.contact_numbers,
+                person.values.size,
+                person.name,
+                person.values.size,
+            ),
+            context.getString(R.string.contact_which_number),
+            person.values.map { number ->
+                val entities = HashMap<String, String>(3)
+                entities[SUBJECT] = person.name
+                entities[NUMBER] = number
+                message?.let { entities[BODY] = it }
+                IntentOption(number, id, entities)
+            },
+        )
+    }
+
     /** The message after the name, without a leading "saying" or "that". */
     private fun body(rest: String): String? {
         val words = rest.split(' ').filter { it.isNotEmpty() }
@@ -124,6 +147,9 @@ private constructor(
 
         /** An optional entity holding the message, for requests that say it apart from the name. */
         const val BODY = "body"
+
+        /** An optional entity holding the number the user picked when the contact has several. */
+        const val NUMBER = "number"
         internal const val SUBJECT = "subject"
         private const val SMS_BODY = "sms_body"
 
