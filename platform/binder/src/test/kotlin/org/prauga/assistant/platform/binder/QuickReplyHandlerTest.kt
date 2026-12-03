@@ -232,4 +232,19 @@ class QuickReplyHandlerTest {
             unknown.options.map { it.entities },
         )
     }
+
+    @Test
+    fun answeringSomeoneWithoutToIsAReplyButAnsweringACallIsNot() {
+        val engine = intents()
+        listOf("answer Sam" to "Sam", "respond to sam" to "sam", "reply Sam Lee" to "Sam Lee")
+            .forEach { (text, to) ->
+                val matched = engine.resolve(text) as Resolution.Matched
+                assertEquals(text, mapOf("to" to to), matched.candidate.match.entities)
+            }
+        val worded = engine.resolve("answer mom saying on my way") as Resolution.Matched
+        assertEquals(mapOf("to" to "mom", "body" to "on my way"), worded.candidate.match.entities)
+        listOf("answer the call", "reply all", "answer my messages", "answer 42").forEach {
+            assertEquals(it, Resolution.NoMatch, engine.resolve(it))
+        }
+    }
 }

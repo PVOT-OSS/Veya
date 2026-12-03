@@ -805,6 +805,12 @@ saying | that says | to say | that
 0.95 (?:what should|what can|what do|how should|how do|how can) i (?:reply|respond|answer|say|write|text)(?: back)? to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
 0.95 (?:suggest|give me|help me with|help me write)(?: a| an| some)? (?:reply|replies|response|responses|answer|answers) (?:to|for) {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
 0.9 help me (?:reply|respond|answer) to {to}(?:'s(?:(?: last| latest| new)? (?:message|text))?)?
+0.9 (?:reply|respond|answer) (?!(?:to|<reply.not.person>)\b)(?=\p{L}){to} <compose.body.lead>:? {body}
+0.9 (?:reply|respond|answer) (?!(?:to|<reply.not.person>)\b)(?=\p{L}){to}
+
+[words reply.not.person]   # "answer the call", "reply all": what follows isn't who wrote
+the | a | an | my | this | that | it | me | all | everyone | back | with | yes | no
+call | calls | phone | question | questions | email | emails | message | messages | text | texts
 
 # Cues in a message that pick the suggested replies when no on-device writer is loaded.
 [words reply.cue.question.mark]   # anywhere in the message
