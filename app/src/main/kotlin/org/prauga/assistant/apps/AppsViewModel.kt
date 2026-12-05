@@ -18,6 +18,7 @@ import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.platform.binder.ActionStore
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
+import org.prauga.assistant.platform.binder.SignalNotificationSettings
 import org.prauga.assistant.platform.binder.VocabularyStore
 
 @HiltViewModel
@@ -28,6 +29,7 @@ constructor(
     private val live: LiveProviders,
     private val grants: IntegrationGrants,
     private val preferredApps: PreferredApps,
+    private val notifications: SignalNotificationSettings,
     actions: ActionStore,
     vocabulary: VocabularyStore,
     engine: ContextEngine,
@@ -51,6 +53,9 @@ constructor(
                 declared,
                 ::appsState,
             )
+            .combine(notifications.enabled) { state, notifying ->
+                state.copy(apps = state.apps.map { it.copy(notify = it.packageName in notifying) })
+            }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -74,6 +79,7 @@ constructor(
                 val current = grants.grant(event.packageName)
                 grants.set(event.packageName, current.copy(actions = event.allowed))
             }
+            is AppsEvent.SetNotify -> notifications.set(event.packageName, event.notify)
             is AppsEvent.SetLimit -> {
                 val current = grants.grant(event.packageName)
                 grants.set(event.packageName, current.copy(maxSensitivity = event.limit))

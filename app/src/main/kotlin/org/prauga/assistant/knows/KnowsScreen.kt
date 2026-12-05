@@ -99,6 +99,21 @@ fun KnowsScreen(onBack: () -> Unit, viewModel: KnowsViewModel = hiltViewModel())
                     viewModel.onEvent(KnowsEvent.ResetPreferredApps)
                 }
             }
+            item {
+                StoredRow(
+                    stringResource(R.string.knows_learned),
+                    if (state.learned == 0) stringResource(R.string.knows_nothing)
+                    else
+                        pluralStringResource(
+                            R.plurals.knows_learned_summary,
+                            state.learned,
+                            state.learned,
+                        ),
+                    enabled = state.learned > 0,
+                ) {
+                    viewModel.onEvent(KnowsEvent.ForgetLearned)
+                }
+            }
         }
     }
     val target = state.apps.firstOrNull { it.packageName == forgetting }
@@ -147,6 +162,9 @@ private fun AppCard(app: AppKnowledge, onForget: () -> Unit) {
                         pluralStringResource(R.plurals.knows_items, stored.items, stored.items),
                     )
                 )
+            }
+            if (app.signals > 0) {
+                Note(pluralStringResource(R.plurals.knows_signals_line, app.signals, app.signals))
             }
             TextButton(onClick = onForget) { Text(stringResource(R.string.knows_delete)) }
         }

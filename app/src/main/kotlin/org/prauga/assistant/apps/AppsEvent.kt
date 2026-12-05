@@ -11,6 +11,8 @@ sealed interface AppsEvent {
 
     data class SetActions(val packageName: String, val allowed: Boolean) : AppsEvent
 
+    data class SetNotify(val packageName: String, val notify: Boolean) : AppsEvent
+
     data class SetLimit(val packageName: String, val limit: Sensitivity) : AppsEvent
 
     data class SetPreferred(

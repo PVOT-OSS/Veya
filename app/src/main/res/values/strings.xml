@@ -77,6 +77,8 @@
     <string name="apps_detail_data">Use its data</string>
     <string name="apps_detail_data_hint">Veya can answer from what this app shares, here on the phone.</string>
     <string name="apps_detail_actions">Run its actions</string>
+    <string name="apps_detail_notify">Notify me about its updates</string>
+    <string name="apps_detail_notify_hint">A quiet notification when this app tells Veya something worth knowing. Sensitive ones show only the app\'s name on the lock screen.</string>
     <string name="apps_detail_actions_hint">Veya can ask this app to do the things it offers below.</string>
     <string name="apps_detail_limit">Share up to</string>
     <string name="apps_detail_declared_ceiling">The app marks what it shares as up to %1$s. Veya uses the lower of the two.</string>
@@ -193,6 +195,15 @@
     <string name="knows_forget_body">Veya deletes its notes of what it read from this app and every item the app shared with it. The app can share again while it is turned on.</string>
     <string name="knows_stored_title">Stored by Veya</string>
     <string name="knows_history">Conversations</string>
+    <string name="knows_learned">Requests you taught Veya</string>
+    <plurals name="knows_learned_summary">
+        <item quantity="one">%d request, learned when you picked the right action</item>
+        <item quantity="other">%d requests, learned when you picked the right action</item>
+    </plurals>
+    <plurals name="knows_signals_line">
+        <item quantity="one">Keeps %d update the app sent, for “what\'s new”</item>
+        <item quantity="other">Keeps %d updates the app sent, for “what\'s new”</item>
+    </plurals>
     <string name="knows_preferred">Preferred apps</string>
     <plurals name="knows_preferred_summary">
         <item quantity="one">You chose an app for %d job</item>

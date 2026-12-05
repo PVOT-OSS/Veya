@@ -7,12 +7,15 @@ import org.prauga.assistant.context.MyInformation
 import org.prauga.assistant.memory.AccessSummary
 import org.prauga.assistant.memory.StoredSummary
 import org.prauga.assistant.platform.binder.AppVocabulary
+import org.prauga.assistant.platform.binder.Signal
 
 data class KnowsUiState(
     val apps: List<AppKnowledge> = emptyList(),
     val conversations: Int = 0,
     val myInformation: MyInformation = MyInformation(),
     val preferredApps: Int = 0,
+    /** Requests the user taught Veya by picking the right action after a miss. */
+    val learned: Int = 0,
 )
 
 /** What Veya read from one app and what it keeps that the app shared. */
@@ -21,6 +24,8 @@ data class AppKnowledge(
     val label: String,
     val reads: List<TypeRead>,
     val stored: List<TypeStored>,
+    /** Updates the app pushed that Veya keeps for "what's new". */
+    val signals: Int = 0,
 )
 
 data class TypeRead(val type: String, val items: Int, val reads: Int, val lastReadAt: Long)
@@ -31,12 +36,16 @@ internal fun appKnowledge(
     reads: List<AccessSummary>,
     stored: List<StoredSummary>,
     vocabulary: Map<String, AppVocabulary>,
+    signals: Map<String, List<Signal>> = emptyMap(),
 ): List<AppKnowledge> {
     fun typeLabel(packageName: String, type: String): String =
         vocabulary[packageName]?.types?.firstOrNull { it.id == type }?.label ?: type
     val labels = LinkedHashMap<String, String>()
     reads.forEach { labels.putIfAbsent(it.packageName, it.label) }
     stored.forEach { labels.putIfAbsent(it.packageName, it.label) }
+    signals.forEach { (packageName, list) ->
+        list.firstOrNull()?.let { labels.putIfAbsent(packageName, it.label) }
+    }
     val readsByApp = reads.groupBy { it.packageName }
     val storedByApp = stored.groupBy { it.packageName }
     return labels
@@ -50,6 +59,7 @@ internal fun appKnowledge(
                 storedByApp[packageName].orEmpty().map {
                     TypeStored(typeLabel(packageName, it.type), it.items)
                 },
+                signals[packageName].orEmpty().size,
             )
         }
         .sortedWith(

@@ -3,6 +3,11 @@
 
 package org.prauga.assistant.apps
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.designsystem.components.PvotCard
@@ -84,6 +91,27 @@ private fun AccessCard(row: AppRow, onEvent: (AppsEvent) -> Unit) {
             row.runsActions,
         ) {
             onEvent(AppsEvent.SetActions(row.packageName, it))
+        }
+        val askToNotify =
+            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted
+                ->
+                if (granted) onEvent(AppsEvent.SetNotify(row.packageName, true))
+            }
+        val context = LocalContext.current
+        SwitchRow(
+            stringResource(R.string.apps_detail_notify),
+            stringResource(R.string.apps_detail_notify_hint),
+            row.notify,
+        ) { on ->
+            val needsPermission =
+                on &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+            if (needsPermission) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else onEvent(AppsEvent.SetNotify(row.packageName, on))
         }
         Text(
             stringResource(R.string.apps_detail_limit),

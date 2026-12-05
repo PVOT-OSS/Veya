@@ -11,4 +11,6 @@ sealed interface KnowsEvent {
     data object DeleteMyInformation : KnowsEvent
 
     data object ResetPreferredApps : KnowsEvent
+
+    data object ForgetLearned : KnowsEvent
 }

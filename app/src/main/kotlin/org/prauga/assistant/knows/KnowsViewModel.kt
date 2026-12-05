@@ -16,11 +16,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.prauga.assistant.IoDispatcher
+import org.prauga.assistant.LearnedCorrections
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.context.MyInformationStore
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.RoomAccessLog
+import org.prauga.assistant.platform.binder.SignalStore
 import org.prauga.assistant.platform.binder.VocabularyStore
 
 @HiltViewModel
@@ -32,19 +34,24 @@ constructor(
     private val retention: HistoryRetention,
     private val myInformation: MyInformationStore,
     private val preferredApps: PreferredApps,
+    private val signals: SignalStore,
+    private val learned: LearnedCorrections,
     vocabulary: VocabularyStore,
     @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
     private val apps =
-        combine(accessLog.summary, donated.stored, vocabulary.apps, ::appKnowledge).flowOn(io)
+        combine(accessLog.summary, donated.stored, vocabulary.apps, signals.signals, ::appKnowledge)
+            .flowOn(io)
 
     val state: StateFlow<KnowsUiState> =
-        combine(apps, retention.count.flowOn(io), myInformation.current, preferredApps.all) {
+        combine(
                 apps,
-                conversations,
-                me,
-                preferred ->
-                KnowsUiState(apps, conversations, me, preferred.size)
+                retention.count.flowOn(io),
+                myInformation.current,
+                preferredApps.all,
+                learned.learned,
+            ) { apps, conversations, me, preferred, taught ->
+                KnowsUiState(apps, conversations, me, preferred.size, taught)
             }
             .stateIn(
                 viewModelScope,
@@ -59,6 +66,7 @@ constructor(
                     withContext(io) {
                         accessLog.forget(event.packageName)
                         donated.removeAll(event.packageName)
+                        signals.forget(event.packageName)
                     }
                 }
             KnowsEvent.DeleteHistory ->
@@ -66,6 +74,8 @@ constructor(
             KnowsEvent.DeleteMyInformation ->
                 viewModelScope.launch { withContext(io) { myInformation.clear() } }
             KnowsEvent.ResetPreferredApps -> preferredApps.clear()
+            KnowsEvent.ForgetLearned ->
+                viewModelScope.launch { withContext(io) { learned.forget() } }
         }
     }
 
