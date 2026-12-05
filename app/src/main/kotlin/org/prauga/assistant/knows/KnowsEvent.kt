@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.knows
+
+sealed interface KnowsEvent {
+    data class ForgetApp(val packageName: String) : KnowsEvent
+
+    data object DeleteHistory : KnowsEvent
+
+    data object DeleteMyInformation : KnowsEvent
+
+    data object ResetPreferredApps : KnowsEvent
+}

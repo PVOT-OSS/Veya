@@ -22,6 +22,7 @@ import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
 import org.prauga.assistant.history.HistoryScreen
 import org.prauga.assistant.home.HomeScreen
+import org.prauga.assistant.knows.KnowsScreen
 import org.prauga.assistant.me.MyInformationScreen
 import org.prauga.assistant.model.ModelScreen
 import org.prauga.assistant.privacy.PrivacyScreen
@@ -85,8 +86,13 @@ fun AppScaffold() {
             Screen.APP -> AppDetailScreen(apps, app.orEmpty(), onBack = back)
             Screen.MODEL -> ModelScreen(onBack = back)
             Screen.PRIVACY ->
-                PrivacyScreen(onBack = back, onShowMyInformation = { open(Screen.MY_INFORMATION) })
+                PrivacyScreen(
+                    onBack = back,
+                    onShowMyInformation = { open(Screen.MY_INFORMATION) },
+                    onShowKnows = { open(Screen.KNOWS) },
+                )
             Screen.MY_INFORMATION -> MyInformationScreen(onBack = back)
+            Screen.KNOWS -> KnowsScreen(onBack = back)
         }
     }
 }
@@ -100,4 +106,5 @@ private enum class Screen {
     MODEL,
     PRIVACY,
     MY_INFORMATION,
+    KNOWS,
 }

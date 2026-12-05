@@ -45,6 +45,10 @@ All of it is kept in the app's private storage on your phone:
   chooses to share (for example message snippets) are kept in a local index so Veya can answer
   quickly. Items expire when the sharing app says so, are removed when that app withdraws them, and
   are never passed to any other app.
+- **What Veya read from connected apps**: for each app, which kinds of data Veya used to answer
+  you (such as "messages") and how many items, with the time. Never what the items said. These
+  notes are kept for 30 days, and the "What Veya knows" screen on the Privacy screen lists them
+  next to everything else Veya keeps, with a delete button for each.
 - **Words connected apps teach Veya** (such as the names of the kinds of items they hold), so their
   questions are understood while the app is closed.
 - **News from connected apps**: an app you turned on may tell Veya that something just happened

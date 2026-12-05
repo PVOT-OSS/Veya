@@ -38,6 +38,7 @@ import org.prauga.assistant.memory.Retention
 fun PrivacyScreen(
     onBack: () -> Unit,
     onShowMyInformation: () -> Unit,
+    onShowKnows: () -> Unit,
     viewModel: PrivacyViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,6 +62,13 @@ fun PrivacyScreen(
                     stringResource(R.string.me_title),
                     stringResource(R.string.privacy_me_summary),
                     onShowMyInformation,
+                )
+            }
+            item {
+                LinkCard(
+                    stringResource(R.string.knows_title),
+                    stringResource(R.string.privacy_knows_summary),
+                    onShowKnows,
                 )
             }
             item {

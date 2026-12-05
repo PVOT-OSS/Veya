@@ -34,6 +34,7 @@ import org.prauga.assistant.me.ContactCardReader
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.MemoryEngine
+import org.prauga.assistant.memory.RoomAccessLog
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
@@ -187,7 +188,13 @@ object AssistantModule {
 
     @Provides
     @Singleton
-    fun contextEngine(grants: IntegrationGrants): ContextEngine = ContextEngine(grants)
+    fun contextEngine(grants: IntegrationGrants, accessLog: RoomAccessLog): ContextEngine =
+        ContextEngine(grants, accessLog = accessLog)
+
+    @Provides
+    @Singleton
+    fun accessLog(memory: MemoryEngine, @ApplicationScope scope: CoroutineScope): RoomAccessLog =
+        memory.accessLog(scope)
 
     @Provides
     @Singleton

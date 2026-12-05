@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.memory
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.prauga.assistant.context.ContextEngine
@@ -16,6 +17,8 @@ internal constructor(
 ) {
     private val mutex = Mutex()
     private val registered = mutableMapOf<String, Registration>()
+
+    val stored: Flow<List<StoredSummary>> = dao.stored()
 
     suspend fun start() {
         dao.deleteExpired(clock())

@@ -18,10 +18,16 @@ import androidx.room.RoomDatabase
             DonatedItemFts::class,
             MyCardEntity::class,
             RelationEntity::class,
+            AccessLogEntity::class,
         ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations =
+        [
+            AutoMigration(from = 1, to = 2),
+            AutoMigration(from = 2, to = 3),
+            AutoMigration(from = 3, to = 4),
+        ],
 )
 internal abstract class MemoryDatabase : RoomDatabase() {
     abstract fun conversations(): ConversationDao
@@ -29,6 +35,8 @@ internal abstract class MemoryDatabase : RoomDatabase() {
     abstract fun donations(): DonatedItemDao
 
     abstract fun myInformation(): MyInformationDao
+
+    abstract fun accessLog(): AccessLogDao
 
     companion object {
         const val NAME = "memory.db"

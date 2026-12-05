@@ -5,6 +5,7 @@ package org.prauga.assistant.memory
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.CoroutineScope
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.core.ConversationStore
 
@@ -12,7 +13,7 @@ class MemoryEngine
 private constructor(
     private val database: MemoryDatabase,
     preferences: SharedPreferences,
-    clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     val conversations: ConversationStore = RoomConversationStore(database)
 
@@ -25,6 +26,10 @@ private constructor(
         engine: ContextEngine,
         clock: () -> Long = System::currentTimeMillis,
     ): DonatedContextStore = DonatedContextStore(database.donations(), engine, clock)
+
+    /** The access log; [scope] runs its writes so recording never waits for the disk. */
+    fun accessLog(scope: CoroutineScope): RoomAccessLog =
+        RoomAccessLog(database.accessLog(), scope, clock)
 
     internal fun databaseForTests(): MemoryDatabase = database
 

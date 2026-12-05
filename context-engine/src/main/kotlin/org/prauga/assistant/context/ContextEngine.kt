@@ -19,6 +19,7 @@ class ContextEngine(
     private val maxTitleChars: Int = DEFAULT_MAX_TITLE_CHARS,
     private val maxContentChars: Int = DEFAULT_MAX_CONTENT_CHARS,
     private val maxItemsPerProvider: Int = DEFAULT_MAX_ITEMS_PER_PROVIDER,
+    private val accessLog: ContextAccessLog? = null,
 ) {
     private val registered = MutableStateFlow<Map<String, ContextProvider>>(emptyMap())
     private val cache = mutableMapOf<CacheKey, CachedItems>()
@@ -46,6 +47,7 @@ class ContextEngine(
         val top = TopItems(query.limit, query.newestFirst)
         val skipped = ArrayList<SkippedProvider>()
         val toFetch = ArrayList<Pending>()
+        val reads = if (accessLog == null) null else ArrayList<ContextRead>()
         for (provider in registered.value.values) {
             val descriptor = provider.descriptor
             val grant = grants.grantFor(descriptor)
@@ -62,7 +64,7 @@ class ContextEngine(
             val cached =
                 synchronized(cache) { cache[key]?.takeIf { now - it.storedAt < CACHE_MILLIS } }
             if (cached != null) {
-                collect(cached.items, descriptor, grant, query, words, now, top)
+                collect(cached.items, descriptor, grant, query, words, now, top, reads)
             } else {
                 toFetch += Pending(provider, grant, key)
             }
@@ -77,12 +79,22 @@ class ContextEngine(
                 when (val outcome = fetched[i]) {
                     is Fetch.Items -> {
                         synchronized(cache) { cache[pending.key] = CachedItems(outcome.items, now) }
-                        collect(outcome.items, descriptor, pending.grant, query, words, now, top)
+                        collect(
+                            outcome.items,
+                            descriptor,
+                            pending.grant,
+                            query,
+                            words,
+                            now,
+                            top,
+                            reads,
+                        )
                     }
                     is Fetch.Skipped -> skipped += SkippedProvider(descriptor.id, outcome.reason)
                 }
             }
         }
+        if (!reads.isNullOrEmpty()) accessLog?.record(reads)
         return ContextResult(top.drain { it.normalized() }, skipped)
     }
 
@@ -102,7 +114,9 @@ class ContextEngine(
         words: Array<String>,
         now: Long,
         top: TopItems,
+        reads: MutableList<ContextRead>?,
     ) {
+        val types = if (reads == null) null else HashMap<String, Int>()
         val ceiling = minOf(grant.maxSensitivity, descriptor.maxSensitivity)
         val since = query.since
         val newestOnly = query.newestFirst
@@ -113,7 +127,7 @@ class ContextEngine(
             else items
         var accepted = 0
         for (i in ordered.indices) {
-            if (accepted == maxItemsPerProvider) return
+            if (accepted == maxItemsPerProvider) break
             val item = ordered[i]
             if (item.source.packageName != descriptor.packageName) continue
             val expiresAt = item.expiresAt
@@ -124,7 +138,11 @@ class ContextEngine(
             val score = relevance(item, words)
             if (newestOnly && score == 0 && words.isNotEmpty()) continue
             accepted++
+            types?.merge(item.type, 1, Int::plus)
             top.offer(score, item)
+        }
+        types?.forEach { (type, count) ->
+            reads?.add(ContextRead(descriptor.packageName, descriptor.label, type, count))
         }
     }
 

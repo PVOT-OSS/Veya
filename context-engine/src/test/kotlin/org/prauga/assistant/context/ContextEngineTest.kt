@@ -296,4 +296,38 @@ class ContextEngineTest {
     fun rejectsUnboundedLimits() {
         ContextQuery(limit = 500)
     }
+
+    @Test
+    fun logsHowManyItemsOfEachTypeItReadFromEachAppButNotWhatTheySay() = runTest {
+        val reads = ArrayList<ContextRead>()
+        val logged =
+            ContextEngine(
+                { granted[it.id] ?: ContextGrant.Denied },
+                clock = { now },
+                accessLog = { reads += it },
+            )
+        allow("notes")
+        logged.register(
+            FakeProvider("notes", types = setOf("note", "list")) {
+                listOf(
+                    item("a"),
+                    item("b"),
+                    item("c", type = "list"),
+                    item("secret", sensitivity = Sensitivity.SENSITIVE),
+                )
+            }
+        )
+        logged.register(FakeProvider("off") { listOf(item("x", packageName = "com.example.off")) })
+        logged.query(ContextQuery())
+        assertEquals(
+            setOf(
+                ContextRead("com.example.notes", "notes", "note", 2),
+                ContextRead("com.example.notes", "notes", "list", 1),
+            ),
+            reads.toSet(),
+        )
+        reads.clear()
+        logged.query(ContextQuery(types = setOf("list")))
+        assertEquals(listOf(ContextRead("com.example.notes", "notes", "list", 1)), reads)
+    }
 }

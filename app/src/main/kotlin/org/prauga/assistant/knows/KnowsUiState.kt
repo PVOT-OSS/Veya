@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.knows
+
+import org.prauga.assistant.context.MyInformation
+import org.prauga.assistant.memory.AccessSummary
+import org.prauga.assistant.memory.StoredSummary
+import org.prauga.assistant.platform.binder.AppVocabulary
+
+data class KnowsUiState(
+    val apps: List<AppKnowledge> = emptyList(),
+    val conversations: Int = 0,
+    val myInformation: MyInformation = MyInformation(),
+    val preferredApps: Int = 0,
+)
+
+/** What Veya read from one app and what it keeps that the app shared. */
+data class AppKnowledge(
+    val packageName: String,
+    val label: String,
+    val reads: List<TypeRead>,
+    val stored: List<TypeStored>,
+)
+
+data class TypeRead(val type: String, val items: Int, val reads: Int, val lastReadAt: Long)
+
+data class TypeStored(val type: String, val items: Int)
+
+internal fun appKnowledge(
+    reads: List<AccessSummary>,
+    stored: List<StoredSummary>,
+    vocabulary: Map<String, AppVocabulary>,
+): List<AppKnowledge> {
+    fun typeLabel(packageName: String, type: String): String =
+        vocabulary[packageName]?.types?.firstOrNull { it.id == type }?.label ?: type
+    val labels = LinkedHashMap<String, String>()
+    reads.forEach { labels.putIfAbsent(it.packageName, it.label) }
+    stored.forEach { labels.putIfAbsent(it.packageName, it.label) }
+    val readsByApp = reads.groupBy { it.packageName }
+    val storedByApp = stored.groupBy { it.packageName }
+    return labels
+        .map { (packageName, label) ->
+            AppKnowledge(
+                packageName,
+                label,
+                readsByApp[packageName].orEmpty().map {
+                    TypeRead(typeLabel(packageName, it.type), it.items, it.reads, it.lastReadAt)
+                },
+                storedByApp[packageName].orEmpty().map {
+                    TypeStored(typeLabel(packageName, it.type), it.items)
+                },
+            )
+        }
+        .sortedWith(
+            compareByDescending<AppKnowledge> { app -> app.reads.maxOfOrNull { it.lastReadAt } }
+                .thenBy { it.label.lowercase() }
+        )
+}

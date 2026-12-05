@@ -7,6 +7,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface DonatedItemDao {
@@ -28,6 +29,12 @@ internal interface DonatedItemDao {
         "SELECT COUNT(*) FROM donated_items WHERE packageName = :packageName AND itemId IN (:itemIds)"
     )
     suspend fun countExisting(packageName: String, itemIds: List<String>): Int
+
+    @Query(
+        "SELECT packageName, MAX(sourceLabel) AS label, type, COUNT(*) AS items FROM donated_items " +
+            "GROUP BY packageName, type ORDER BY packageName, type"
+    )
+    fun stored(): Flow<List<StoredSummary>>
 
     @Query("SELECT packageName, type, sourceLabel FROM donated_items GROUP BY packageName, type")
     suspend fun packageTypes(): List<PackageType>

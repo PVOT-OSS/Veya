@@ -63,6 +63,23 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun conversationsSurviveTheMoveToVersionFour() {
+        helper.createDatabase(NAME, 3).use { db ->
+            db.execSQL("INSERT INTO relations (name, value, savedAt) VALUES ('mom', 'Sam Lee', 1)")
+        }
+        helper.runMigrationsAndValidate(NAME, 4, true).use { db ->
+            db.query("SELECT value FROM relations WHERE name = 'mom'").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("Sam Lee", cursor.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM access_log").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

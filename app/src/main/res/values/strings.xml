@@ -178,4 +178,33 @@
     <string name="privacy_history_delete">Delete everything</string>
     <string name="privacy_history_delete_title">Delete every conversation?</string>
     <string name="privacy_history_delete_body">All your conversations with Veya are deleted from this phone. This can\'t be undone.</string>
+    <string name="privacy_knows_summary">What Veya read from each app, what it keeps, and a delete button for each.</string>
+    <string name="knows_title">What Veya knows</string>
+    <string name="knows_body">Everything here stays on this phone. Veya notes which kinds of data it read from each app and how many items, never what they said, and forgets those notes after 30 days.</string>
+    <string name="knows_apps_title">Read from your apps</string>
+    <string name="knows_apps_none">Veya hasn\'t read anything from your apps in the last 30 days.</string>
+    <string name="knows_read_line">Read %1$s: %2$s, last %3$s</string>
+    <string name="knows_stored_line">Keeps %1$s: %2$s the app shared</string>
+    <plurals name="knows_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="knows_forget_title">Forget what Veya has from %1$s?</string>
+    <string name="knows_forget_body">Veya deletes its notes of what it read from this app and every item the app shared with it. The app can share again while it is turned on.</string>
+    <string name="knows_stored_title">Stored by Veya</string>
+    <string name="knows_history">Conversations</string>
+    <string name="knows_preferred">Preferred apps</string>
+    <plurals name="knows_preferred_summary">
+        <item quantity="one">You chose an app for %d job</item>
+        <item quantity="other">You chose apps for %d jobs</item>
+    </plurals>
+    <plurals name="knows_me_summary">
+        <item quantity="one">%1$s, and %2$d person or place</item>
+        <item quantity="other">%1$s, and %2$d people and places</item>
+    </plurals>
+    <string name="knows_no_name">No name</string>
+    <string name="knows_nothing">Nothing stored</string>
+    <string name="knows_delete">Delete</string>
+    <string name="knows_delete_title">Delete %1$s?</string>
+    <string name="knows_delete_body">This is deleted from this phone and can\'t be undone.</string>
 </resources>
