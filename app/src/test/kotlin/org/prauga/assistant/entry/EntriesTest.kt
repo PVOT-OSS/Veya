@@ -49,6 +49,23 @@ class EntriesTest {
     }
 
     @Test
+    fun shortcutsRunTheirRequestAndNothingElse() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        ShortcutRequest.entries.forEach {
+            assertEquals(Entry.Run(it), Entries.of(Entries.run(context, it)))
+        }
+        val unknown = Intent(Entries.ACTION_RUN).putExtra(Entries.EXTRA_REQUEST, "call mom")
+        assertNull(Entries.of(unknown))
+        assertNull(Entries.of(Intent(Entries.ACTION_RUN)))
+    }
+
+    @Test
+    fun shortcutKeysAreUnique() {
+        val keys = ShortcutRequest.entries.map { it.key }
+        assertEquals(keys.toSet().size, keys.size)
+    }
+
+    @Test
     fun emptyOrNonTextSharesAreIgnored() {
         assertNull(Entries.of(send("   ")))
         assertNull(Entries.of(send(null)))

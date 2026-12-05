@@ -11,15 +11,20 @@ import androidx.compose.runtime.setValue
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.prauga.assistant.entry.Entries
 import org.prauga.assistant.entry.Entry
+import org.prauga.assistant.entry.LauncherShortcuts
 
 @AndroidEntryPoint
 class MainActivity : PvotBaseActivity() {
+    @Inject lateinit var shortcuts: LauncherShortcuts
+
     private var entry by mutableStateOf<Entry?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) shortcuts.publish()
         if (savedInstanceState == null) entry = Entries.of(intent)
         setPvotContent {
             PvotAppTheme { AppScaffold(entry, onEntryTaken = { entry = null }, onExit = ::finish) }

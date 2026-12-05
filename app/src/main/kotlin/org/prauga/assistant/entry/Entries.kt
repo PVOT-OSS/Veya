@@ -13,11 +13,20 @@ object Entries {
     /** Longer shared text is cut, so a huge share can't stall the screen or the summary. */
     const val MAX_SHARED_CHARS = 20_000
 
+    /** Runs a [ShortcutRequest]; part of published shortcuts, so it must never change. */
+    const val ACTION_RUN = "org.prauga.assistant.action.RUN"
+    const val EXTRA_REQUEST = "org.prauga.assistant.extra.REQUEST"
+
     private const val TEXT_TYPES = "text/"
 
     /** Opens a new question in Veya, ready to type: for Veya's own ways in. */
     fun ask(context: Context): Intent =
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_ASSIST)
+
+    fun run(context: Context, request: ShortcutRequest): Intent =
+        Intent(context, MainActivity::class.java)
+            .setAction(ACTION_RUN)
+            .putExtra(EXTRA_REQUEST, request.key)
 
     /** Null for an intent that asks for nothing, or one replayed from the recent apps. */
     fun of(intent: Intent): Entry? {
@@ -29,18 +38,22 @@ object Entries {
             Intent.ACTION_PROCESS_TEXT -> shared(intent, Intent.EXTRA_PROCESS_TEXT)
             Intent.ACTION_ASSIST,
             Intent.ACTION_VOICE_COMMAND -> Entry.Ask
+            ACTION_RUN ->
+                ShortcutRequest.of(extra(intent, EXTRA_REQUEST)?.toString())?.let(Entry::Run)
             else -> null
         }
     }
 
-    private fun shared(intent: Intent, extra: String): Entry? {
-        val text =
-            try {
-                intent.getCharSequenceExtra(extra)
-            } catch (e: RuntimeException) {
-                Timber.w(e, "Unreadable shared text")
-                null
-            }
+    private fun extra(intent: Intent, name: String): CharSequence? =
+        try {
+            intent.getCharSequenceExtra(name)
+        } catch (e: RuntimeException) {
+            Timber.w(e, "Unreadable extra %s", name)
+            null
+        }
+
+    private fun shared(intent: Intent, name: String): Entry? {
+        val text = extra(intent, name)
         val trimmed = text?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return Entry.Share(cut(trimmed))
     }

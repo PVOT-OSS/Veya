@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.prauga.assistant.apps.AppDetailScreen
 import org.prauga.assistant.apps.AppsScreen
@@ -37,6 +38,7 @@ import org.prauga.assistant.privacy.PrivacyScreen
 fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
     val conversation: ConversationViewModel = hiltViewModel()
     val apps: AppsViewModel = hiltViewModel()
+    val resources = LocalResources.current
     var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME)) }
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var app by rememberSaveable { mutableStateOf<String?>(null) }
@@ -50,6 +52,12 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
             Entry.Ask -> {
                 conversation.onEvent(ConversationEvent.NewConversation)
                 focusInput = true
+            }
+            is Entry.Run -> {
+                conversation.onEvent(ConversationEvent.NewConversation)
+                conversation.onEvent(
+                    ConversationEvent.Submit(resources.getString(entry.request.text))
+                )
             }
             is Entry.Share -> conversation.onEvent(ConversationEvent.Share(entry.text))
         }
