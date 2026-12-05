@@ -103,6 +103,11 @@ says: Suggest replies
 slots: to (person), body (text)
 examples: reply to {to} | reply to {to} saying {body} | what should i reply to {to} | suggest some replies for {to}
 
+action: context.signals
+says: Tell what's new in your apps
+slots: app (text)
+examples: what's new | anything new from {app} | what did i miss | what happened in {app}
+
 action: context.vocabulary
 says: Look up something in your apps
 slots: flag (text), type (text), subject (text), app (text)

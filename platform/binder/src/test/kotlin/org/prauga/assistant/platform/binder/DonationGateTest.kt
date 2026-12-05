@@ -31,7 +31,7 @@ class DonationGateTest {
                 object : IntegrationAccess {
                     override fun isEnabled(packageName: String) = packageName in enabled
                 },
-            limiter = RateLimiter(capacity = 2, refillPerSecond = 0, nanoTime = { 0L }),
+            limiter = RateLimiter(capacity = 2, refillPerSecond = 0.0, nanoTime = { 0L }),
             sink = sink,
             invalidate = { invalidated += it },
             scope = TestScope(UnconfinedTestDispatcher()),

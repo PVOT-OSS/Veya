@@ -12,6 +12,9 @@
 
     <uses-permission android:name="org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER" />
 
+    <!-- Only for signals an app marks worth telling, from apps the user turned this on for. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <queries>
         <intent>
             <action android:name="org.prauga.assistant.sdk.action.PROVIDER" />
@@ -28,6 +31,20 @@
                 <action android:name="org.prauga.assistant.sdk.action.REGISTRY" />
             </intent-filter>
         </service>
+
+        <!--
+             Any app may send a signal, so this has no permission: one Veya defines is not granted
+             to apps installed before it. The sender is proven by a PendingIntent it created and
+             must be an app the user turned on.
+        -->
+        <receiver
+            android:name=".SignalReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="org.prauga.assistant.sdk.action.SIGNAL" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name="org.prauga.assistant.sdk.ContextProviderService"

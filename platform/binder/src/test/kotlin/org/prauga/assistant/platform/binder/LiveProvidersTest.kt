@@ -31,7 +31,9 @@ import org.prauga.assistant.sdk.protocol.ContextQueryParcel
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel
 import org.prauga.assistant.sdk.protocol.IActionCallback
 import org.prauga.assistant.sdk.protocol.IContextProvider
+import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
+import org.prauga.assistant.sdk.protocol.SignalParcel
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -55,6 +57,13 @@ class LiveProvidersTest {
     private val remote = FakeRemote()
     private var now = 0L
 
+    private val signals = SignalStore(context, engine, { now })
+    private val sinks = SignalSinks { packageName -> FakeSink(packageName) }
+
+    private class FakeSink(val packageName: String) : ISignalSink.Stub() {
+        override fun signal(signal: SignalParcel?) = Unit
+    }
+
     private fun TestScope.live(): LiveProviders {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return LiveProviders(
@@ -68,6 +77,8 @@ class LiveProvidersTest {
                 { now },
                 idleMillis = 1_000,
                 actions = actions,
+                signalSinks = sinks,
+                signals = signals,
             )
             .also {
                 it.start()
@@ -245,6 +256,47 @@ class LiveProvidersTest {
     }
 
     @Test
+    fun aSignalsAppGetsASinkForItself() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        assertEquals("org.prauga.messages", (remote.sink as FakeSink).packageName)
+    }
+
+    @Test
+    fun turningAnAppOffForgetsItsSignals() = runTest {
+        enable()
+        live()
+        signals.add(
+            Signal(
+                messages.packageName,
+                "Messages",
+                "message",
+                "m1",
+                0L,
+                Sensitivity.PUBLIC,
+                null,
+                false,
+            )
+        )
+        grants.set(messages.packageName, ContextGrant.Denied)
+        runCurrent()
+        assertTrue(signals.signals.value.isEmpty())
+    }
+
+    @Test
+    fun appsOlderThanSignalsGetNoSink() = runTest {
+        enable()
+        remote.version = Protocol.VERSION_ACTIONS
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        assertEquals(1, engine.providers.value.size)
+        assertEquals(null, remote.sink)
+    }
+
+    @Test
     fun uninstalledAppsLoseTheirActions() = runTest {
         enable()
         val live = live()
@@ -377,6 +429,7 @@ class LiveProvidersTest {
             it.onResult(Protocol.ACTION_DONE, "Sent to sam.")
         }
         var lastQuery: ContextQueryParcel? = null
+        var sink: ISignalSink? = null
 
         override fun protocolVersion(): Int = version
 
@@ -441,6 +494,10 @@ class LiveProvidersTest {
             val values = slotValues.orEmpty()
             performed = actionId to names.indices.associate { names[it] to values[it] }
             callback?.let(answer)
+        }
+
+        override fun attachSignalSink(sink: ISignalSink?) {
+            this.sink = sink
         }
     }
 

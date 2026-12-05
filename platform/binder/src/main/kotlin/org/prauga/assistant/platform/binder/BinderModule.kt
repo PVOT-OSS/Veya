@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.memory.DonatedContextStore
+import org.prauga.assistant.sdk.protocol.Protocol
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -55,6 +56,8 @@ object BinderModule {
         grants: IntegrationGrants,
         vocabulary: VocabularyStore,
         actions: ActionStore,
+        intake: SignalIntake,
+        signals: SignalStore,
     ): LiveProviders =
         LiveProviders(
             directory = PackageManagerDirectory(context.packageManager, context.packageName),
@@ -65,7 +68,44 @@ object BinderModule {
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             io = Dispatchers.IO,
             actions = actions,
+            signalSinks = IntakeSignalSinks(intake),
+            signals = signals,
         )
+
+    @Provides
+    @Singleton
+    fun signalStore(@ApplicationContext context: Context, engine: ContextEngine) =
+        SignalStore(context, engine)
+
+    @Provides
+    @Singleton
+    fun signalNotificationSettings(@ApplicationContext context: Context) =
+        SignalNotificationSettings(context)
+
+    @Provides
+    @Singleton
+    fun signalIntake(
+        @ApplicationContext context: Context,
+        grants: IntegrationGrants,
+        store: SignalStore,
+        notifications: SignalNotificationSettings,
+    ): SignalIntake {
+        val packages = context.packageManager
+        return SignalIntake(
+            packagesForUid = packages::getPackagesForUid,
+            labelFor = { name -> label(packages, name) },
+            grants = grants::grant,
+            limiter =
+                RateLimiter(
+                    capacity = Protocol.SIGNAL_BURST,
+                    refillPerSecond = MILLIS_PER_SECOND / Protocol.SIGNAL_REFILL_MILLIS,
+                ),
+            log = store,
+            mayNotify = notifications::isOn,
+            notifier = AndroidSignalNotifier(context),
+            retentionMillis = store.retentionMillis,
+        )
+    }
 
     @Provides fun contextWarmUp(live: LiveProviders): ContextWarmUp = live
 
@@ -82,6 +122,8 @@ object BinderModule {
     @Provides
     @Singleton
     fun packageChanges(@ApplicationContext context: Context) = PackageChanges(context)
+
+    private const val MILLIS_PER_SECOND = 1_000.0
 
     private fun label(packages: PackageManager, packageName: String): String =
         try {

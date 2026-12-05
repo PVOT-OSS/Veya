@@ -28,6 +28,7 @@ object ContextHandlers {
             VocabularyHandler(context, lexicon, vocabulary, grants, replies),
             SummarizeTextHandler(context, lexicon, summaries),
             SummarizeContextHandler(context, lexicon, vocabulary, grants, replies, summaries),
+            SignalsHandler(context, lexicon, engine, grants, provenance, clock),
         )
     }
 }

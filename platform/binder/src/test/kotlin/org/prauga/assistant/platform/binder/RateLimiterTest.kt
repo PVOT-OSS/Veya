@@ -11,7 +11,7 @@ class RateLimiterTest {
     @Test
     fun refillsOverTimeAndKeepsCallersApart() {
         var now = 0L
-        val limiter = RateLimiter(capacity = 2, refillPerSecond = 1, nanoTime = { now })
+        val limiter = RateLimiter(capacity = 2, refillPerSecond = 1.0, nanoTime = { now })
         assertTrue(limiter.tryAcquire(1))
         assertTrue(limiter.tryAcquire(1))
         assertFalse(limiter.tryAcquire(1))

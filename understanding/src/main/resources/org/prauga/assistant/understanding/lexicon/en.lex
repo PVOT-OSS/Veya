@@ -274,6 +274,16 @@ messages | message | texts | text
 0.95 what did {subject} (?:say|send|text|write)(?: me)?
 0.95 (?:<vocabulary.filler> )*{flag=<flags>}
 
+# What the connected apps told Veya just happened. {app} names an app, or a person a signal
+# mentions: "anything new from sam".
+[words signals.new]
+what's new | whats new | what is new | anything new | is there anything new | any news | any updates | what did i miss | what have i missed
+
+[intent context.signals]
+0.95 <signals.new>
+0.95 <signals.new> (?:in|from|on|with) (?:my |the )?{app=[\p{L}\p{N} ]+?}(?: app)?
+0.9 what happened (?:in|on) (?:my |the )?{app=[\p{L}\p{N} ]+?}(?: app)?
+
 # ---------------------------------------------------------------------------------------------
 # Commands handed to other apps. {subject} may end by naming the app: "… in Organic Maps".
 # ---------------------------------------------------------------------------------------------
@@ -943,6 +953,13 @@ example: show my {flag} {type}
 example: {type} from {subject}
 example: search my {type} for {subject}
 example: {type} in {app}
+
+[card context.signals]
+says: Tell what's new in your apps
+example: what's new
+example: anything new from {app}
+example: what did i miss
+example: what happened in {app}
 
 [card command.timer]
 says: Set a timer

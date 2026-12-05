@@ -52,6 +52,16 @@
     <string name="action_list_header">Your apps can:</string>
     <string name="action_list_line">• %1$s (%2$s)</string>
 
+    <string name="intent_signals">Tell what\'s new in your apps</string>
+    <string name="signals_header">New in your apps:</string>
+    <string name="signals_line">• %1$s (%2$s)</string>
+    <string name="signals_none">Nothing new from your apps today.</string>
+    <string name="signals_none_from">Nothing new from “%1$s” today.</string>
+    <!-- A signal an app sent without a title. -->
+    <string name="signal_untitled">Something new</string>
+    <string name="signal_channel_name">News from your apps</string>
+    <string name="signal_channel_description">Quiet notes when an app you allowed tells Veya something new</string>
+
     <string name="intent_quick_reply">Suggest replies</string>
     <string name="reply_who">Whose message should I reply to?</string>
     <string name="reply_latest">%1$s said “%2$s” (%3$s).</string>

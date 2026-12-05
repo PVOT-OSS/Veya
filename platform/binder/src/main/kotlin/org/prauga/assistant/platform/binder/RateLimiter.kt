@@ -5,7 +5,7 @@ package org.prauga.assistant.platform.binder
 
 class RateLimiter(
     private val capacity: Int = DEFAULT_CAPACITY,
-    private val refillPerSecond: Int = DEFAULT_REFILL_PER_SECOND,
+    private val refillPerSecond: Double = DEFAULT_REFILL_PER_SECOND,
     private val nanoTime: () -> Long = System::nanoTime,
 ) {
     private class Bucket(var tokens: Double, var updatedAt: Long)
@@ -26,7 +26,7 @@ class RateLimiter(
 
     private companion object {
         const val DEFAULT_CAPACITY = 60
-        const val DEFAULT_REFILL_PER_SECOND = 2
+        const val DEFAULT_REFILL_PER_SECOND = 2.0
         const val NANOS_PER_SECOND = 1_000_000_000.0
     }
 }

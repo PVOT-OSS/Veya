@@ -44,6 +44,8 @@ class LiveProviders(
     private val clock: () -> Long = System::currentTimeMillis,
     private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
     private val actions: ActionStore? = null,
+    private val signalSinks: SignalSinks? = null,
+    private val signals: SignalStore? = null,
 ) : ContextWarmUp, ContextReadiness, ActionPerformer {
     private class Connection(val binding: ProviderBinding) {
         @Volatile var provider: RemoteContextProvider? = null
@@ -145,6 +147,9 @@ class LiveProviders(
         connections.keys.forEach { packageName ->
             if (packageName !in present || !grants.isEnabled(packageName)) disconnect(packageName)
         }
+        signals?.signals?.value?.keys?.forEach { packageName ->
+            if (!grants.isEnabled(packageName)) signals.forget(packageName)
+        }
     }
 
     private fun connect(component: ProviderComponent) {
@@ -183,6 +188,10 @@ class LiveProviders(
                             it?.let(::bareTypeInfo)
                         }
                     }
+                // Apps older than the signals protocol would ignore it; don't send it at all.
+                if (version >= Protocol.VERSION_SIGNALS && signalSinks != null) {
+                    remote.attachSignalSink(signalSinks.sinkFor(component.packageName))
+                }
                 ContextProviderDescriptor(
                     id = RemoteContextProvider.idFor(component.packageName),
                     packageName = component.packageName,
@@ -238,6 +247,7 @@ class LiveProviders(
         val present = discovered.value.mapTo(HashSet()) { it.packageName }
         vocabulary?.retainOnly(present)
         actions?.retainOnly(present)
+        signals?.retainOnly(present)
     }
 
     private fun lost(packageName: String, connection: Connection) {

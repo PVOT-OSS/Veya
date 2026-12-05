@@ -287,6 +287,16 @@ class LexiconTest {
                 "add a 10 minute timer",
                 "schedule tomorrow",
                 "schedule dinner tomorrow at 8pm",
+                "what's new",
+                "whats new",
+                "anything new",
+                "anything new from messages",
+                "is there anything new from sam",
+                "what's new in my shopping list app",
+                "any updates from the notes app",
+                "any news",
+                "what did i miss",
+                "what happened in messages",
             )
         val ids =
             listOf(
@@ -332,6 +342,7 @@ class LexiconTest {
                 "compose.message",
                 "compose.reply",
                 "writer.answer",
+                "context.signals",
             )
         var matched = 0
         ids.forEach { id ->
