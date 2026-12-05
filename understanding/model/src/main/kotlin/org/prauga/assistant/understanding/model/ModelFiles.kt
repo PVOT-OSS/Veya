@@ -4,18 +4,18 @@
 package org.prauga.assistant.understanding.model
 
 /**
- * The files of one model release, named by its `SHA256SUMS`: the int8 request and action encoders
- * (`veya-request-<version>.tflite`, `veya-action-<version>.tflite`) beside the fixed JSON files.
+ * The files of one model release, named by its `SHA256SUMS`: the int8 encoders
+ * (`veya-encoders-<version>.tflite`, with a `request` and an `action` signature that share the
+ * backbone) beside the fixed JSON files.
  */
-data class ModelFiles(val request: String, val action: String) {
+data class ModelFiles(val encoders: String) {
     companion object {
         const val SUMS = "SHA256SUMS"
         const val TOKENIZER = "tokenizer.json"
         const val LABELS = "labels.json"
         const val ACTIONS = "actions.json"
 
-        private const val REQUEST = "veya-request-"
-        private const val ACTION = "veya-action-"
+        private const val ENCODERS = "veya-encoders-"
         private const val TFLITE = ".tflite"
         private const val FLOAT = "-float.tflite"
         private val LINE = Regex("^([0-9a-f]{64}) [ *](.+)$")
@@ -31,15 +31,15 @@ data class ModelFiles(val request: String, val action: String) {
                     found.groupValues[2] to found.groupValues[1]
                 }
 
-        /** The release in [sums], or null unless it lists both encoders and the JSON files. */
+        /** The release in [sums], or null unless it lists the encoders and the JSON files. */
         fun of(sums: String): ModelFiles? {
             val names = checksums(sums).keys
             if (!names.containsAll(listOf(TOKENIZER, LABELS, ACTIONS))) return null
-            fun encoder(prefix: String) =
+            val encoders =
                 names.singleOrNull {
-                    it.startsWith(prefix) && it.endsWith(TFLITE) && !it.endsWith(FLOAT)
-                }
-            return ModelFiles(encoder(REQUEST) ?: return null, encoder(ACTION) ?: return null)
+                    it.startsWith(ENCODERS) && it.endsWith(TFLITE) && !it.endsWith(FLOAT)
+                } ?: return null
+            return ModelFiles(encoders)
         }
     }
 }

@@ -105,9 +105,11 @@ private constructor(
             encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
             if (scores.size < n) scores = FloatArray(n)
             index.score(embedding, scores)
-            var max = Float.NEGATIVE_INFINITY
+            val none = calibration.noneScore
+            var max = none
             for (i in 0 until n) if (scores[i] > max) max = scores[i]
-            var sum = 0f
+            val noneWeight = exp((none - max) / calibration.temperature)
+            var sum = noneWeight
             for (i in 0 until n) {
                 val e = exp((scores[i] - max) / calibration.temperature)
                 scores[i] = e
@@ -124,9 +126,11 @@ private constructor(
                 }
             }
             val top = scores[best] / sum
-            if (index.isNone(best) || top < calibration.abstainThreshold) return Verdict.Abstain
+            if (noneWeight >= scores[best] || top < calibration.abstainThreshold) {
+                return Verdict.Abstain
+            }
             findSpans()
-            if (second >= 0 && !index.isNone(second)) {
+            if (second >= 0 && scores[second] > noneWeight) {
                 val next = scores[second] / sum
                 if (top - next < calibration.clarifyMargin) {
                     return Verdict.Ask(
@@ -194,7 +198,7 @@ private constructor(
 
         /**
          * The model from its release files: `tokenizer.json`, `labels.json`, `actions.json` and the
-         * [encoder] that runs its two `.tflite` files.
+         * [encoder] that runs its `.tflite` file.
          */
         fun load(tokenizer: String, labels: String, actions: String, encoder: Encoder) =
             ModelUnderstanding(
@@ -214,7 +218,6 @@ internal class ActionIndex(
     val actions: List<ModelAction> = entries.map { it.first }
     val size = entries.size
     private val vectors = FloatArray(size * dimension)
-    private val none = BooleanArray(size) { actions[it].intentId == BuiltInCards.NONE }
 
     init {
         entries.forEachIndexed { i, (_, vector) ->
@@ -222,8 +225,6 @@ internal class ActionIndex(
             vector.copyInto(vectors, i * dimension)
         }
     }
-
-    fun isNone(i: Int) = none[i]
 
     fun score(request: FloatArray, out: FloatArray) {
         var at = 0

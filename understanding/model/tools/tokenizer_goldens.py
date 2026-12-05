@@ -3,7 +3,7 @@
 """Writes the tokenizer golden files for :understanding:model with the model repository's own code.
 
     ~/apps/Veya-model/.venv/bin/python understanding/model/tools/tokenizer_goldens.py \
-        --model ~/apps/Veya-model --export ~/apps/Veya-model/exports/proto
+        --model ~/apps/Veya-model --export ~/apps/Veya-model/exports/phase-2.1
 
 Copies the export's tokenizer.json and writes tokenizer-goldens.jsonl beside it: one line per text with
 the ids, attention mask length and offsets that `veya_model.encoder.encode` gives (offsets converted from

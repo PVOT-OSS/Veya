@@ -67,7 +67,7 @@ object UnderstandingModels {
         buffer: (String) -> ByteBuffer,
         text: (String) -> String,
     ): ModelUnderstanding {
-        val encoder = LiteRtEncoder(buffer(files.request), buffer(files.action), threads)
+        val encoder = LiteRtEncoder(buffer(files.encoders), threads)
         return try {
             ModelUnderstanding.load(
                 text(ModelFiles.TOKENIZER),

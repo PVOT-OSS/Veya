@@ -10,7 +10,7 @@ package org.prauga.assistant.understanding.model
 class Labels(val contract: String, val tags: List<String>, val calibration: Calibration) {
     companion object {
         /** Contract versions this runtime reads (Veya-model `docs/contract.md`). */
-        val ACCEPTED_CONTRACTS = setOf("0.3")
+        val ACCEPTED_CONTRACTS = setOf("0.4")
 
         fun fromJson(text: String): Labels {
             val root = Json.obj(Json.parse(text), "labels")
@@ -24,6 +24,7 @@ class Labels(val contract: String, val tags: List<String>, val calibration: Cali
                 calibration =
                     Calibration(
                         temperature = number("temperature"),
+                        noneScore = number("none_score"),
                         abstainThreshold = number("abstain_threshold"),
                         clarifyMargin = number("clarify_margin"),
                     ),
@@ -33,12 +34,13 @@ class Labels(val contract: String, val tags: List<String>, val calibration: Cali
 }
 
 /**
- * Scores are dot products divided by [temperature], then a softmax. Abstain when `none` wins or the
- * best probability is below [abstainThreshold]; ask when the best two are less than [clarifyMargin]
- * apart; act otherwise.
+ * Scores are dot products, plus [noneScore] for doing nothing, divided by [temperature], then a
+ * softmax. Abstain when `none` wins or the best probability is below [abstainThreshold]; ask when
+ * the best two actions are less than [clarifyMargin] apart; act otherwise.
  */
 data class Calibration(
     val temperature: Float,
+    val noneScore: Float,
     val abstainThreshold: Float,
     val clarifyMargin: Float,
 ) {
@@ -62,8 +64,6 @@ data class AppCard(val action: ModelAction, val text: String)
 
 /** The built-in cards and their precomputed embeddings, from the model's `actions.json`. */
 internal object BuiltInCards {
-    const val NONE = "none"
-
     fun fromJson(text: String, dimension: Int): List<Pair<ModelAction, FloatArray>> =
         Json.list(Json.parse(text), "actions").map { entry ->
             val card = Json.obj(entry, "action")

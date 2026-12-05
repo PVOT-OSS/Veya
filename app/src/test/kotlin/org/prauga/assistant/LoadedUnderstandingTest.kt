@@ -117,8 +117,9 @@ class LoadedUnderstandingTest {
     private fun model(encoder: Encoder): ModelUnderstanding =
         ModelUnderstanding.load(
             TOKENIZER,
-            """{"contract": "0.3", "tags": ["O"], "calibration":
-                {"temperature": 0.05, "abstain_threshold": 0.5, "clarify_margin": 0.1}}""",
+            """{"contract": "0.4", "tags": ["O"], "calibration":
+                {"temperature": 0.05, "none_score": 0.5, "abstain_threshold": 0.5,
+                 "clarify_margin": 0.1}}""",
             """[{"action": "$BATTERY", "slots": [], "embedding": [1.0]}]""",
             encoder,
         )

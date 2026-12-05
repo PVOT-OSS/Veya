@@ -3,9 +3,9 @@
 """Writes the decision golden file for :understanding:model with the model repository's own code.
 
     ~/apps/Veya-model/.venv/bin/python understanding/model/tools/decision_goldens.py \
-        --model ~/apps/Veya-model --export ~/apps/Veya-model/exports/proto
+        --model ~/apps/Veya-model --export ~/apps/Veya-model/exports/phase-2.1
 
-Runs the export's int8 request encoder on LiteRT for each text and writes decision-goldens.jsonl: first the
+Runs the `request` signature of the export's int8 encoders on LiteRT for each text and writes decision-goldens.jsonl: first the
 SHA-256 of the release files the goldens hold for, then one line per text with the token ids, the request
 embedding (rounded, and decided on as rounded), the slot tag of every token in use, and what
 `veya_model.calibration.decide` and `veya_model.pairs.spans` make of them with the export's labels.json and
@@ -90,33 +90,27 @@ def main() -> None:
     actions = [c["action"] for c in cards]
     slots = {c["action"]: {s["name"] for s in c["slots"]} for c in cards}
     matrix = np.array([c["embedding"] for c in cards], dtype=np.float32).astype(np.float64)
-    request = next(
-        line.split()[1].lstrip("*")
-        for line in (args.export / "SHA256SUMS").read_text().splitlines()
-        if line.split()[1].lstrip("*").startswith("veya-request-")
+    encoders = next(
+        name
+        for name in (line.split()[1].lstrip("*") for line in (args.export / "SHA256SUMS").read_text().splitlines())
+        if name.startswith("veya-encoders-") and not name.endswith("-float.tflite")
     )
-    interpreter = Interpreter(model_path=str(args.export / request))
-    interpreter.allocate_tensors()
-    inputs = {d["name"]: d["index"] for d in interpreter.get_input_details()}
-    outputs = {d["name"]: d["index"] for d in interpreter.get_output_details()}
-
-    def tensor(names: dict, part: str) -> int:
-        return next(index for name, index in names.items() if part in name)
+    runner = Interpreter(model_path=str(args.export / encoders)).get_signature_runner("request")
+    none = cal["none_score"]
+    names = actions + [calibration.NONE]
 
     lines = [json.dumps({"release": {name: sha256(args.export / name) for name in PINNED}})]
     kept = 0
     for text in TEXTS:
         ids, mask, offsets = encoder.encode(tok, [text], encoder.REQUEST_LENGTH, pad_to_length=True)
-        interpreter.set_tensor(tensor(inputs, "input_ids"), ids.numpy().astype(np.int32))
-        interpreter.set_tensor(tensor(inputs, "attention_mask"), mask.numpy().astype(np.int32))
-        interpreter.invoke()
-        raw = interpreter.get_tensor(tensor(outputs, "embedding"))[0]
-        logits = interpreter.get_tensor(tensor(outputs, "slot_logits"))[0]
+        out = runner(input_ids=ids.numpy().astype(np.int32), attention_mask=mask.numpy().astype(np.int32))
+        raw = out["embedding"][0]
+        logits = out["slot_logits"][0]
         embedding = [float(np.float32(round(float(v), DIGITS))) for v in raw]
-        probs = calibration.softmax((matrix @ np.array(embedding)).tolist(), cal["temperature"])
+        probs = calibration.softmax((matrix @ np.array(embedding)).tolist() + [none], cal["temperature"])
         if abs(max(probs) - cal["abstain_threshold"]) < HAIR:
             continue
-        decision = calibration.decide(probs, actions, cal["abstain_threshold"], cal["clarify_margin"])
+        decision = calibration.decide(probs, names, cal["abstain_threshold"], cal["clarify_margin"])
         size = int(mask[0].sum())
         token_tags = [int(t) for t in logits.argmax(-1)[:size]]
         found = pairs.spans([tags[t] for t in token_tags], offsets[0][:size], text)

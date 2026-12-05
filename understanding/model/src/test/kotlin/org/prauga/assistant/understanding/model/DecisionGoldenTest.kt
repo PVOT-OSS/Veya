@@ -141,7 +141,7 @@ class DecisionGoldenTest {
         const val REQUEST_LENGTH = 64
         const val CARD_LENGTH = 128
         const val MODEL_DIR = "VEYA_MODEL_DIR"
-        const val RELEASE = "Veya-model/exports/proto"
+        const val RELEASE = "Veya-model/exports/phase-2.1"
         const val ACT = "act"
         const val ASK = "ask"
     }

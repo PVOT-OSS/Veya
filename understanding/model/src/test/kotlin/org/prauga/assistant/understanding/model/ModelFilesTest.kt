@@ -10,8 +10,8 @@ import org.junit.Test
 class ModelFilesTest {
     private val sums =
         """
-        ${"a".repeat(64)}  veya-request-0.1.0-proto.tflite
-        ${"b".repeat(64)}  veya-action-0.1.0-proto.tflite
+        ${"a".repeat(64)}  veya-encoders-0.2.0-p21.tflite
+        ${"b".repeat(64)}  veya-encoders-0.2.0-p21-float.tflite
         ${"c".repeat(64)}  tokenizer.json
         ${"d".repeat(64)}  actions.json
         ${"e".repeat(64)} *labels.json
@@ -20,10 +20,7 @@ class ModelFilesTest {
 
     @Test
     fun findsTheEncodersOfARelease() {
-        assertEquals(
-            ModelFiles("veya-request-0.1.0-proto.tflite", "veya-action-0.1.0-proto.tflite"),
-            ModelFiles.of(sums),
-        )
+        assertEquals(ModelFiles("veya-encoders-0.2.0-p21.tflite"), ModelFiles.of(sums))
         assertEquals("e".repeat(64), ModelFiles.checksums(sums)["labels.json"])
     }
 
@@ -31,8 +28,8 @@ class ModelFilesTest {
     fun aReleaseWithoutAnEncoderOrItsFilesIsNone() {
         assertNull(ModelFiles.of(sums.lines().drop(1).joinToString("\n")))
         assertNull(ModelFiles.of(sums.lines().dropLast(1).joinToString("\n")))
-        val floatOnly = sums.replace("proto.tflite", "proto-float.tflite")
-        assertNull(ModelFiles.of(floatOnly))
+        val twoModels = sums.replace("-float.tflite", "-copy.tflite")
+        assertNull(ModelFiles.of(twoModels))
     }
 
     @Test(expected = IllegalArgumentException::class)

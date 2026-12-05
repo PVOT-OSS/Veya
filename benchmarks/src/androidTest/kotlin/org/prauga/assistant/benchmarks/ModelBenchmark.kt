@@ -51,7 +51,7 @@ class ModelBenchmark {
     fun embedCard() {
         val files = release()
         val tokenizer = WordPiece.fromJson(File(directory, ModelFiles.TOKENIZER).readText())
-        val encoder = LiteRtEncoder(map(files.request), map(files.action))
+        val encoder = LiteRtEncoder(map(files.encoders))
         val card = Encoding(encoder.cardLength)
         val embedding = FloatArray(encoder.dimension)
         tokenizer.encode(card(0), card)

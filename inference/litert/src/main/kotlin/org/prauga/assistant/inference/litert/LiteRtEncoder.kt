@@ -9,24 +9,28 @@ import java.nio.FloatBuffer
 import java.nio.IntBuffer
 import org.prauga.assistant.understanding.model.Encoder
 import org.tensorflow.lite.Interpreter
+import org.tensorflow.lite.Tensor
 
 /**
- * Veya's understanding model on LiteRT's CPU interpreter: one interpreter per encoder, each with
- * its own direct input and output buffers made once, so encoding copies the tokens in and the
- * scores out and allocates nothing of its own. [request] and [action] are the `.tflite` files,
- * memory-mapped or read into direct buffers; they must outlive this encoder.
+ * Veya's understanding model on LiteRT's CPU interpreter. The model is one `.tflite` file with a
+ * `request` and an `action` signature that share the backbone's weights; each signature runs on an
+ * interpreter of its own over the same [model] bytes, so a request never waits for a card being
+ * embedded. Each has direct input and output buffers made once, so encoding copies the tokens in
+ * and the scores out and makes no buffers of its own. [model] is memory-mapped or read into direct
+ * memory, and must outlive this encoder.
  */
-class LiteRtEncoder(request: ByteBuffer, action: ByteBuffer, threads: Int = DEFAULT_THREADS) :
-    Encoder {
-    private class Runner(model: ByteBuffer, threads: Int, slots: Boolean) {
+class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder {
+    private class Runner(model: ByteBuffer, threads: Int, private val signature: String) {
         val interpreter = Interpreter(model, Interpreter.Options().setNumThreads(threads))
-        private val idsIndex = input(IDS)
-        private val maskIndex = input(MASK)
-        val length = interpreter.getInputTensor(idsIndex).shape().last()
-        private val embeddingIndex = output(EMBEDDING)
-        val dimension = interpreter.getOutputTensor(embeddingIndex).shape().last()
-        private val slotIndex = if (slots) output(SLOTS) else -1
-        val tags = if (slots) interpreter.getOutputTensor(slotIndex).shape().last() else 0
+
+        init {
+            require(signature in interpreter.signatureKeys) { "Model has no signature $signature" }
+        }
+
+        private val slots = SLOTS in interpreter.getSignatureOutputs(signature)
+        val length = input(IDS).shape().last()
+        val dimension = output(EMBEDDING).shape().last()
+        val tags = if (slots) output(SLOTS).shape().last() else 0
 
         private val ids = direct(length * Int.SIZE_BYTES)
         private val mask = direct(length * Int.SIZE_BYTES)
@@ -36,14 +40,14 @@ class LiteRtEncoder(request: ByteBuffer, action: ByteBuffer, threads: Int = DEFA
         private val embeddingFloats: FloatBuffer = embedding.asFloatBuffer()
         private val slotScores = direct(length * tags * Float.SIZE_BYTES)
         private val slotFloats: FloatBuffer = slotScores.asFloatBuffer()
-        private val inputs = arrayOfNulls<Any>(interpreter.inputTensorCount)
-        private val outputs = HashMap<Int, Any>()
+        private val inputs = HashMap<String, Any>(4)
+        private val outputs = HashMap<String, Any>(4)
 
         init {
-            inputs[idsIndex] = ids
-            inputs[maskIndex] = mask
-            outputs[embeddingIndex] = embedding
-            if (slots) outputs[slotIndex] = slotScores
+            inputs[IDS] = ids
+            inputs[MASK] = mask
+            outputs[EMBEDDING] = embedding
+            if (slots) outputs[SLOTS] = slotScores
         }
 
         fun run(
@@ -60,7 +64,7 @@ class LiteRtEncoder(request: ByteBuffer, action: ByteBuffer, threads: Int = DEFA
             mask.rewind()
             embedding.rewind()
             slotScores.rewind()
-            interpreter.runForMultipleInputsOutputs(inputs, outputs)
+            interpreter.runSignature(inputs, outputs, signature)
             embeddingFloats.clear()
             embeddingFloats.get(embeddingOut, 0, dimension)
             if (slotsOut != null) {
@@ -69,24 +73,25 @@ class LiteRtEncoder(request: ByteBuffer, action: ByteBuffer, threads: Int = DEFA
             }
         }
 
-        private fun input(name: String): Int =
-            (0 until interpreter.inputTensorCount).firstOrNull {
-                interpreter.getInputTensor(it).name().contains(name)
-            } ?: throw IllegalArgumentException("Model has no input $name")
+        private fun input(name: String): Tensor =
+            requireNotNull(interpreter.getInputTensorFromSignature(name, signature)) {
+                "Signature $signature has no input $name"
+            }
 
-        private fun output(name: String): Int =
-            (0 until interpreter.outputTensorCount).firstOrNull {
-                interpreter.getOutputTensor(it).name().contains(name)
-            } ?: throw IllegalArgumentException("Model has no output $name")
+        private fun output(name: String): Tensor =
+            requireNotNull(interpreter.getOutputTensorFromSignature(name, signature)) {
+                "Signature $signature has no output $name"
+            }
 
         private fun direct(bytes: Int): ByteBuffer =
             ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder())
     }
 
-    private val requestRunner = Runner(request, threads, slots = true)
-    private val actionRunner = Runner(action, threads, slots = false)
+    private val requestRunner = Runner(model, threads, REQUEST)
+    private val actionRunner = Runner(model.duplicate(), threads, ACTION)
 
     init {
+        require(requestRunner.tags > 0) { "Signature $REQUEST has no output $SLOTS" }
         require(requestRunner.dimension == actionRunner.dimension) {
             "Request and action embeddings differ in size"
         }
@@ -115,6 +120,8 @@ class LiteRtEncoder(request: ByteBuffer, action: ByteBuffer, threads: Int = DEFA
     companion object {
         /** One thread, as the model repository measures it; the benchmark compares two. */
         const val DEFAULT_THREADS = 1
+        private const val REQUEST = "request"
+        private const val ACTION = "action"
         private const val IDS = "input_ids"
         private const val MASK = "attention_mask"
         private const val EMBEDDING = "embedding"

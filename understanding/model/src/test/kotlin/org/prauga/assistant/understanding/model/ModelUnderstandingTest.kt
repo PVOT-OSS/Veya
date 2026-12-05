@@ -48,13 +48,14 @@ class ModelUnderstandingTest {
         encoder: FakeEncoder,
         threshold: Float = 0.6f,
         margin: Float = 0.1f,
-        contract: String = "0.3",
+        none: Float = 0.5f,
+        contract: String = "0.4",
     ): ModelUnderstanding {
         val labels =
             """
             {"contract": "$contract", "tags": [${TAGS.joinToString { "\"$it\"" }}],
-             "calibration": {"temperature": 0.05, "abstain_threshold": $threshold,
-                             "clarify_margin": $margin}}
+             "calibration": {"temperature": 0.05, "none_score": $none,
+                             "abstain_threshold": $threshold, "clarify_margin": $margin}}
             """
         val actions =
             BUILT_IN.joinToString(",", "[", "]") { (id, slots, vector) ->
@@ -133,7 +134,8 @@ class ModelUnderstandingTest {
     fun neverOffersNothingAsAChoice() {
         val encoder = FakeEncoder()
         encoder.request = mix(0, 3)
-        val verdict = model(encoder, threshold = 0.3f).understand(Utterance("timer or not"))
+        val verdict =
+            model(encoder, threshold = 0.3f, none = 0.7f).understand(Utterance("timer or not"))
         assertEquals("command.timer", (verdict as Verdict.Act).intentId)
     }
 
@@ -210,7 +212,6 @@ class ModelUnderstandingTest {
                 Triple("command.timer", listOf("subject"), floatArrayOf(1f, 0f, 0f, 0f, 0f)),
                 Triple("device.battery", emptyList(), floatArrayOf(0f, 1f, 0f, 0f, 0f)),
                 Triple("compose.message", listOf("to", "body"), floatArrayOf(0f, 0f, 1f, 0f, 0f)),
-                Triple("none", emptyList(), floatArrayOf(0f, 0f, 0f, 1f, 0f)),
             )
     }
 }
