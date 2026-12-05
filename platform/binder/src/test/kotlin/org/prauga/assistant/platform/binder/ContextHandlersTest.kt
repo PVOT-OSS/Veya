@@ -203,7 +203,10 @@ class ContextHandlersTest {
     fun aDeclaredTypeIsUnderstood() {
         registerApps()
         assertEquals(VocabularyHandler.ID, resolve("search texts for dinner")?.match?.intentId)
+        assertEquals(VocabularyHandler.ID, resolve("what's on my texts")?.match?.intentId)
+        assertEquals(VocabularyHandler.ID, resolve("read me my texts")?.match?.intentId)
         assertEquals(Resolution.NoMatch, intents.resolve("search for dinner"))
+        assertEquals(Resolution.NoMatch, intents.resolve("what's on tv"))
     }
 
     @Test

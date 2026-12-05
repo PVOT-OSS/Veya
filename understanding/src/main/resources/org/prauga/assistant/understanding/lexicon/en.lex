@@ -257,7 +257,7 @@ airplane | airplane mode | flight mode
 # ---------------------------------------------------------------------------------------------
 
 [words vocabulary.filler]
-any | show | show me | find | list | get | give me | search | search for | do i have | do i have any | are there | are there any | what are | what are my | my | all | all my | the | latest | recent
+any | show | show me | find | list | get | give me | search | search for | do i have | do i have any | are there | are there any | what are | what are my | my | all | all my | the | latest | recent | what's on | whats on | what is on | what's in | whats in | what is in | read | read me | tell me
 
 [words vocabulary.link]
 from | by | with | about | for | named | called | mentioning | containing | on | of

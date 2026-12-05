@@ -208,6 +208,8 @@ class LexiconTest {
                 "convert 212 f to celsius",
                 "square root of 81",
                 "search my phone for milk",
+                "what's on my notes",
+                "read me my unread messages",
                 "look up dentist on my phone",
                 "find sam in my contacts",
                 "search spotify for jazz",
