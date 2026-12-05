@@ -26,6 +26,7 @@ private constructor(
     private val builtIn: List<Pair<ModelAction, FloatArray>>,
 ) : Understanding, Closeable {
     private val calibration = labels.calibration
+    private val writerThreshold = labels.needsWriterThreshold
     private val dimension = encoder.dimension
     private val tagCount = encoder.tags
 
@@ -102,7 +103,7 @@ private constructor(
             val n = index.size
             if (n == 0) return Verdict.Abstain
             tokenizer.encode(text, request)
-            encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
+            val writes = encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
             if (scores.size < n) scores = FloatArray(n)
             index.score(embedding, scores)
             val none = calibration.noneScore
@@ -127,7 +128,7 @@ private constructor(
             }
             val top = scores[best] / sum
             if (noneWeight >= scores[best] || top < calibration.abstainThreshold) {
-                return Verdict.Abstain
+                return if (writes >= writerThreshold) write(writes, utterance) else Verdict.Abstain
             }
             findSpans()
             if (second >= 0 && scores[second] > noneWeight) {
@@ -185,6 +186,10 @@ private constructor(
         return Verdict.Act(action.intentId, confidence.coerceIn(0f, 1f), entities)
     }
 
+    /** Nothing Veya does fits, but the writer could answer: hand it the request as typed. */
+    private fun write(probability: Float, utterance: Utterance): Verdict.Act =
+        Verdict.Act(WRITER_ACTION, probability.coerceIn(0f, 1f), mapOf(SUBJECT to utterance.raw))
+
     /** [value] with the capitals the user typed, when it appears in [raw]. */
     private fun original(raw: String, value: String): String {
         val start = raw.indexOf(value, ignoreCase = true)
@@ -194,6 +199,12 @@ private constructor(
     override fun close() = encoder.close()
 
     companion object {
+        /** The action for open-ended requests the optional writer answers. */
+        const val WRITER_ACTION = "writer.answer"
+
+        /** The slot that carries the request to the writer. */
+        const val SUBJECT = "subject"
+
         private const val BEGIN = "B-"
 
         /**

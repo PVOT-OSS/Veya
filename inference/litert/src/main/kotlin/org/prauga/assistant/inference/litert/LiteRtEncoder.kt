@@ -27,7 +27,9 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
             require(signature in interpreter.signatureKeys) { "Model has no signature $signature" }
         }
 
-        private val slots = SLOTS in interpreter.getSignatureOutputs(signature)
+        private val outputNames = interpreter.getSignatureOutputs(signature)
+        private val slots = SLOTS in outputNames
+        private val writes = WRITER in outputNames
         val length = input(IDS).shape().last()
         val dimension = output(EMBEDDING).shape().last()
         val tags = if (slots) output(SLOTS).shape().last() else 0
@@ -40,6 +42,7 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
         private val embeddingFloats: FloatBuffer = embedding.asFloatBuffer()
         private val slotScores = direct(length * tags * Float.SIZE_BYTES)
         private val slotFloats: FloatBuffer = slotScores.asFloatBuffer()
+        private val writer = direct(Float.SIZE_BYTES)
         private val inputs = HashMap<String, Any>(4)
         private val outputs = HashMap<String, Any>(4)
 
@@ -48,6 +51,7 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
             inputs[MASK] = mask
             outputs[EMBEDDING] = embedding
             if (slots) outputs[SLOTS] = slotScores
+            if (writes) outputs[WRITER] = writer
         }
 
         fun run(
@@ -55,7 +59,7 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
             maskIn: IntArray,
             embeddingOut: FloatArray,
             slotsOut: FloatArray?,
-        ) {
+        ): Float {
             idsInts.clear()
             idsInts.put(idsIn, 0, length)
             maskInts.clear()
@@ -64,6 +68,7 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
             mask.rewind()
             embedding.rewind()
             slotScores.rewind()
+            writer.rewind()
             interpreter.runSignature(inputs, outputs, signature)
             embeddingFloats.clear()
             embeddingFloats.get(embeddingOut, 0, dimension)
@@ -71,6 +76,7 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
                 slotFloats.clear()
                 slotFloats.get(slotsOut, 0, length * tags)
             }
+            return if (writes) writer.getFloat(0) else 0f
         }
 
         private fun input(name: String): Tensor =
@@ -107,10 +113,11 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
         mask: IntArray,
         embedding: FloatArray,
         slotLogits: FloatArray,
-    ) = requestRunner.run(ids, mask, embedding, slotLogits)
+    ): Float = requestRunner.run(ids, mask, embedding, slotLogits)
 
-    override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) =
+    override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) {
         actionRunner.run(ids, mask, embedding, null)
+    }
 
     override fun close() {
         requestRunner.interpreter.close()
@@ -126,5 +133,6 @@ class LiteRtEncoder(model: ByteBuffer, threads: Int = DEFAULT_THREADS) : Encoder
         private const val MASK = "attention_mask"
         private const val EMBEDDING = "embedding"
         private const val SLOTS = "slot_logits"
+        private const val WRITER = "needs_writer"
     }
 }

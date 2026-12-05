@@ -100,10 +100,11 @@ class LoadedUnderstandingTest {
             mask: IntArray,
             embedding: FloatArray,
             slotLogits: FloatArray,
-        ) {
+        ): Float {
             requests++
             check(!requestsFail) { "interpreter failed" }
             embedding[0] = 1f
+            return 0f
         }
 
         override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) {

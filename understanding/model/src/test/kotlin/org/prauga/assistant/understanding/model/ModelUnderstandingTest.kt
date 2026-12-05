@@ -22,6 +22,7 @@ class ModelUnderstandingTest {
         override val tags = TAGS.size
         var request = FloatArray(dimension)
         var tagAt: (Int) -> Int = { 0 }
+        var writes = 0f
         val cards = ArrayDeque<FloatArray>()
         var embeddedCards = 0
 
@@ -30,10 +31,11 @@ class ModelUnderstandingTest {
             mask: IntArray,
             embedding: FloatArray,
             slotLogits: FloatArray,
-        ) {
+        ): Float {
             request.copyInto(embedding)
             slotLogits.fill(0f)
             for (i in 0 until requestLength) slotLogits[i * tags + tagAt(i)] = 1f
+            return writes
         }
 
         override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) {
@@ -54,6 +56,7 @@ class ModelUnderstandingTest {
         val labels =
             """
             {"contract": "$contract", "tags": [${TAGS.joinToString { "\"$it\"" }}],
+             "needs_writer_threshold": 0.5,
              "calibration": {"temperature": 0.05, "none_score": $none,
                              "abstain_threshold": $threshold, "clarify_margin": $margin}}
             """
@@ -110,6 +113,29 @@ class ModelUnderstandingTest {
         val encoder = FakeEncoder()
         encoder.request = vector(3)
         assertEquals(Verdict.Abstain, model(encoder).understand(Utterance("why is the sky blue")))
+    }
+
+    @Test
+    fun givesTheWriterWhatNothingElseFits() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        encoder.writes = 0.9f
+        val verdict =
+            model(encoder).understand(Utterance("Write me a poem about the sea")) as Verdict.Act
+        assertEquals(ModelUnderstanding.WRITER_ACTION, verdict.intentId)
+        assertEquals(
+            mapOf(ModelUnderstanding.SUBJECT to "Write me a poem about the sea"),
+            verdict.entities,
+        )
+    }
+
+    @Test
+    fun anActionBeatsTheWriter() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(0)
+        encoder.writes = 0.9f
+        val verdict = model(encoder).understand(Utterance("timer 10 min")) as Verdict.Act
+        assertEquals("command.timer", verdict.intentId)
     }
 
     @Test

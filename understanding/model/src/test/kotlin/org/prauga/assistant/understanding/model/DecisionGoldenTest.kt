@@ -31,12 +31,13 @@ class DecisionGoldenTest {
             mask: IntArray,
             embedding: FloatArray,
             slotLogits: FloatArray,
-        ) {
+        ): Float {
             val row = requireNotNull(row)
             assertEquals(row.text, row.ids, ids.take(row.ids.size))
             row.embedding.copyInto(embedding)
             slotLogits.fill(0f)
             row.tags.forEachIndexed { i, tag -> slotLogits[i * tags + tag] = 1f }
+            return 0f
         }
 
         override fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray) =

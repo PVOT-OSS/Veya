@@ -7,10 +7,19 @@ package org.prauga.assistant.understanding.model
  * How to read the model's answers, from its `labels.json`: the BIO [tags] of its slot tagger and
  * the [calibration] fitted on validation data.
  */
-class Labels(val contract: String, val tags: List<String>, val calibration: Calibration) {
+class Labels(
+    val contract: String,
+    val tags: List<String>,
+    val calibration: Calibration,
+    /** At or above this `needs_writer` probability, a request nothing fits goes to the writer. */
+    val needsWriterThreshold: Float = NEVER,
+) {
     companion object {
         /** Contract versions this runtime reads (Veya-model `docs/contract.md`). */
         val ACCEPTED_CONTRACTS = setOf("0.4")
+
+        /** A threshold no probability reaches: without one, nothing goes to the writer. */
+        const val NEVER = 2f
 
         fun fromJson(text: String): Labels {
             val root = Json.obj(Json.parse(text), "labels")
@@ -28,6 +37,10 @@ class Labels(val contract: String, val tags: List<String>, val calibration: Cali
                         abstainThreshold = number("abstain_threshold"),
                         clarifyMargin = number("clarify_margin"),
                     ),
+                needsWriterThreshold =
+                    root["needs_writer_threshold"]?.let {
+                        Json.number(it, "needs_writer_threshold").toFloat()
+                    } ?: NEVER,
             )
         }
     }

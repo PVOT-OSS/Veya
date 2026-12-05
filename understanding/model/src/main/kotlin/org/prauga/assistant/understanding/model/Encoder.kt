@@ -24,9 +24,15 @@ interface Encoder : Closeable {
 
     /**
      * Writes the request's L2-normalised [embedding] and its [slotLogits], `[requestLength, tags]`
-     * row by row.
+     * row by row. Returns the probability that the request asks for open-ended text the writer
+     * could give (a poem, a joke, an explanation), or 0 when the model has no such head.
      */
-    fun encodeRequest(ids: IntArray, mask: IntArray, embedding: FloatArray, slotLogits: FloatArray)
+    fun encodeRequest(
+        ids: IntArray,
+        mask: IntArray,
+        embedding: FloatArray,
+        slotLogits: FloatArray,
+    ): Float
 
     /** Writes the action card's L2-normalised [embedding]. */
     fun encodeAction(ids: IntArray, mask: IntArray, embedding: FloatArray)
