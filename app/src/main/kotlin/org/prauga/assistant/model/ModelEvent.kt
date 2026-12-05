@@ -13,4 +13,6 @@ sealed interface ModelEvent {
     data object DismissOutcome : ModelEvent
 
     data object Check : ModelEvent
+
+    data object ForgetCorrections : ModelEvent
 }

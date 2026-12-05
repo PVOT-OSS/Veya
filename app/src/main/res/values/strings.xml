@@ -105,6 +105,12 @@
         <item quantity="one">Since Veya started, %1$d text the model wrote said something that wasn\'t in its source. Veya used its own text instead.</item>
         <item quantity="other">Since Veya started, %1$d texts the model wrote said something that wasn\'t in their source. Veya used its own text instead.</item>
     </plurals>
+    <plurals name="model_learned">
+        <item quantity="one">Veya learned %1$d request from the actions you picked. It stays on this phone.</item>
+        <item quantity="other">Veya learned %1$d requests from the actions you picked. They stay on this phone.</item>
+    </plurals>
+    <string name="model_learned_none">When Veya doesn\'t understand a request and you pick what you meant, it remembers that here, on this phone.</string>
+    <string name="model_forget">Forget what you taught Veya</string>
     <string name="model_check_input">The library will close early on Friday for the staff meeting and open again on Monday at nine. Books due over the weekend can be returned on Monday without a fine, and the book drop by the main door stays open the whole time.</string>
 
     <string name="history_title">Conversations</string>

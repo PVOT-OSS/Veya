@@ -47,6 +47,7 @@ import org.prauga.assistant.inference.api.ImportResult
 @Composable
 fun ModelScreen(onBack: () -> Unit, viewModel: ModelViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val learned by viewModel.learned.collectAsStateWithLifecycle()
     var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -108,6 +109,7 @@ fun ModelScreen(onBack: () -> Unit, viewModel: ModelViewModel = hiltViewModel())
                     }
                 }
             }
+            item { Learned(learned) { viewModel.onEvent(ModelEvent.ForgetCorrections) } }
         }
     }
     val target = state.models.firstOrNull { it.id == removing }
@@ -235,6 +237,22 @@ private fun Check(check: ModelCheck, onCheck: () -> Unit) {
                     MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** What Veya learned from the actions the user picked, and a way to forget it. */
+@Composable
+private fun Learned(count: Int, onForget: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        Text(
+            if (count > 0) pluralStringResource(R.plurals.model_learned, count, count)
+            else stringResource(R.string.model_learned_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onForget, enabled = count > 0) {
+            Text(stringResource(R.string.model_forget))
+        }
     }
 }
 

@@ -10,9 +10,13 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.assistant.LearnedCorrections
 
 @HiltViewModel
-class ModelViewModel @Inject constructor(private val library: ModelLibrary) : ViewModel() {
+class ModelViewModel
+@Inject
+constructor(private val library: ModelLibrary, private val corrections: LearnedCorrections) :
+    ViewModel() {
     val state: StateFlow<ModelUiState> =
         library.state.stateIn(
             viewModelScope,
@@ -20,12 +24,16 @@ class ModelViewModel @Inject constructor(private val library: ModelLibrary) : Vi
             ModelUiState(),
         )
 
+    /** How many requests Veya learned from the user's corrections. */
+    val learned: StateFlow<Int> = corrections.learned
+
     fun onEvent(event: ModelEvent) {
         when (event) {
             is ModelEvent.Import -> library.import(event.uri)
             is ModelEvent.Remove -> library.remove(event.id)
             ModelEvent.DismissOutcome -> library.dismissOutcome()
             ModelEvent.Check -> library.check()
+            ModelEvent.ForgetCorrections -> corrections.forget()
         }
     }
 
