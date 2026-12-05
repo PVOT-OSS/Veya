@@ -41,6 +41,9 @@ All of it is kept in the app's private storage on your phone:
   are never passed to any other app.
 - **Words connected apps teach Veya** (such as the names of the kinds of items they hold), so their
   questions are understood while the app is closed.
+- **News from connected apps**: an app you turned on may tell Veya that something just happened
+  ("a new message from Sam"). Veya keeps the last 50 of these per app, 500 in all, for at most 7
+  days, so it can answer "what's new". They are dropped when you turn the app off or uninstall it.
 - **An optional model file**: if you import an on-device language model, Veya copies the file you
   pick into its private storage. Veya never downloads one. The copy is left out of backups and
   transfers to a new phone; import it again there.
@@ -56,6 +59,7 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 | Set alarms (`SET_ALARM`) | To hand alarms and timers to your clock app. It does not reveal any data. |
 | Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
 | Connect to apps that support Veya (`org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`) | Veya's own permission, granted only to apps signed by the same developer, so that only Veya can connect to the sharing service inside apps that use the Veya SDK. Apps that support Veya stay off until you turn each one on, and you set the most sensitive kind of data each may share. |
+| Notifications (`POST_NOTIFICATIONS`) | Only to show a quiet notification when a connected app says something is worth telling you, and only for apps you turned notifications on for; they are all off at first. |
 | `org.prauga.assistant.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by an Android support library to keep the app's internal broadcasts private to the app. |
 
 Contacts and calendar are optional: if you deny them, everything else keeps working and Veya tells

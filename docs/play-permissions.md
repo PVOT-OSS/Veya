@@ -8,7 +8,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Drafts for Veya 0.3.0 (`org.prauga.assistant`, versionCode 300). Paste them where the Play Console
 asks; adjust wording to the field limits.
 
-Veya's release APK requests only: `READ_CONTACTS`, `READ_CALENDAR`, `SET_ALARM`, its own
+Veya's release APK requests only: `READ_CONTACTS`, `READ_CALENDAR`, `SET_ALARM`, `POST_NOTIFICATIONS`
+(quiet notes from connected apps, off until the user turns them on per app), its own
 signature permission `org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`, and the AndroidX
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. It does **not** request `INTERNET`,
 `QUERY_ALL_PACKAGES`, SMS, call log, location, microphone or storage permissions. Check this again

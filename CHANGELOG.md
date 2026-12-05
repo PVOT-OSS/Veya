@@ -46,7 +46,12 @@ The first release of Veya: an on-device, command-first assistant with no interne
 ### Connected apps
 - Apps using the Veya SDK can answer questions from their own data and teach Veya their words at
   runtime. Each app is off until you turn it on, with a limit on how sensitive its data may be.
-- SDK 0.3.0 (`org.prauga.assistant:assistant-sdk`, Apache-2.0), now in its own repository,
+- Signals: apps you turned on can tell Veya the moment something happens, over the open connection
+  or with a broadcast Veya checks against the sending app. "What's new" and "anything new from
+  <app>" list them; they are kept on the phone for 7 days at most. An app can ask to tell you now;
+  Veya then shows a quiet notification, only for apps you turned notifications on for (all off at
+  first).
+- SDK 0.4.0 (`org.prauga.assistant:assistant-sdk`, Apache-2.0, protocol 4), in its own repository,
   [Veya-sdk](https://github.com/PVOT-OSS/Veya-sdk); building Veya needs it checked out next to
   this one.
 
