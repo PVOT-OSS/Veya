@@ -12,6 +12,7 @@ import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.model.WarmUpSchedule
+import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.PackageChanges
 import timber.log.Timber
@@ -31,11 +32,13 @@ class VeyaApplication : Application() {
     @Inject lateinit var engines: LanguageEngines
 
     @Inject lateinit var warmUp: WarmUpSchedule
+    @Inject lateinit var myInformation: RoomMyInformationStore
 
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
         scope.launch { donatedContext.start() }
+        scope.launch { myInformation.load() }
         scope.launch { engines() }
         liveProviders.start()
         packageChanges.watch(liveProviders::refreshDirectory)

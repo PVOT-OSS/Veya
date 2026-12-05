@@ -13,7 +13,12 @@ import org.prauga.assistant.capabilities.R
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.understanding.Lexicon
 
-class MapCommand(context: Context, router: AppRouter, lexicon: Lexicon) :
+class MapCommand(
+    context: Context,
+    router: AppRouter,
+    lexicon: Lexicon,
+    private val relations: SavedRelations? = null,
+) :
     CapabilityCommand(
         context,
         router,
@@ -27,8 +32,13 @@ class MapCommand(context: Context, router: AppRouter, lexicon: Lexicon) :
 
     override fun request(subject: String?, match: IntentMatch): Plan? {
         val place = subject?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place)))
-        return Request(intent) { app -> context.getString(R.string.command_map_done, place, app) }
+        val saved = relations?.whole(place)
+        val intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(saved?.value ?: place)))
+        return Request(intent) { app ->
+            if (saved == null) context.getString(R.string.command_map_done, place, app)
+            else context.getString(R.string.command_map_saved_done, saved.value, saved.name, app)
+        }
     }
 
     companion object {

@@ -33,8 +33,12 @@ All of it is kept in the app's private storage on your phone:
 
 - **Conversations**: what you asked and what Veya answered, so you can look back. You can delete
   any conversation from the Conversations screen.
-- **Your settings**: which app you chose for each kind of task, which connected apps you turned on
-  and the most sensitive kind of data each may share.
+- **Your settings**: which app you chose for each kind of task, which connected apps you turned on,
+  whether Veya may run their actions, and the most sensitive kind of data each may share.
+- **My information**: the name, phone number and email address you give Veya about yourself (typed,
+  or copied from your contacts profile or a contact you pick), and the people and places you name by
+  their relation to you ("Mom is Sam Lee", "my office is 12 Main Street"). Veya uses them to answer
+  "who am I" and to know who "Mom" is. You can change or delete them on the My information screen.
 - **Data shared by connected apps**: when you turn on an app that supports Veya, items that app
   chooses to share (for example message snippets) are kept in a local index so Veya can answer
   quickly. Items expire when the sharing app says so, are removed when that app withdraws them, and
@@ -54,7 +58,7 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 
 | Permission | Why |
 | --- | --- |
-| Contacts (`READ_CONTACTS`) | To find the number when you ask Veya to call or text someone by name. Asked the first time you do so. Veya looks up only the name you said and does not copy your contacts. When you search the phone ("search my phone for Sam") and have already allowed contacts, Veya also lists the contact names that match what you searched for; a search never asks for the permission. Its answer (the name and number it found) is saved in that conversation like any other answer. |
+| Contacts (`READ_CONTACTS`) | To find the number when you ask Veya to call or text someone by name. Asked the first time you do so. Veya looks up only the name you said and does not copy your contacts. When you search the phone ("search my phone for Sam") and have already allowed contacts, Veya also lists the contact names that match what you searched for; a search never asks for the permission. Its answer (the name and number it found) is saved in that conversation like any other answer. On the My information screen, "Use my profile" and "Choose a contact" read only that one card's name, number and email address, and only when you tap them. |
 | Calendar (`READ_CALENDAR`) | To answer "what's my next meeting" and "what's on my calendar tomorrow". Asked the first time you ask. Veya reads only the events for the time you asked about and does not copy your calendar. When you search the phone and have already allowed the calendar, Veya also looks through the next 30 days of events for titles that match what you searched for; a search never asks for the permission. Its answer (the event titles and times) is saved in that conversation like any other answer. Veya cannot change your calendar; new events are added in your calendar app. |
 | Set alarms (`SET_ALARM`) | To hand alarms and timers to your clock app. It does not reveal any data. |
 | Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |

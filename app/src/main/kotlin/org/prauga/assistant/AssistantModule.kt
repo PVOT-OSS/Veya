@@ -23,14 +23,17 @@ import org.prauga.assistant.capabilities.commands.CapabilityCommands
 import org.prauga.assistant.capabilities.commands.ContactCommand
 import org.prauga.assistant.capabilities.search.PhoneSearch
 import org.prauga.assistant.context.ContextEngine
+import org.prauga.assistant.context.MyInformationStore
 import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.ConversationStore
 import org.prauga.assistant.inference.litert.UnderstandingModels
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.me.ContactCardReader
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.MemoryEngine
+import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
 import org.prauga.assistant.platform.binder.ActionPerformer
@@ -64,6 +67,18 @@ object AssistantModule {
 
     @Provides
     @Singleton
+    fun roomMyInformation(memory: MemoryEngine): RoomMyInformationStore = memory.myInformation
+
+    @Provides
+    @Singleton
+    fun myInformation(store: RoomMyInformationStore): MyInformationStore = store
+
+    @Provides
+    fun contactCardReader(@ApplicationContext context: Context): ContactCardReader =
+        ContactCardReader(context.contentResolver)
+
+    @Provides
+    @Singleton
     fun languageEngines(
         @ApplicationContext context: Context,
         preferred: PreferredApps,
@@ -75,6 +90,7 @@ object AssistantModule {
         actions: ActionStore,
         performer: ActionPerformer,
         understanding: LoadedUnderstanding,
+        myInformation: MyInformationStore,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -90,6 +106,7 @@ object AssistantModule {
                         lexicon,
                         writer = writer,
                         preferred = preferred::of,
+                        myInformation = myInformation,
                     ) +
                     ContextHandlers.create(
                         context,

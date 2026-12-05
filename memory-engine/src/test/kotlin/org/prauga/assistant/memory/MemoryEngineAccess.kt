@@ -5,4 +5,7 @@ package org.prauga.assistant.memory
 
 internal object MemoryEngineAccess {
     fun dao(memory: MemoryEngine): DonatedItemDao = memory.databaseForTests().donations()
+
+    fun myInformation(memory: MemoryEngine): RoomMyInformationStore =
+        RoomMyInformationStore(memory.databaseForTests().myInformation()) { 0L }
 }

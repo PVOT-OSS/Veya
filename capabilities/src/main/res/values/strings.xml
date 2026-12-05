@@ -167,4 +167,27 @@
     <string name="search_source_contacts">Contacts</string>
     <string name="search_source_calendar">Calendar</string>
     <string name="capability_email_example">Email sam@example.com about lunch on Friday</string>
+    <string name="command_me_name">Say your name</string>
+    <string name="command_me_number">Say your number</string>
+    <string name="command_me_email">Say your email address</string>
+    <string name="command_me_relation">Say who someone you saved is</string>
+    <string name="command_me_save">Remember who someone is to you</string>
+    <string name="me_name">You\'re %1$s.</string>
+    <string name="me_name_unknown">I don\'t know your name yet. Add it in My information, or say “my name is …”.</string>
+    <string name="me_number">Your number is %1$s.</string>
+    <string name="me_number_unknown">I don\'t have your number yet. Add it in My information, or say “my number is …”.</string>
+    <string name="me_email">Your email address is %1$s.</string>
+    <string name="me_email_unknown">I don\'t have your email address yet. Add it in My information, or say “my email is …”.</string>
+    <string name="me_relation">Your %1$s is %2$s.</string>
+    <string name="me_relation_unknown">You haven\'t told me who your %1$s is. Say “remember that … is my %1$s”.</string>
+    <string name="me_saved_relation">Saved: %2$s is your %1$s. Say “%1$s” and I\'ll know who you mean.</string>
+    <string name="me_saved_name">Saved: your name is %1$s.</string>
+    <string name="me_saved_number">Saved: your number is %1$s.</string>
+    <string name="me_saved_email">Saved: your email address is %1$s.</string>
+    <string name="me_save_unclear">I couldn\'t tell what to remember. Say “remember that Sam is my brother”.</string>
+    <string name="me_save_not_number">“%1$s” isn\'t a phone number, so I didn\'t save it.</string>
+    <string name="me_save_not_email">“%1$s” isn\'t an email address, so I didn\'t save it.</string>
+    <string name="command_call_saved_done">Opening %3$s with your %1$s (%2$s, from My information) ready to call.</string>
+    <string name="command_text_saved_done">Opening %3$s with a text to your %1$s (%2$s, from My information) ready to send.</string>
+    <string name="command_map_saved_done">Showing %1$s, your %2$s, in %3$s.</string>
 </resources>

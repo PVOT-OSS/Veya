@@ -163,6 +163,31 @@ says: Convert units
 slots: source (text), target (text)
 examples: convert {source} to {target} | how many {target} in {source} | {source} in {target}
 
+action: me.email
+says: Tell the user their own email address
+slots: none
+examples: what's my email | what is my email address | tell me my email
+
+action: me.name
+says: Tell the user their own name
+slots: none
+examples: who am i | what's my name | do you know my name
+
+action: me.number
+says: Tell the user their own phone number
+slots: none
+examples: what's my number | what is my phone number | tell me my number
+
+action: me.relation
+says: Say who or where a person or place the user saved is
+slots: relation (text)
+examples: who is my {relation} | who's my {relation} | tell me who my {relation} is
+
+action: me.relation.save
+says: Remember who or where a person or place is to the user
+slots: value (text), relation (text)
+examples: remember that {value} is my {relation} | remember my {relation} is {value} | my {relation} is {value}
+
 action: search.phone
 says: Search your phone
 slots: query (text), app (text)

@@ -35,6 +35,7 @@ private constructor(
     private val directory: EmailDirectory,
     private val writer: Writer,
     private val address: Boolean,
+    private val relations: SavedRelations?,
 ) : IntentHandler {
     private val id = if (address) ADDRESS_ID else CONTACT_ID
 
@@ -80,7 +81,8 @@ private constructor(
         if (address) 0f else matcher.closeness(utterance)
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
-        val to = match.entities[TO].orEmpty().trim()
+        val said = match.entities[TO].orEmpty().trim()
+        val to = relations?.leading(said)?.text ?: said
         if (number(to)) return IntentOutcome.Failed(context.getString(R.string.email_number, to))
         val first = to.substringBefore(' ').trimEnd(::notWord)
         val person =
@@ -205,10 +207,19 @@ private constructor(
             lexicon: Lexicon,
             directory: EmailDirectory,
             writer: Writer = Writer.None,
+            relations: SavedRelations? = null,
         ) =
             listOf(
-                EmailCommand(context, router, lexicon, directory, writer, address = false),
-                EmailCommand(context, router, lexicon, directory, writer, address = true),
+                EmailCommand(
+                    context,
+                    router,
+                    lexicon,
+                    directory,
+                    writer,
+                    address = false,
+                    relations,
+                ),
+                EmailCommand(context, router, lexicon, directory, writer, address = true, relations),
             )
     }
 }

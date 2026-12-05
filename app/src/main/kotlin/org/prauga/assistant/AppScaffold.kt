@@ -22,7 +22,9 @@ import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
 import org.prauga.assistant.history.HistoryScreen
 import org.prauga.assistant.home.HomeScreen
+import org.prauga.assistant.me.MyInformationScreen
 import org.prauga.assistant.model.ModelScreen
+import org.prauga.assistant.privacy.PrivacyScreen
 
 @Composable
 fun AppScaffold() {
@@ -53,6 +55,7 @@ fun AppScaffold() {
                     onShowApps = { open(Screen.APPS) },
                     onShowHistory = { open(Screen.HISTORY) },
                     onShowModel = { open(Screen.MODEL) },
+                    onShowPrivacy = { open(Screen.PRIVACY) },
                 )
             Screen.ASK ->
                 ConversationScreen(
@@ -81,6 +84,9 @@ fun AppScaffold() {
                 )
             Screen.APP -> AppDetailScreen(apps, app.orEmpty(), onBack = back)
             Screen.MODEL -> ModelScreen(onBack = back)
+            Screen.PRIVACY ->
+                PrivacyScreen(onBack = back, onShowMyInformation = { open(Screen.MY_INFORMATION) })
+            Screen.MY_INFORMATION -> MyInformationScreen(onBack = back)
         }
     }
 }
@@ -92,4 +98,6 @@ private enum class Screen {
     APPS,
     APP,
     MODEL,
+    PRIVACY,
+    MY_INFORMATION,
 }

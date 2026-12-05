@@ -29,6 +29,7 @@ private constructor(
     lexicon: Lexicon,
     private val directory: ContactDirectory,
     private val text: Boolean,
+    private val relations: SavedRelations?,
 ) : IntentHandler {
     private val id = if (text) TEXT_ID else CALL_ID
 
@@ -57,7 +58,18 @@ private constructor(
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
-        val subject = match.entities[SUBJECT].orEmpty()
+        val said = match.entities[SUBJECT].orEmpty()
+        val saved = relations?.leading(said)
+        if (saved != null) {
+            PhoneNumbers.read(saved.relation.value)?.let { number ->
+                return open(
+                    ContactMatch.Found.One(saved.relation.name, number, saved.rest),
+                    match,
+                    saved = true,
+                )
+            }
+        }
+        val subject = saved?.text ?: said
         val person =
             when (val found = ContactMatch.find(subject, directory)) {
                 is ContactMatch.Found.One -> found
@@ -81,8 +93,20 @@ private constructor(
                         context.getString(R.string.contact_not_found, subject)
                     )
             }
-        if (!text && person.rest.isNotEmpty())
-            return IntentOutcome.Failed(context.getString(R.string.contact_not_found, subject))
+        return open(person, match, saved = false)
+    }
+
+    /** Opens the dialer or a messaging app for [person]; [saved] when My information named them. */
+    private fun open(
+        person: ContactMatch.Found.One,
+        match: IntentMatch,
+        saved: Boolean,
+    ): IntentOutcome {
+        if (!text && person.rest.isNotEmpty()) {
+            return IntentOutcome.Failed(
+                context.getString(R.string.contact_not_found, match.entities[SUBJECT].orEmpty())
+            )
+        }
         val intent =
             if (text) {
                 Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", person.value, null)).also {
@@ -101,8 +125,12 @@ private constructor(
             is AppRouter.Opened.App ->
                 IntentOutcome.Reply(
                     context.getString(
-                        if (text) R.string.command_text_contact_done
-                        else R.string.command_call_contact_done,
+                        when {
+                            saved && text -> R.string.command_text_saved_done
+                            saved -> R.string.command_call_saved_done
+                            text -> R.string.command_text_contact_done
+                            else -> R.string.command_call_contact_done
+                        },
                         person.name,
                         person.value,
                         opened.label,
@@ -178,10 +206,11 @@ private constructor(
             router: AppRouter,
             lexicon: Lexicon,
             directory: ContactDirectory,
+            relations: SavedRelations? = null,
         ) =
             listOf(
-                ContactCommand(context, router, lexicon, directory, text = false),
-                ContactCommand(context, router, lexicon, directory, text = true),
+                ContactCommand(context, router, lexicon, directory, text = false, relations),
+                ContactCommand(context, router, lexicon, directory, text = true, relations),
             )
     }
 }

@@ -7,8 +7,15 @@ import android.content.Context
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.core.ConversationStore
 
-class MemoryEngine private constructor(private val database: MemoryDatabase) {
+class MemoryEngine
+private constructor(
+    private val database: MemoryDatabase,
+    clock: () -> Long = System::currentTimeMillis,
+) {
     val conversations: ConversationStore = RoomConversationStore(database)
+
+    val myInformation: RoomMyInformationStore =
+        RoomMyInformationStore(database.myInformation(), clock)
 
     fun donatedContext(
         engine: ContextEngine,

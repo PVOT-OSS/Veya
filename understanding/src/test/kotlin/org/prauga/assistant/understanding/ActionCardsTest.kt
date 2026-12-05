@@ -192,6 +192,8 @@ class ActionCardsTest {
                 "to" to "sam",
                 "about" to "lunch",
                 "body" to "running late",
+                "relation" to "mom",
+                "value" to "jane doe",
                 "command.timer/subject" to "10 minutes",
                 "command.alarm/subject" to "7am",
                 "command.alarms/subject" to "tomorrow",

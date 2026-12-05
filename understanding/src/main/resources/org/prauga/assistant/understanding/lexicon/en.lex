@@ -887,6 +887,45 @@ call | text | message | email | reply | send | bring | come | join | meet | reme
 enjoy | stay | safe | congrats | congratulations | welcome | pm | fyi | asap | re
 
 # ---------------------------------------------------------------------------------------------
+# My information: the user's own card, and the people and places they name by relation
+# ---------------------------------------------------------------------------------------------
+
+[words me.possessive]   # "call my mom": dropped before a saved relation
+my | our
+
+[words me.field.name]   # "my name is …" fills the user's card, not a relation
+name | full name
+
+[words me.field.phone]
+number | phone number | mobile number | cell number | phone | mobile | cell
+
+[words me.field.email]
+email | email address | e-mail | e-mail address
+
+[words me.not.relation]   # "my battery is low" is about the phone, not someone to remember
+battery | wifi | wi-fi | bluetooth | internet | connection | signal | data | screen | storage
+memory | torch | flashlight | alarm | timer | volume | location | camera | question | problem
+
+[intent me.name]
+0.95 (who am i|what's my name|what is my name|whats my name|do you know my name|do you know who i am|tell me my name)
+
+[intent me.number]
+0.95 (what's|what is|whats|tell me) my( own)?( phone| mobile| cell)? number
+
+[intent me.email]
+0.95 (what's|what is|whats|tell me) my( own)? (email|e-mail)( address)?
+
+[intent me.relation]   # one to three words, so longer questions keep theirs
+0.9 (who's|who is|tell me who's|tell me who is) my {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}}
+0.9 (tell me )?who my {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is
+
+[intent me.relation.save]   # {value} is who or where: a contact's name, a number or an address
+0.95 remember( that)? {value} is my {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}}
+0.95 remember( that)? my {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is( at)? {value}
+0.9 remember( that)? {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is (?!my )(at )?{value}
+0.9 my (?!<me.not.relation>\b){relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is( at)? {value}
+
+# ---------------------------------------------------------------------------------------------
 # Action cards: how each built-in action reads to the on-device model. `says` is its name,
 # `slot <name>: <kind>` the kind of one of its phrases' slots (text when not given), `example` a
 # request that means it, with `{slot}` where a slot's value goes. Kinds: text, number, duration,
@@ -1182,3 +1221,36 @@ example: reply to {to}
 example: reply to {to} saying {body}
 example: what should i reply to {to}
 example: suggest some replies for {to}
+
+[card me.name]
+says: Tell the user their own name
+example: who am i
+example: what's my name
+example: do you know my name
+
+[card me.number]
+says: Tell the user their own phone number
+example: what's my number
+example: what is my phone number
+example: tell me my number
+
+[card me.email]
+says: Tell the user their own email address
+example: what's my email
+example: what is my email address
+example: tell me my email
+
+[card me.relation]
+says: Say who or where a person or place the user saved is
+slot relation: text
+example: who is my {relation}
+example: who's my {relation}
+example: tell me who my {relation} is
+
+[card me.relation.save]
+says: Remember who or where a person or place is to the user
+slot value: text
+slot relation: text
+example: remember that {value} is my {relation}
+example: remember my {relation} is {value}
+example: my {relation} is {value}

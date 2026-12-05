@@ -141,4 +141,29 @@
     <string name="history_empty">No conversations yet</string>
     <string name="history_error_title">Couldn\'t load conversations</string>
     <string name="history_error_message">Try again in a moment.</string>
+    <string name="action_privacy">Privacy</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_body">Everything Veya knows about you stays on this phone. See it, change it or delete it here.</string>
+    <string name="privacy_me_summary">Your own card and the people and places you named, like “Mom” or “my office”.</string>
+
+    <string name="me_title">My information</string>
+    <string name="me_body">Veya uses this to answer “who am I” and to know who you mean by “Mom” or where “my office” is. It never leaves this phone.</string>
+    <string name="me_card_title">You</string>
+    <string name="me_field_name">Name</string>
+    <string name="me_field_phone">Phone number</string>
+    <string name="me_field_email">Email address</string>
+    <string name="me_use_profile">Use my profile</string>
+    <string name="me_use_contact">Choose a contact</string>
+    <string name="me_save">Save</string>
+    <string name="me_no_card">That card has nothing Veya can use.</string>
+    <string name="me_relations_title">People and places</string>
+    <string name="me_relations_hint">Name someone or somewhere by what they are to you. You can also tell Veya: “remember that Sam is my brother” or “my office is 12 Main Street”.</string>
+    <string name="me_relation_name">What they are to you, like Mom or office</string>
+    <string name="me_relation_value">Who or where: a contact\'s name, a number or an address</string>
+    <string name="me_relation_add">Add</string>
+    <string name="me_relation_incomplete">Fill in both fields to add someone.</string>
+    <string name="me_relation_remove">Remove %1$s</string>
+    <string name="me_clear">Delete my information</string>
+    <string name="me_clear_title">Delete your information?</string>
+    <string name="me_clear_body">Your card and every person and place you saved are deleted from this phone.</string>
 </resources>

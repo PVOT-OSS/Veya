@@ -297,6 +297,21 @@ class LexiconTest {
                 "any news",
                 "what did i miss",
                 "what happened in messages",
+                "who am i",
+                "what's my name",
+                "what's my number",
+                "what is my phone number",
+                "what's my email address",
+                "who is my mom",
+                "who's my brother",
+                "tell me who my boss is",
+                "remember that sam lee is my brother",
+                "remember my office is 12 main st",
+                "remember mom is jane doe",
+                "my office is at 12 main st",
+                "my name is alex",
+                "call my mom",
+                "directions to my office",
             )
         val ids =
             listOf(
@@ -343,6 +358,11 @@ class LexiconTest {
                 "compose.reply",
                 "writer.answer",
                 "context.signals",
+                "me.name",
+                "me.number",
+                "me.email",
+                "me.relation",
+                "me.relation.save",
             )
         var matched = 0
         ids.forEach { id ->

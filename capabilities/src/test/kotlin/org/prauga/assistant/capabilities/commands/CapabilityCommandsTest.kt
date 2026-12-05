@@ -27,6 +27,7 @@ import org.junit.runner.RunWith
 import org.prauga.assistant.capabilities.Capability
 import org.prauga.assistant.capabilities.R
 import org.prauga.assistant.capabilities.example
+import org.prauga.assistant.context.MyCard
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.PlatformGate
@@ -85,10 +86,18 @@ class CapabilityCommandsTest {
             person.name.split(' ').any { it.startsWith(word, ignoreCase = true) }
         }
     }
+    private val me = FakeMyInformationStore()
     private val engine =
         IntentEngine(
             DeviceHandlers.create(context, lexicon) +
-                CapabilityCommands.create(context, lexicon, { now }, contacts, emails),
+                CapabilityCommands.create(
+                    context,
+                    lexicon,
+                    { now },
+                    contacts,
+                    emails,
+                    myInformation = me,
+                ),
             gate,
             Utterance.Fillers.of(lexicon),
         )
@@ -455,9 +464,13 @@ class CapabilityCommandsTest {
         app("net.osmand", "OsmAnd", filter(Intent.ACTION_VIEW, scheme = "geo"))
         val preferring =
             IntentEngine(
-                CapabilityCommands.create(context, lexicon, { now }, contacts) {
-                    if (it == Capability.MAP) "net.osmand" else null
-                },
+                CapabilityCommands.create(
+                    context,
+                    lexicon,
+                    { now },
+                    contacts,
+                    preferred = { if (it == Capability.MAP) "net.osmand" else null },
+                ),
                 gate,
                 Utterance.Fillers.of(lexicon),
             )
@@ -779,5 +792,106 @@ class CapabilityCommandsTest {
         assertEquals(TimerCommand.ID, intentOf("add a 10 minute timer"))
         val asked = engine.resolve("add a timer") as Resolution.MissingParameter
         assertEquals(TimerCommand.ID, asked.candidate.match.intentId)
+    }
+
+    @Test
+    fun understandsQuestionsAboutTheUserAndWhatTheySaved() {
+        listOf(
+                "who am i" to "me.name",
+                "what's my name" to "me.name",
+                "what's my number" to "me.number",
+                "what is my phone number" to "me.number",
+                "what's my email address" to "me.email",
+                "who is my mom" to "me.relation",
+                "remember that Sam Lee is my brother" to "me.relation.save",
+                "remember my office is 12 Main St" to "me.relation.save",
+                "remember mom is Jane Doe" to "me.relation.save",
+                "my office is at 12 Main St" to "me.relation.save",
+                "my name is Alex" to "me.relation.save",
+                "call my mom" to ContactCommand.CALL_ID,
+                "directions to my office" to MapCommand.ID,
+                "what's my battery" to "device.battery",
+                "my battery is low" to "device.battery",
+            )
+            .forEach { (text, id) -> assertEquals(text, id, intentOf(text)) }
+    }
+
+    @Test
+    fun savesWhatTheUserSaysAndAnswersFromIt() {
+        val unknown = run("who am i") as IntentOutcome.Reply
+        assertEquals(context.getString(R.string.me_name_unknown), unknown.text)
+        val saved = run("remember that Sam Lee is my brother") as IntentOutcome.Reply
+        assertEquals(
+            context.getString(R.string.me_saved_relation, "brother", "Sam Lee"),
+            saved.text,
+        )
+        assertEquals("Sam Lee", me.current.value.relation("brother")?.value)
+        run("My name is Alex Doe.")
+        run("my number is +1 555 0199")
+        assertEquals(MyCard("Alex Doe", "+1 555 0199", ""), me.current.value.card)
+        assertEquals(
+            context.getString(R.string.me_name, "Alex Doe"),
+            (run("who am i") as IntentOutcome.Reply).text,
+        )
+        assertEquals(
+            context.getString(R.string.me_number, "+1 555 0199"),
+            (run("what's my number") as IntentOutcome.Reply).text,
+        )
+        assertEquals(
+            context.getString(R.string.me_relation, "brother", "Sam Lee"),
+            (run("who is my brother") as IntentOutcome.Reply).text,
+        )
+        assertEquals(
+            context.getString(R.string.me_relation_unknown, "sister"),
+            (run("who's my sister") as IntentOutcome.Reply).text,
+        )
+    }
+
+    @Test
+    fun aCardFieldOnlyTakesAValueOfItsKind() {
+        assertTrue(run("my phone is lost") is IntentOutcome.Failed)
+        assertTrue(run("my email is broken") is IntentOutcome.Failed)
+        assertTrue(me.current.value.card.isEmpty)
+    }
+
+    @Test
+    fun callsAndTextsTheSavedRelationBeforeSearchingContacts() {
+        app("com.android.dialer", "Phone", filter(Intent.ACTION_DIAL, scheme = "tel"))
+        app("com.android.messaging", "Messaging", filter(Intent.ACTION_SENDTO, scheme = "smsto"))
+        run("call mom")
+        assertEquals("+15550200", started().data?.schemeSpecificPart)
+        run("remember that Sam Lee is my mom")
+        run("call mom")
+        assertEquals("+15550102", started().data?.schemeSpecificPart)
+        run("text my mom saying on my way")
+        val text = started()
+        assertEquals("+15550102", text.data?.schemeSpecificPart)
+        assertEquals("on my way", text.getStringExtra("sms_body"))
+        run("remember that 555 0100 is my dentist")
+        val call = run("call my dentist") as IntentOutcome.Reply
+        assertEquals("5550100", started().data?.schemeSpecificPart)
+        assertEquals(
+            context.getString(R.string.command_call_saved_done, "dentist", "5550100", "Phone"),
+            call.text,
+        )
+    }
+
+    @Test
+    fun directionsToASavedPlaceUseItsAddress() {
+        app("app.organicmaps", "Organic Maps", filter(Intent.ACTION_VIEW, scheme = "geo"))
+        run("my office is 12 Main St")
+        val outcome = run("directions to my office") as IntentOutcome.Reply
+        assertEquals("geo:0,0?q=12%20Main%20St", started().dataString)
+        assertEquals(
+            context.getString(
+                R.string.command_map_saved_done,
+                "12 Main St",
+                "office",
+                "Organic Maps",
+            ),
+            outcome.text,
+        )
+        run("directions to the office party")
+        assertEquals("geo:0,0?q=the%20office%20party", started().dataString)
     }
 }
