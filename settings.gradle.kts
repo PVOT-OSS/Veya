@@ -59,6 +59,11 @@ include(":understanding:model")
 
 include(":benchmarks")
 
-include(":assistant-sdk")
+// The SDK lives in its own Apache-2.0 repository, checked out next to this one.
+includeBuild(providers.gradleProperty("veyaSdkDir").orElse("../Veya-sdk").get()) {
+    dependencySubstitution {
+        substitute(module("org.prauga.assistant:assistant-sdk")).using(project(":sdk"))
+    }
+}
 
 providers.gradleProperty("pvotLibDir").orNull?.let { includeBuild(it) }
