@@ -95,8 +95,9 @@ class LiveProviders(
 
     /**
      * Connects to [packageName] when needed and asks it to run [actionId], all within
-     * [timeoutMillis]. Only for apps the user turned on. Running out of time before the request
-     * reached the app is [ActionRun.Unreachable]: the user then knows nothing was done.
+     * [timeoutMillis]. Only for apps the user turned on and lets run actions. Running out of time
+     * before the request reached the app is [ActionRun.Unreachable]: the user then knows nothing
+     * was done.
      */
     override suspend fun perform(
         packageName: String,
@@ -104,7 +105,7 @@ class LiveProviders(
         slots: Map<String, String>,
         timeoutMillis: Long,
     ): ActionRun {
-        if (!grants.isEnabled(packageName)) return ActionRun.NotEnabled
+        if (!grants.runsActions(packageName)) return ActionRun.NotEnabled
         val component =
             discovered.value.firstOrNull { it.packageName == packageName }
                 ?: return ActionRun.Unreachable
@@ -129,6 +130,10 @@ class LiveProviders(
         discovered.value.all {
             !grants.isEnabled(it.packageName) || connections[it.packageName]?.provider != null
         }
+
+    /** True for a provider that is a connected app itself, not what it donated earlier. */
+    fun isLive(descriptor: ContextProviderDescriptor): Boolean =
+        descriptor.id == RemoteContextProvider.idFor(descriptor.packageName)
 
     fun invalidate(packageName: String) {
         engine.invalidate(RemoteContextProvider.idFor(packageName))

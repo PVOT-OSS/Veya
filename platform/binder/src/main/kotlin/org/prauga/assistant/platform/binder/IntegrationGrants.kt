@@ -39,6 +39,8 @@ class IntegrationGrants(context: Context) : ContextGrants, IntegrationAccess {
 
     override fun isEnabled(packageName: String): Boolean = grant(packageName).enabled
 
+    fun runsActions(packageName: String): Boolean = grant(packageName).runsActions
+
     fun grant(packageName: String): ContextGrant = grants[packageName] ?: ContextGrant.Denied
 
     fun set(packageName: String, grant: ContextGrant) {
@@ -47,6 +49,7 @@ class IntegrationGrants(context: Context) : ContextGrants, IntegrationAccess {
         preferences.edit {
             putBoolean(ENABLED_PREFIX + packageName, grant.enabled)
             putInt(CEILING_PREFIX + packageName, encode(grant.maxSensitivity))
+            putBoolean(ACTIONS_PREFIX + packageName, grant.actions)
         }
     }
 
@@ -55,6 +58,7 @@ class IntegrationGrants(context: Context) : ContextGrants, IntegrationAccess {
             ContextGrant(
                 enabled = preferences.getBoolean(ENABLED_PREFIX + packageName, false),
                 maxSensitivity = decode(preferences.getInt(CEILING_PREFIX + packageName, PUBLIC)),
+                actions = preferences.getBoolean(ACTIONS_PREFIX + packageName, true),
             )
     }
 
@@ -62,6 +66,7 @@ class IntegrationGrants(context: Context) : ContextGrants, IntegrationAccess {
         const val FILE = "integrations"
         const val ENABLED_PREFIX = "enabled."
         const val CEILING_PREFIX = "ceiling."
+        const val ACTIONS_PREFIX = "actions."
         const val PUBLIC = 0
         const val PERSONAL = 1
         const val SENSITIVE = 2

@@ -31,7 +31,7 @@ sealed interface ActionRun {
     /** The app is not installed, not reachable, or went away mid-request. */
     data object Unreachable : ActionRun
 
-    /** The user has not turned the app on in Integrations. */
+    /** The user has not turned the app on, or not let Veya run its actions. */
     data object NotEnabled : ActionRun
 }
 

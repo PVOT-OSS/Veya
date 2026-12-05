@@ -82,7 +82,7 @@ The debug build installs as `org.prauga.assistant.dev` next to a release build.
 
 | Module | What it holds |
 | --- | --- |
-| `:app` | Compose UI (home, Ask Veya, conversations, integrations) and Hilt wiring |
+| `:app` | Compose UI (home, Ask Veya, conversations, apps) and Hilt wiring |
 | `:understanding` | Language data and parsers: the lexicon (`lexicon/<lang>.lex`), numbers, times, durations, dates, arithmetic, units |
 | `:intent-engine` | Utterance normalisation, pattern matching with confidence, ambiguity and missing details |
 | `:assistant-core` | Turns a message into assistant events; conversation store contract |

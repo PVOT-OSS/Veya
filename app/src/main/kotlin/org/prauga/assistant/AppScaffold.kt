@@ -14,19 +14,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import org.prauga.assistant.apps.AppDetailScreen
+import org.prauga.assistant.apps.AppsScreen
+import org.prauga.assistant.apps.AppsViewModel
 import org.prauga.assistant.conversation.ConversationEvent
 import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
 import org.prauga.assistant.history.HistoryScreen
 import org.prauga.assistant.home.HomeScreen
-import org.prauga.assistant.integrations.IntegrationsScreen
 import org.prauga.assistant.model.ModelScreen
 
 @Composable
 fun AppScaffold() {
     val conversation: ConversationViewModel = hiltViewModel()
+    val apps: AppsViewModel = hiltViewModel()
     var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME)) }
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    var app by rememberSaveable { mutableStateOf<String?>(null) }
     val open: (Screen) -> Unit = { stack = stack + it }
     val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
     BackHandler(enabled = stack.size > 1, onBack = back)
@@ -46,7 +50,7 @@ fun AppScaffold() {
                         conversation.onEvent(ConversationEvent.Open(id))
                         open(Screen.ASK)
                     },
-                    onShowIntegrations = { open(Screen.INTEGRATIONS) },
+                    onShowApps = { open(Screen.APPS) },
                     onShowHistory = { open(Screen.HISTORY) },
                     onShowModel = { open(Screen.MODEL) },
                 )
@@ -66,7 +70,16 @@ fun AppScaffold() {
                         stack = stack.dropLast(1).filter { it != Screen.ASK } + Screen.ASK
                     },
                 )
-            Screen.INTEGRATIONS -> IntegrationsScreen(onBack = back)
+            Screen.APPS ->
+                AppsScreen(
+                    apps,
+                    onBack = back,
+                    onOpen = { packageName ->
+                        app = packageName
+                        open(Screen.APP)
+                    },
+                )
+            Screen.APP -> AppDetailScreen(apps, app.orEmpty(), onBack = back)
             Screen.MODEL -> ModelScreen(onBack = back)
         }
     }
@@ -76,6 +89,7 @@ private enum class Screen {
     HOME,
     ASK,
     HISTORY,
-    INTEGRATIONS,
+    APPS,
+    APP,
     MODEL,
 }

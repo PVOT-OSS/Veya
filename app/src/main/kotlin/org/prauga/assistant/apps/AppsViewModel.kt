@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package org.prauga.assistant.apps
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import org.prauga.assistant.capabilities.CapabilityRepository
+import org.prauga.assistant.capabilities.PreferredApps
+import org.prauga.assistant.context.ContextEngine
+import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.platform.binder.ActionStore
+import org.prauga.assistant.platform.binder.IntegrationGrants
+import org.prauga.assistant.platform.binder.LiveProviders
+import org.prauga.assistant.platform.binder.VocabularyStore
+
+@HiltViewModel
+class AppsViewModel
+@Inject
+constructor(
+    capabilities: CapabilityRepository,
+    private val live: LiveProviders,
+    private val grants: IntegrationGrants,
+    private val preferredApps: PreferredApps,
+    actions: ActionStore,
+    vocabulary: VocabularyStore,
+    engine: ContextEngine,
+) : ViewModel() {
+    private val declared =
+        combine(actions.apps, vocabulary.apps, engine.providers) { declaredActions, types, providers
+            ->
+            DeclaredByApps(
+                declaredActions,
+                types,
+                providers.values.map { it.descriptor }.filter(live::isLive),
+            )
+        }
+
+    val state: StateFlow<AppsUiState> =
+        combine(
+                capabilities.map,
+                live.available,
+                grants.all,
+                preferredApps.all,
+                declared,
+                ::appsState,
+            )
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                AppsUiState(),
+            )
+
+    fun onEvent(event: AppsEvent) {
+        when (event) {
+            is AppsEvent.SetEnabled -> {
+                val current = grants.grant(event.packageName)
+                val limit =
+                    if (event.enabled) maxOf(current.maxSensitivity, Sensitivity.PERSONAL)
+                    else current.maxSensitivity
+                grants.set(
+                    event.packageName,
+                    current.copy(enabled = event.enabled, maxSensitivity = limit),
+                )
+                if (event.enabled) live.warmUp()
+            }
+            is AppsEvent.SetActions -> {
+                val current = grants.grant(event.packageName)
+                grants.set(event.packageName, current.copy(actions = event.allowed))
+            }
+            is AppsEvent.SetLimit -> {
+                val current = grants.grant(event.packageName)
+                grants.set(event.packageName, current.copy(maxSensitivity = event.limit))
+                live.invalidate(event.packageName)
+            }
+            is AppsEvent.SetPreferred -> {
+                val current = preferredApps.of(event.capability)
+                val chosen =
+                    when {
+                        event.preferred -> event.packageName
+                        current == event.packageName -> null
+                        else -> current
+                    }
+                if (chosen != current) preferredApps.set(event.capability, chosen)
+            }
+        }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}

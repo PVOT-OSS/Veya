@@ -166,6 +166,16 @@ class AppActionHandlerTest {
     }
 
     @Test
+    fun anAppWhoseActionsAreOffIsNotMatchedWhileItsDataStaysOn() {
+        declare()
+        grants.set(SHOPPING, ContextGrant(true, Sensitivity.PUBLIC, actions = false))
+        assertEquals(Resolution.NoMatch, resolve("buy milk"))
+        assertTrue(grants.isEnabled(SHOPPING))
+        enable()
+        assertTrue(resolve("buy milk") is Resolution.Matched)
+    }
+
+    @Test
     fun veyasOwnPhrasesWin() {
         declare()
         enable()

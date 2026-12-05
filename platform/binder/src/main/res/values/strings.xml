@@ -5,7 +5,7 @@
 -->
 <resources>
     <string name="intent_app_data">Look up something in your apps</string>
-    <string name="context_nothing_enabled">No apps are sharing with Veya yet. Turn them on in Integrations.</string>
+    <string name="context_nothing_enabled">No apps are sharing with Veya yet. Turn them on in Apps.</string>
     <string name="context_unreachable">The apps you turned on aren\'t answering right now. Try again in a moment.</string>
     <string name="context_nothing_found">I didn\'t find anything for “%1$s”.</string>
     <string name="context_nothing_of">I didn\'t find any %1$s.</string>
@@ -30,7 +30,7 @@
     </plurals>
     <string name="intent_summarize_text">Summarize text</string>
     <string name="summary_question">What should I summarize? Paste or type the text.</string>
-    <string name="summary_too_short">There isn\'t enough there to summarize. Paste the text after “summarize”, or turn on an app in Integrations to summarize what it shares.</string>
+    <string name="summary_too_short">There isn\'t enough there to summarize. Paste the text after “summarize”, or turn on an app in Apps to summarize what it shares.</string>
     <string name="summary_text">In short: %1$s</string>
     <string name="intent_summarize_context">Summarize what your apps share</string>
     <plurals name="summary_items_header">
@@ -47,7 +47,7 @@
     <string name="action_refused">%1$s turned the request down.</string>
     <string name="action_timed_out">%1$s didn\'t answer in time, so I don\'t know whether it worked.</string>
     <string name="action_unreachable">I couldn\'t reach %1$s. Is it still installed?</string>
-    <string name="action_not_enabled">Turn on %1$s in Integrations to let Veya use it.</string>
+    <string name="action_not_enabled">Let Veya run %1$s\'s actions in Apps first.</string>
     <string name="action_none">None of the apps you turned on offer actions yet.</string>
     <string name="action_list_header">Your apps can:</string>
     <string name="action_list_line">• %1$s (%2$s)</string>

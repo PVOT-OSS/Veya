@@ -4,6 +4,7 @@
 package org.prauga.assistant.platform.binder
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,5 +29,21 @@ class IntegrationGrantsTest {
         val reloaded = IntegrationGrants(context)
         assertEquals(ContextGrant(true, Sensitivity.PERSONAL), reloaded.grant("com.example.notes"))
         assertEquals(setOf("com.example.notes"), reloaded.all.value.keys)
+    }
+
+    @Test
+    fun actionsStayAllowedForGrantsSavedBeforeTheSwitchAndPersistWhenTurnedOff() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("integrations", Context.MODE_PRIVATE).edit(commit = true) {
+            putBoolean("enabled.com.example.list", true)
+            putInt("ceiling.com.example.list", 1)
+        }
+        val grants = IntegrationGrants(context)
+        assertEquals(ContextGrant(true, Sensitivity.PERSONAL), grants.grant("com.example.list"))
+        assertTrue(grants.runsActions("com.example.list"))
+        grants.set("com.example.list", ContextGrant(true, Sensitivity.PERSONAL, actions = false))
+        val reloaded = IntegrationGrants(context)
+        assertFalse(reloaded.runsActions("com.example.list"))
+        assertTrue(reloaded.isEnabled("com.example.list"))
     }
 }

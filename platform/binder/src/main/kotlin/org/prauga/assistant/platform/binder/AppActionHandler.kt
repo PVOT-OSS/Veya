@@ -140,7 +140,7 @@ class AppActionHandler(
         val phrases = HashMap<AppAction, List<Phrase>>()
         val enabled =
             apps.values
-                .filter { granted[it.packageName]?.enabled == true }
+                .filter { granted[it.packageName]?.runsActions == true }
                 .sortedBy { it.label.lowercase() }
         enabled.forEach { app ->
             app.actions.forEach { action ->

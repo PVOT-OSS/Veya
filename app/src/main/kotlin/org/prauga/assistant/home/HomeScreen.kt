@@ -59,7 +59,7 @@ import org.prauga.assistant.core.ConversationSummary
 fun HomeScreen(
     onAsk: (draft: String?) -> Unit,
     onOpenConversation: (String) -> Unit,
-    onShowIntegrations: () -> Unit,
+    onShowApps: () -> Unit,
     onShowHistory: () -> Unit,
     onShowModel: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -74,8 +74,8 @@ fun HomeScreen(
                 actions = {
                     PvotTopBarAction(
                         painterResource(R.drawable.ic_apps),
-                        stringResource(R.string.action_integrations),
-                        onShowIntegrations,
+                        stringResource(R.string.action_apps),
+                        onShowApps,
                     )
                     PvotTopBarAction(
                         painterResource(R.drawable.ic_model),
@@ -114,7 +114,7 @@ fun HomeScreen(
                         }
                 }
                 fullWidth { SectionTitle(stringResource(R.string.home_connected_title)) }
-                fullWidth { ConnectedCard(state.connected, state.supported, onShowIntegrations) }
+                fullWidth { ConnectedCard(state.connected, state.supported, onShowApps) }
                 if (state.recent.isNotEmpty()) {
                     fullWidth { SectionTitle(stringResource(R.string.home_recent_title)) }
                     items(state.recent, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) {

@@ -34,7 +34,7 @@
     <string name="permission_denied">Permission not granted, so I didn\'t run that.</string>
     <string name="dismiss">Dismiss</string>
 
-    <string name="action_integrations">Integrations</string>
+    <string name="action_apps">Apps</string>
     <string name="ask_title">Ask Veya</string>
     <string name="ask_pill">Ask Veya about your apps</string>
     <string name="home_capabilities_title">What Veya can do with your apps</string>
@@ -60,10 +60,34 @@
     </plurals>
     <string name="home_connected_none">Apps that support Veya will appear here.</string>
     <string name="home_recent_title">Recent questions</string>
-    <string name="integrations_title">Integrations</string>
-    <string name="integrations_body">Apps that support Veya can answer your questions from their own data. Nothing is copied or sent anywhere. Each app stays off until you turn it on.</string>
-    <string name="integrations_empty">No installed apps support Veya yet.</string>
-    <string name="integrations_limit">Share up to</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_body">Choose what Veya may do with each app. Apps that support Veya can answer from their own data and run their actions; nothing is copied or sent anywhere, and each one stays off until you turn it on.</string>
+    <string name="apps_empty">No installed app offers anything Veya can use yet.</string>
+    <string name="apps_gone">This app isn\'t installed any more.</string>
+    <string name="apps_section_connected">Apps that support Veya</string>
+    <string name="apps_connected_none">No installed apps support Veya yet.</string>
+    <string name="apps_section_other">Other apps Veya can open</string>
+    <string name="apps_row_on">On · shares up to %1$s</string>
+    <string name="apps_row_off">Off</string>
+    <plurals name="apps_row_jobs">
+        <item quantity="one">%d job Veya can hand to it</item>
+        <item quantity="other">%d jobs Veya can hand to it</item>
+    </plurals>
+    <string name="apps_detail_not_sdk">This app doesn\'t support Veya, so Veya never reads from it. It only opens the app for the jobs below.</string>
+    <string name="apps_detail_data">Use its data</string>
+    <string name="apps_detail_data_hint">Veya can answer from what this app shares, here on the phone.</string>
+    <string name="apps_detail_actions">Run its actions</string>
+    <string name="apps_detail_actions_hint">Veya can ask this app to do the things it offers below.</string>
+    <string name="apps_detail_limit">Share up to</string>
+    <string name="apps_detail_declared_ceiling">The app marks what it shares as up to %1$s. Veya uses the lower of the two.</string>
+    <string name="apps_detail_ceiling_unknown">Veya learns how sensitive the app\'s data is once it connects.</string>
+    <string name="apps_detail_jobs_title">Preferred for</string>
+    <string name="apps_detail_jobs_hint">Tick a job for Veya to use this app for it, ahead of the phone\'s default.</string>
+    <string name="apps_detail_jobs_none">Veya doesn\'t hand any job to this app.</string>
+    <string name="apps_detail_job_default">The phone\'s default</string>
+    <string name="apps_detail_types_title">Data it can share</string>
+    <string name="apps_detail_actions_title">Actions it offers</string>
+    <string name="apps_detail_nothing_declared">Nothing yet. Veya asks the app when it is turned on.</string>
     <string name="sensitivity_public">Public</string>
     <string name="sensitivity_personal">Personal</string>
     <string name="sensitivity_sensitive">Sensitive</string>
