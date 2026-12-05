@@ -11,6 +11,13 @@ package org.prauga.assistant.intent
 fun interface Understanding {
     fun understand(utterance: Utterance): Verdict
 
+    /**
+     * The user picked [intentId] for [utterance] after Veya asked or had no answer: a correction to
+     * remember. [fixed] holds the entities that name the action itself (which app, which of its
+     * actions), never values read from the request.
+     */
+    fun learn(utterance: Utterance, intentId: String, fixed: Map<String, String>) = Unit
+
     companion object {
         /** Never has an opinion: Veya without a model. */
         val NONE = Understanding { Verdict.Abstain }
@@ -25,8 +32,12 @@ sealed interface Verdict {
         val entities: Map<String, String> = emptyMap(),
     ) : Verdict
 
-    /** Two or more intents fit about equally well: let the user pick, best first. */
-    data class Ask(val options: List<Act>) : Verdict
+    /**
+     * Two or more intents fit about equally well: let the user pick, best first. With [confirm],
+     * ask even when only one option is left: a guess learned from the user that may change or send
+     * something.
+     */
+    data class Ask(val options: List<Act>, val confirm: Boolean = false) : Verdict
 
     /** Nothing fits well enough: do nothing, as without a model. */
     data object Abstain : Verdict

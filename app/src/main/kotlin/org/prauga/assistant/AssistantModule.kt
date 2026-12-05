@@ -9,6 +9,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,6 +43,8 @@ import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.QuickReplyHandler
 import org.prauga.assistant.platform.binder.VocabularyStore
 import org.prauga.assistant.understanding.Writer
+import org.prauga.assistant.understanding.model.CorrectionFile
+import org.prauga.assistant.understanding.model.CorrectionMemory
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class IoDispatcher
 
@@ -125,7 +128,12 @@ object AssistantModule {
             scope,
             load = { UnderstandingModels.fromAssets(context.assets) },
             cards = LoadedUnderstanding.cards(actions.apps, grants.all),
+            corrections = CorrectionMemory(CorrectionMemory.needsConfirmation()),
+            storage = CorrectionFile(File(context.noBackupFilesDir, CORRECTIONS_FILE)),
         )
+
+    @Provides
+    fun learnedCorrections(understanding: LoadedUnderstanding): LearnedCorrections = understanding
 
     @Provides
     @Singleton
@@ -163,4 +171,7 @@ object AssistantModule {
     @Singleton
     fun donatedContext(memory: MemoryEngine, engine: ContextEngine): DonatedContextStore =
         memory.donatedContext(engine)
+
+    /** The user's corrections, never backed up or moved to another phone. */
+    private const val CORRECTIONS_FILE = "corrections.bin"
 }

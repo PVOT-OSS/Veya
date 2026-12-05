@@ -154,6 +154,63 @@ class AssistantTest {
         assertEquals(MessageKind.REPLY, store.stored(id).last().kind)
     }
 
+    /** Asks between its [options] and keeps what it is taught. */
+    private class Teachable(private val options: List<Verdict.Act>) : Understanding {
+        val learned = mutableListOf<Pair<String, String>>()
+
+        override fun understand(utterance: Utterance): Verdict =
+            if (options.isEmpty()) Verdict.Abstain else Verdict.Ask(options)
+
+        override fun learn(utterance: Utterance, intentId: String, fixed: Map<String, String>) {
+            learned += utterance.normalized to intentId
+        }
+    }
+
+    @Test
+    fun learnsWhichOfTheOfferedActionsTheUserPicked() = runTest {
+        val model = Teachable(listOf(Verdict.Act("a", 0.5f), Verdict.Act("b", 0.4f)))
+        val assistant =
+            assistant(handler("a", "alpha"), handler("b", "beta"), understanding = model)
+        val events = assistant.submit(null, "Something odd").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        val clarify = events[1] as AssistantEvent.Clarify
+        assistant.choose(id, clarify.choices[1]).toList()
+        assertEquals(listOf("something odd" to "b"), model.learned)
+        assistant.choose(id, clarify.choices[0]).toList()
+        assertEquals(1, model.learned.size)
+    }
+
+    @Test
+    fun learnsFromASuggestionPickedAfterNoAnswer() = runTest {
+        val model = Teachable(emptyList())
+        val alarm = handler("alarm", "set alarm")
+        val close =
+            object : IntentHandler by alarm {
+                override fun closeness(utterance: Utterance) = 1f
+            }
+        val assistant = assistant(close, understanding = model)
+        val events = assistant.submit(null, "wake me").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        val clarify = events[2] as AssistantEvent.Clarify
+        assistant.choose(id, clarify.choices.single()).toList()
+        assertEquals(listOf("wake me" to "alarm"), model.learned)
+    }
+
+    @Test
+    fun neverLearnsFromChoicesAHandlerOffers() = runTest {
+        val model = Teachable(emptyList())
+        val option = IntentOption("On my way", "text", mapOf("body" to "On my way"))
+        val reply =
+            handler("reply", "reply to sam") {
+                IntentOutcome.Choices("Sam said hi.", "Reply with?", listOf(option))
+            }
+        val assistant = assistant(reply, handler("text", "text"), understanding = model)
+        val events = assistant.submit(null, "reply to sam").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        assistant.choose(id, (events[2] as AssistantEvent.Clarify).choices.single()).toList()
+        assertEquals(emptyList<Pair<String, String>>(), model.learned)
+    }
+
     @Test
     fun reportsFailedActions() = runTest {
         val torch = handler("torch", "torch") { IntentOutcome.Failed("no flash") }

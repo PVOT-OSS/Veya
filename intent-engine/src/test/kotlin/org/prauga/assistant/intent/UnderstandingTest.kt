@@ -96,6 +96,35 @@ class UnderstandingTest {
     }
 
     @Test
+    fun aGuessToConfirmIsAskedEvenAlone() {
+        val ask = Verdict.Ask(listOf(Verdict.Act("command.call", 1f)), confirm = true)
+        val resolution = engine(Recording(ask)).resolve("ring the shop") as Resolution.Ambiguous
+        assertEquals(listOf("command.call"), resolution.candidates.map { it.match.intentId })
+    }
+
+    @Test
+    fun learnsOnlyTheEntitiesThatNameTheAction() {
+        val learned = mutableListOf<Triple<String, String, Map<String, String>>>()
+        val model =
+            object : Understanding {
+                override fun understand(utterance: Utterance) = Verdict.Abstain
+
+                override fun learn(
+                    utterance: Utterance,
+                    intentId: String,
+                    fixed: Map<String, String>,
+                ) {
+                    learned += Triple(utterance.normalized, intentId, fixed)
+                }
+            }
+        val engine = engine(model)
+        engine.learn("Timer, 5 min!", "command.timer", mapOf("subject" to "5 min", "@app" to "x"))
+        engine.learn("do the thing", "command.unknown", emptyMap())
+        engine.learn("  ", "command.timer", emptyMap())
+        assertEquals(listOf(Triple("timer, 5 min", "command.timer", mapOf("@app" to "x"))), learned)
+    }
+
+    @Test
     fun askingWithOneKnownOptionActsOnIt() {
         val ask =
             Verdict.Ask(

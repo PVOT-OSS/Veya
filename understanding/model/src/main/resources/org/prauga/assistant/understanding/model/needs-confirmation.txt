@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Actions that call, send or change something. Veya never runs one of these from what it learned
+# of the user's corrections until they picked it twice for that request: before that it asks,
+# with the learned guess first. One action id per line.
+
+# Calls
+command.call
+command.call.contact
+
+# Texts, messages and replies
+command.text
+command.text.contact
+compose.message
+compose.reply
+
+# Email
+compose.email
+
+# Things that change the calendar or the clock
+command.alarm
+command.event
+
+# Actions connected apps declare
+app.action

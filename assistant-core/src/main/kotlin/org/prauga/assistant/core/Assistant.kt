@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.core
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -24,11 +25,18 @@ class Assistant(
         nanoTime: () -> Long = System::nanoTime,
     ) : this({ engine }, store, clock, nanoTime)
 
+    /**
+     * Per conversation, the request Veya last answered with choices of what it may have meant, and
+     * those choices: picking one of them is a correction Veya learns from.
+     */
+    private val corrections = ConcurrentHashMap<String, Correctable>()
+
     fun submit(conversationId: String?, text: String): Flow<AssistantEvent> = flow {
         val trimmed = text.trim()
         require(trimmed.isNotEmpty()) { "Nothing to submit" }
         val started = nanoTime()
         val id = conversationId ?: store.startConversation(trimmed.take(TITLE_LENGTH), clock())
+        corrections.remove(id)
         emit(AssistantEvent.TurnStarted(id))
         store.append(id, StoredMessage(MessageKind.USER, trimmed, clock()))
         respond(id, engines().resolve(trimmed), started, trimmed)
@@ -47,6 +55,7 @@ class Assistant(
         val trimmed = text.trim()
         require(trimmed.isNotEmpty()) { "Nothing to answer" }
         val started = nanoTime()
+        corrections.remove(conversationId)
         emit(AssistantEvent.TurnStarted(conversationId))
         store.append(conversationId, StoredMessage(MessageKind.USER, trimmed, clock()))
         val engine = engines()
@@ -64,10 +73,19 @@ class Assistant(
         respond(conversationId, resolution, started, trimmed)
     }
 
+    /**
+     * Runs [choice]. When it is one of the choices Veya offered for a request it had no answer for,
+     * or could not decide, Veya learns that the request meant it.
+     */
     fun choose(conversationId: String, choice: IntentChoice): Flow<AssistantEvent> = flow {
         val started = nanoTime()
+        val engine = engines()
+        val offered = corrections.remove(conversationId)
+        if (offered != null && offered.choices.any { it.intentId == choice.intentId }) {
+            engine.learn(offered.request, choice.intentId, choice.entities)
+        }
         emit(AssistantEvent.TurnStarted(conversationId))
-        respond(conversationId, engines().resolve(choice.intentId, choice.entities), started)
+        respond(conversationId, engine.resolve(choice.intentId, choice.entities), started)
     }
 
     private suspend fun FlowCollector<AssistantEvent>.respond(
@@ -78,8 +96,11 @@ class Assistant(
     ) {
         when (resolution) {
             is Resolution.Matched -> execute(conversationId, resolution.candidate, started)
-            is Resolution.Ambiguous ->
-                emit(AssistantEvent.Clarify(resolution.candidates.map { it.toChoice() }))
+            is Resolution.Ambiguous -> {
+                val choices = resolution.candidates.map { it.toChoice() }
+                if (asked != null) corrections[conversationId] = Correctable(asked, choices)
+                emit(AssistantEvent.Clarify(choices))
+            }
             is Resolution.NeedsPermission ->
                 emit(
                     AssistantEvent.NeedsPermission(
@@ -98,7 +119,11 @@ class Assistant(
                 store.append(conversationId, StoredMessage(MessageKind.UNANSWERED, "", clock()))
                 emit(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL))
                 val close = asked?.let { engines().suggest(it) }.orEmpty()
-                if (close.isNotEmpty()) emit(AssistantEvent.Clarify(close.map { it.toChoice() }))
+                if (close.isNotEmpty()) {
+                    val choices = close.map { it.toChoice() }
+                    if (asked != null) corrections[conversationId] = Correctable(asked, choices)
+                    emit(AssistantEvent.Clarify(choices))
+                }
             }
         }
     }
@@ -141,6 +166,8 @@ class Assistant(
             }
         }
     }
+
+    private class Correctable(val request: String, val choices: List<IntentChoice>)
 
     private fun Candidate.toChoice() =
         IntentChoice(match.intentId, handler.descriptor.displayName, match.entities)

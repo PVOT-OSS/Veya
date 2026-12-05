@@ -3,7 +3,9 @@
 
 package org.prauga.assistant
 
+import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +21,8 @@ import org.prauga.assistant.platform.binder.AppActionHandler
 import org.prauga.assistant.platform.binder.AppActions
 import org.prauga.assistant.understanding.CardSlot
 import org.prauga.assistant.understanding.model.AppCard
+import org.prauga.assistant.understanding.model.CorrectionFile
+import org.prauga.assistant.understanding.model.CorrectionMemory
 import org.prauga.assistant.understanding.model.Encoder
 import org.prauga.assistant.understanding.model.ModelAction
 import org.prauga.assistant.understanding.model.ModelUnderstanding
@@ -84,6 +88,73 @@ class LoadedUnderstandingTest {
         assertEquals(1, encoder.requests)
     }
 
+    @Test
+    fun withoutAModelACorrectionIsKnownByItsWordsAndKept() = runTest {
+        val directory = Files.createTempDirectory("corrections").toFile()
+        val file = CorrectionFile(File(directory, "corrections.bin"))
+        val understanding =
+            LoadedUnderstanding(
+                backgroundScope,
+                { null },
+                flowOf(emptyList()),
+                CorrectionMemory(),
+                file,
+            )
+        testScheduler.runCurrent()
+        understanding.learn(Utterance("make it brighter"), TORCH, emptyMap())
+        testScheduler.runCurrent()
+        assertEquals(1, understanding.learned.value)
+        assertEquals(Verdict.Act(TORCH, 1f), understanding.understand(Utterance("make it brigter")))
+        val restarted =
+            LoadedUnderstanding(
+                backgroundScope,
+                { null },
+                flowOf(emptyList()),
+                CorrectionMemory(),
+                file,
+            )
+        testScheduler.runCurrent()
+        assertEquals(Verdict.Act(TORCH, 1f), restarted.understand(Utterance("make it brighter")))
+        restarted.forget()
+        testScheduler.runCurrent()
+        assertEquals(0, restarted.learned.value)
+        assertEquals(Verdict.Abstain, restarted.understand(Utterance("make it brighter")))
+        assertEquals(emptyList<Any>(), file.read())
+        directory.deleteRecursively()
+    }
+
+    @Test
+    fun aNewModelDropsTheVectorsOfTheOldOne() = runTest {
+        val directory = Files.createTempDirectory("corrections").toFile()
+        val file = CorrectionFile(File(directory, "corrections.bin"))
+        val old =
+            LoadedUnderstanding(
+                backgroundScope,
+                { model(OneActionEncoder(), "a") },
+                flowOf(emptyList()),
+                CorrectionMemory(),
+                file,
+            )
+        testScheduler.runCurrent()
+        old.learn(Utterance("battery pls"), TORCH, emptyMap())
+        testScheduler.runCurrent()
+        assertEquals("a", file.read().single().version)
+        assertEquals(TORCH, (old.understand(Utterance("battery now")) as Verdict.Act).intentId)
+        val next =
+            LoadedUnderstanding(
+                backgroundScope,
+                { model(OneActionEncoder(), "b") },
+                flowOf(emptyList()),
+                CorrectionMemory(),
+                file,
+            )
+        testScheduler.runCurrent()
+        assertEquals(null, file.read().single().vector)
+        assertEquals(BATTERY, (next.understand(Utterance("battery now")) as Verdict.Act).intentId)
+        assertEquals(TORCH, (next.understand(Utterance("battery pls")) as Verdict.Act).intentId)
+        directory.deleteRecursively()
+    }
+
     /** One built-in action, a one-number embedding and no slots. */
     private class OneActionEncoder(
         private val requestsFail: Boolean = false,
@@ -115,7 +186,7 @@ class LoadedUnderstandingTest {
         override fun close() = Unit
     }
 
-    private fun model(encoder: Encoder): ModelUnderstanding =
+    private fun model(encoder: Encoder, version: String = ""): ModelUnderstanding =
         ModelUnderstanding.load(
             TOKENIZER,
             """{"contract": "0.4", "tags": ["O"], "calibration":
@@ -123,10 +194,12 @@ class LoadedUnderstandingTest {
                  "clarify_margin": 0.1}}""",
             """[{"action": "$BATTERY", "slots": [], "embedding": [1.0]}]""",
             encoder,
+            version,
         )
 
     private companion object {
         const val BATTERY = "device.battery"
+        const val TORCH = "device.torch.on"
         const val TOKENIZER =
             """
             {"normalizer": {"type": "BertNormalizer", "clean_text": true,

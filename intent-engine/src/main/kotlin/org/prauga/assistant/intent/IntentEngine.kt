@@ -37,7 +37,9 @@ class IntentEngine(
                 val options = verdict.options.mapNotNull(::candidate)
                 when (options.size) {
                     0 -> Resolution.NoMatch
-                    1 -> check(options.first())
+                    1 ->
+                        if (verdict.confirm) Resolution.Ambiguous(options)
+                        else check(options.first())
                     else -> Resolution.Ambiguous(options)
                 }
             }
@@ -56,6 +58,22 @@ class IntentEngine(
             candidates.filter { top.match.confidence - it.match.confidence < ambiguityMargin }
         if (close.size > 1) return Resolution.Ambiguous(close)
         return check(top)
+    }
+
+    /**
+     * The user picked [intentId] with [entities] for [text] after Veya asked or had no answer: tell
+     * [understanding], with only the entities that name the action (their names start with
+     * [ACTION_ENTITY]), never the values read from this one request.
+     */
+    fun learn(text: String, intentId: String, entities: Map<String, String>) {
+        val utterance = Utterance(text, fillers)
+        if (utterance.normalized.isEmpty()) return
+        if (handlers.none { it.descriptor.id == intentId }) return
+        understanding.learn(
+            utterance,
+            intentId,
+            entities.filterKeys { it.startsWith(ACTION_ENTITY) },
+        )
     }
 
     /** Up to [limit] intents [text] comes close to, closest first; for when nothing matched. */
@@ -108,6 +126,9 @@ class IntentEngine(
         const val DEFAULT_AMBIGUITY_MARGIN = 0.1f
         const val SUGGESTIONS = 3
         const val MIN_CLOSENESS = 0.5f
+
+        /** Starts the names of entities that say which action runs, such as an app's own. */
+        const val ACTION_ENTITY = "@"
     }
 }
 

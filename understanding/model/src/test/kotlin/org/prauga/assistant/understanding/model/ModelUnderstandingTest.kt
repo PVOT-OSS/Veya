@@ -67,8 +67,18 @@ class ModelUnderstandingTest {
                     vector.joinToString(",", "[", "]") +
                     "}"
             }
-        return ModelUnderstanding.load(tokenizerJson, labels, actions, encoder)
+        return ModelUnderstanding.load(tokenizerJson, labels, actions, encoder, VERSION)
     }
+
+    private fun correction(
+        intentId: String,
+        vector: FloatArray,
+        picks: Int = 1,
+        version: String = VERSION,
+        fixed: Map<String, String> = emptyMap(),
+    ) = Correction("learned", intentId, fixed, picks, 0L, version, vector)
+
+    private val confirming = CorrectionMemory(setOf("compose.message"))
 
     /** Tags the tokens of [span] in [text] as one span of [slot]. */
     private fun tag(encoder: FakeEncoder, text: String, span: String, slot: String) {
@@ -195,6 +205,92 @@ class ModelUnderstandingTest {
         assertEquals(Verdict.Abstain, model.understand(Utterance("note buy milk")))
     }
 
+    @Test
+    fun recallsWhatTheUserPickedForARequestThisClose() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        val model = model(encoder)
+        assertEquals(Verdict.Abstain, model.understand(Utterance("lamp please")))
+        model.useCorrections(listOf(correction("device.battery", near(3))), confirming::asks)
+        val verdict = model.understand(Utterance("lamp please")) as Verdict.Act
+        assertEquals("device.battery", verdict.intentId)
+        assertTrue(verdict.confidence >= CorrectionMemory.RECALL)
+        encoder.request = vector(4)
+        assertEquals(Verdict.Abstain, model.understand(Utterance("something else")))
+    }
+
+    @Test
+    fun aRecalledActionReadsItsDetailsFromTheNewRequest() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        tag(encoder, "countdown 3 min", "3 min", "subject")
+        val model = model(encoder)
+        model.useCorrections(listOf(correction("command.timer", vector(3))), confirming::asks)
+        val verdict = model.understand(Utterance("countdown 3 min")) as Verdict.Act
+        assertEquals("command.timer", verdict.intentId)
+        assertEquals(mapOf("subject" to "3 min"), verdict.entities)
+    }
+
+    @Test
+    fun aLearnedActionThatSendsAsksFirstUntilConfirmed() {
+        val encoder = FakeEncoder()
+        encoder.request = mix(3, 0)
+        val model = model(encoder, threshold = 0.3f, none = 0.3f)
+        model.useCorrections(listOf(correction("compose.message", mix(3, 0))), confirming::asks)
+        val ask = model.understand(Utterance("tell them")) as Verdict.Ask
+        assertTrue(ask.confirm)
+        assertEquals(listOf("compose.message", "command.timer"), ask.options.map { it.intentId })
+        model.useCorrections(
+            listOf(correction("compose.message", mix(3, 0), picks = CorrectionMemory.CONFIRMED)),
+            confirming::asks,
+        )
+        assertEquals(
+            "compose.message",
+            (model.understand(Utterance("tell them")) as Verdict.Act).intentId,
+        )
+    }
+
+    @Test
+    fun anotherModelsVectorsAreNeverCompared() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        val model = model(encoder)
+        model.useCorrections(
+            listOf(correction("device.battery", vector(3), version = "older")),
+            confirming::asks,
+        )
+        assertEquals(Verdict.Abstain, model.understand(Utterance("lamp please")))
+    }
+
+    @Test
+    fun embedsARequestToRemember() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(2)
+        val model = model(encoder)
+        assertEquals(vector(2).toList(), model.embed(Utterance("Hi there"))?.toList())
+        assertEquals(null, model.embed(Utterance("  ")))
+        assertEquals(VERSION, model.version)
+    }
+
+    @Test
+    fun aRequestThatAbstainsAllocatesNothingWithCorrectionsToCompare() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        val model = model(encoder)
+        model.useCorrections(
+            List(CorrectionMemory.CAPACITY) { correction("device.battery", mix(it % 3, 4)) },
+            confirming::asks,
+        )
+        val utterance = Utterance("why is the sky blue")
+        repeat(WARM_UP) { model.understand(utterance) }
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val thread = Thread.currentThread().threadId()
+        val before = threads.getThreadAllocatedBytes(thread)
+        repeat(RUNS) { model.understand(utterance) }
+        val bytes = threads.getThreadAllocatedBytes(thread) - before
+        assertTrue("$bytes bytes for $RUNS requests", bytes < RUNS)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun refusesAnotherContract() {
         model(FakeEncoder(), contract = "9.0")
@@ -223,6 +319,13 @@ class ModelUnderstandingTest {
             it[b] = HALF
         }
 
+    /** Close to [axis], but not on it. */
+    private fun near(axis: Int) =
+        FloatArray(DIMENSION).also {
+            it[axis] = NEAR
+            it[(axis + 1) % DIMENSION] = 0.3f
+        }
+
     private fun resource(name: String): String =
         requireNotNull(ModelUnderstandingTest::class.java.getResource(name)) { "Missing $name" }
             .readText()
@@ -230,6 +333,8 @@ class ModelUnderstandingTest {
     private companion object {
         const val DIMENSION = 5
         const val HALF = 0.7071f
+        const val NEAR = 0.954f
+        const val VERSION = "v1"
         const val WARM_UP = 2_000
         const val RUNS = 10_000
         val TAGS = listOf("O", "B-subject", "I-subject", "B-to", "I-to")

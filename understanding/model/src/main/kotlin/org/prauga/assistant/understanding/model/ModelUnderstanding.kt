@@ -17,6 +17,9 @@ import org.prauga.assistant.intent.Verdict
  * live in buffers reused under a lock, so requests from several threads take turns. Cards are
  * embedded under a lock of their own, so a connected app declaring actions never waits behind a
  * request or delays one.
+ *
+ * Before the cards, the request is compared with the user's own corrections ([useCorrections]): one
+ * at least [CorrectionMemory.RECALL] close names the action, since the user said so before.
  */
 class ModelUnderstanding
 private constructor(
@@ -24,6 +27,8 @@ private constructor(
     private val encoder: Encoder,
     labels: Labels,
     private val builtIn: List<Pair<ModelAction, FloatArray>>,
+    /** Names this release, so that embeddings by another model are never compared with its own. */
+    val version: String,
 ) : Understanding, Closeable {
     private val calibration = labels.calibration
     private val writerThreshold = labels.needsWriterThreshold
@@ -48,6 +53,8 @@ private constructor(
     private var embedded = HashMap<String, FloatArray>()
 
     @Volatile private var index = ActionIndex(builtIn, dimension)
+    @Volatile private var learned = LearnedIndex(emptyList(), dimension) { false }
+    private val closest = FloatArray(1)
 
     init {
         require(labels.tags.size == tagCount) {
@@ -88,6 +95,30 @@ private constructor(
         }
     }
 
+    /**
+     * Makes [corrections] with an embedding by this release the requests the model recalls. For
+     * each, [asks] tells whether it must still be offered as a question.
+     */
+    fun useCorrections(corrections: List<Correction>, asks: (Correction) -> Boolean) {
+        learned =
+            LearnedIndex(
+                corrections.filter { it.version == version && it.vector?.size == dimension },
+                dimension,
+                asks,
+            )
+    }
+
+    /** The request embedding of [utterance], to remember a correction by; null for no words. */
+    fun embed(utterance: Utterance): FloatArray? {
+        val text = utterance.normalized
+        if (text.isEmpty()) return null
+        synchronized(requestLock) {
+            tokenizer.encode(text, request)
+            encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
+            return embedding.copyOf()
+        }
+    }
+
     private fun embed(text: String): FloatArray {
         tokenizer.encode(text, card)
         val vector = FloatArray(dimension)
@@ -104,46 +135,83 @@ private constructor(
             if (n == 0) return Verdict.Abstain
             tokenizer.encode(text, request)
             val writes = encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
-            if (scores.size < n) scores = FloatArray(n)
-            index.score(embedding, scores)
-            val none = calibration.noneScore
-            var max = none
-            for (i in 0 until n) if (scores[i] > max) max = scores[i]
-            val noneWeight = exp((none - max) / calibration.temperature)
-            var sum = noneWeight
-            for (i in 0 until n) {
-                val e = exp((scores[i] - max) / calibration.temperature)
-                scores[i] = e
-                sum += e
-            }
-            var best = 0
-            var second = -1
-            for (i in 1 until n) {
-                if (scores[i] > scores[best]) {
-                    second = best
-                    best = i
-                } else if (second < 0 || scores[i] > scores[second]) {
-                    second = i
-                }
-            }
-            val top = scores[best] / sum
-            if (noneWeight >= scores[best] || top < calibration.abstainThreshold) {
-                return if (writes >= writerThreshold) write(writes, utterance) else Verdict.Abstain
-            }
-            findSpans()
-            if (second >= 0 && scores[second] > noneWeight) {
-                val next = scores[second] / sum
-                if (top - next < calibration.clarifyMargin) {
-                    return Verdict.Ask(
-                        listOf(
-                            act(index.actions[best], top, utterance),
-                            act(index.actions[second], next, utterance),
-                        )
-                    )
-                }
-            }
-            return act(index.actions[best], top, utterance)
+            val learned = learned
+            val recalled = learned.nearest(embedding, CorrectionMemory.RECALL, closest)
+            if (recalled >= 0) return recall(learned, recalled, index, writes, utterance)
+            return decide(index, writes, utterance)
         }
+    }
+
+    /** The cards' verdict on the request in [embedding]. */
+    private fun decide(index: ActionIndex, writes: Float, utterance: Utterance): Verdict {
+        val n = index.size
+        if (scores.size < n) scores = FloatArray(n)
+        index.score(embedding, scores)
+        val none = calibration.noneScore
+        var max = none
+        for (i in 0 until n) if (scores[i] > max) max = scores[i]
+        val noneWeight = exp((none - max) / calibration.temperature)
+        var sum = noneWeight
+        for (i in 0 until n) {
+            val e = exp((scores[i] - max) / calibration.temperature)
+            scores[i] = e
+            sum += e
+        }
+        var best = 0
+        var second = -1
+        for (i in 1 until n) {
+            if (scores[i] > scores[best]) {
+                second = best
+                best = i
+            } else if (second < 0 || scores[i] > scores[second]) {
+                second = i
+            }
+        }
+        val top = scores[best] / sum
+        if (noneWeight >= scores[best] || top < calibration.abstainThreshold) {
+            return if (writes >= writerThreshold) write(writes, utterance) else Verdict.Abstain
+        }
+        findSpans()
+        if (second >= 0 && scores[second] > noneWeight) {
+            val next = scores[second] / sum
+            if (top - next < calibration.clarifyMargin) {
+                return Verdict.Ask(
+                    listOf(
+                        act(index.actions[best], top, utterance),
+                        act(index.actions[second], next, utterance),
+                    )
+                )
+            }
+        }
+        return act(index.actions[best], top, utterance)
+    }
+
+    /**
+     * The action the user picked for a request this close: run it, or, while it still needs their
+     * confirmation, ask with it first and the cards' own pick second.
+     */
+    private fun recall(
+        learned: LearnedIndex,
+        at: Int,
+        index: ActionIndex,
+        writes: Float,
+        utterance: Utterance,
+    ): Verdict {
+        val correction = learned.corrections[at]
+        findSpans()
+        val action =
+            index.actions.firstOrNull {
+                it.intentId == correction.intentId && it.fixed == correction.fixed
+            } ?: ModelAction(correction.intentId, emptySet(), correction.fixed)
+        val guess = act(action, closest[0], utterance)
+        if (!learned.asks[at]) return guess
+        val others =
+            when (val verdict = decide(index, writes, utterance)) {
+                is Verdict.Act -> listOf(verdict)
+                is Verdict.Ask -> verdict.options
+                Verdict.Abstain -> emptyList()
+            }.filter { it.intentId != guess.intentId && it.intentId != WRITER_ACTION }
+        return Verdict.Ask(listOf(guess) + others.take(1), confirm = true)
     }
 
     /** The first span of each slot, read like the model's own `pairs.spans`. */
@@ -209,14 +277,22 @@ private constructor(
 
         /**
          * The model from its release files: `tokenizer.json`, `labels.json`, `actions.json` and the
-         * [encoder] that runs its `.tflite` file.
+         * [encoder] that runs its `.tflite` file. [version] names the release, such as its
+         * encoders' SHA-256.
          */
-        fun load(tokenizer: String, labels: String, actions: String, encoder: Encoder) =
+        fun load(
+            tokenizer: String,
+            labels: String,
+            actions: String,
+            encoder: Encoder,
+            version: String = "",
+        ) =
             ModelUnderstanding(
                 WordPiece.fromJson(tokenizer),
                 encoder,
                 Labels.fromJson(labels),
                 BuiltInCards.fromJson(actions, encoder.dimension),
+                version,
             )
     }
 }
@@ -245,5 +321,43 @@ internal class ActionIndex(
             out[i] = dot
             at += dimension
         }
+    }
+}
+
+/** The user's corrections that the model read, embeddings row by row like [ActionIndex]. */
+internal class LearnedIndex(
+    val corrections: List<Correction>,
+    private val dimension: Int,
+    asks: (Correction) -> Boolean,
+) {
+    val size = corrections.size
+    val asks = BooleanArray(size) { asks(corrections[it]) }
+    private val vectors = FloatArray(size * dimension)
+
+    init {
+        corrections.forEachIndexed { i, correction ->
+            requireNotNull(correction.vector).copyInto(vectors, i * dimension)
+        }
+    }
+
+    /**
+     * The correction closest to [request], with its cosine in `closest[0]`, or -1 when none is at
+     * least [threshold]. Allocates nothing.
+     */
+    fun nearest(request: FloatArray, threshold: Float, closest: FloatArray): Int {
+        var found = -1
+        var best = threshold
+        var at = 0
+        for (i in 0 until size) {
+            var dot = 0f
+            for (d in 0 until dimension) dot += vectors[at + d] * request[d]
+            if (dot >= best) {
+                best = dot
+                found = i
+            }
+            at += dimension
+        }
+        closest[0] = best
+        return found
     }
 }

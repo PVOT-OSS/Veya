@@ -45,7 +45,9 @@ object UnderstandingModels {
             } catch (e: FileNotFoundException) {
                 assets.open(asset(name)).use(::direct)
             }
-        return open(files, threads, ::buffer) { assets.open(asset(it)).use(::text) }
+        return open(files, version(sums, files), threads, ::buffer) {
+            assets.open(asset(it)).use(::text)
+        }
     }
 
     fun fromDirectory(
@@ -58,11 +60,18 @@ object UnderstandingModels {
             FileInputStream(File(directory, name)).channel.use {
                 it.map(FileChannel.MapMode.READ_ONLY, 0, it.size())
             }
-        return open(files, threads, ::buffer) { File(directory, it).readText() }
+        return open(files, version(sums, files), threads, ::buffer) {
+            File(directory, it).readText()
+        }
     }
+
+    /** The encoders' SHA-256: a retrained model is a new version even under the same name. */
+    private fun version(sums: String, files: ModelFiles): String =
+        ModelFiles.checksums(sums).getValue(files.encoders)
 
     private fun open(
         files: ModelFiles,
+        version: String,
         threads: Int,
         buffer: (String) -> ByteBuffer,
         text: (String) -> String,
@@ -74,6 +83,7 @@ object UnderstandingModels {
                 text(ModelFiles.LABELS),
                 text(ModelFiles.ACTIONS),
                 encoder,
+                version,
             )
         } catch (e: IllegalArgumentException) {
             encoder.close()
