@@ -32,6 +32,7 @@ import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.me.ContactCardReader
 import org.prauga.assistant.memory.DonatedContextStore
+import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.MemoryEngine
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
@@ -64,6 +65,10 @@ object AssistantModule {
     @Provides
     @Singleton
     fun conversationStore(memory: MemoryEngine): ConversationStore = memory.conversations
+
+    @Provides
+    @Singleton
+    fun historyRetention(memory: MemoryEngine): HistoryRetention = memory.retention
 
     @Provides
     @Singleton

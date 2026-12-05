@@ -4,18 +4,22 @@
 package org.prauga.assistant.memory
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.core.ConversationStore
 
 class MemoryEngine
 private constructor(
     private val database: MemoryDatabase,
+    preferences: SharedPreferences,
     clock: () -> Long = System::currentTimeMillis,
 ) {
     val conversations: ConversationStore = RoomConversationStore(database)
 
     val myInformation: RoomMyInformationStore =
         RoomMyInformationStore(database.myInformation(), clock)
+
+    val retention: HistoryRetention = HistoryRetention(database.conversations(), preferences, clock)
 
     fun donatedContext(
         engine: ContextEngine,
@@ -29,9 +33,16 @@ private constructor(
     }
 
     companion object {
-        fun create(context: Context): MemoryEngine = MemoryEngine(MemoryDatabase.build(context))
+        fun create(context: Context): MemoryEngine =
+            MemoryEngine(MemoryDatabase.build(context), preferences(context))
 
-        internal fun inMemory(context: Context): MemoryEngine =
-            MemoryEngine(MemoryDatabase.inMemory(context))
+        internal fun inMemory(
+            context: Context,
+            clock: () -> Long = System::currentTimeMillis,
+        ): MemoryEngine =
+            MemoryEngine(MemoryDatabase.inMemory(context), preferences(context), clock)
+
+        private fun preferences(context: Context): SharedPreferences =
+            context.getSharedPreferences(HistoryRetention.FILE, Context.MODE_PRIVATE)
     }
 }

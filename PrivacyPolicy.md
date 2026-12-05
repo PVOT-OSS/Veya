@@ -32,7 +32,9 @@ use it; the model runs on the phone too.
 All of it is kept in the app's private storage on your phone:
 
 - **Conversations**: what you asked and what Veya answered, so you can look back. You can delete
-  any conversation from the Conversations screen.
+  any conversation from the Conversations screen, delete them all on the Privacy screen, and choose
+  there to keep them forever, for 3 months or for 30 days; older ones are deleted when Veya starts
+  and once a day while it runs.
 - **Your settings**: which app you chose for each kind of task, which connected apps you turned on,
   whether Veya may run their actions, and the most sensitive kind of data each may share.
 - **My information**: the name, phone number and email address you give Veya about yourself (typed,

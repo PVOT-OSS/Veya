@@ -31,4 +31,11 @@ internal interface ConversationDao {
     fun messages(conversationId: String): Flow<List<MessageEntity>>
 
     @Query("DELETE FROM conversations WHERE id = :id") suspend fun delete(id: String)
+
+    @Query("DELETE FROM conversations WHERE updatedAt < :before")
+    suspend fun deleteOlderThan(before: Long): Int
+
+    @Query("DELETE FROM conversations") suspend fun deleteAll(): Int
+
+    @Query("SELECT COUNT(*) FROM conversations") fun count(): Flow<Int>
 }
