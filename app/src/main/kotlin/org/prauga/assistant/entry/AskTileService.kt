@@ -10,7 +10,10 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
-/** A Quick Settings tile that opens the ask screen, ready to type. */
+/**
+ * A Quick Settings tile that opens the ask screen, ready to type; over the lock screen while
+ * locked, where only safe commands run.
+ */
 class AskTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
@@ -21,11 +24,11 @@ class AskTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (isLocked) unlockAndRun(::ask) else ask()
+        open(if (isLocked) Entries.askLocked(this) else Entries.ask(this))
     }
 
-    private fun ask() {
-        val intent = Entries.ask(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun open(target: Intent) {
+        val intent = target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(
                 PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)

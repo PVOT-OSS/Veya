@@ -3,9 +3,11 @@
 
 package org.prauga.assistant.entry
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import org.prauga.assistant.MainActivity
+import org.prauga.assistant.lockscreen.LockScreenActivity
 import timber.log.Timber
 
 /** Reads the [Entry] an intent from another app or the system asks for. */
@@ -22,6 +24,15 @@ object Entries {
     /** Opens a new question in Veya, ready to type: for Veya's own ways in. */
     fun ask(context: Context): Intent =
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_ASSIST)
+
+    /** The ask screen over the lock screen, where only safe commands run until unlocked. */
+    fun askLocked(context: Context): Intent = Intent(context, LockScreenActivity::class.java)
+
+    /** [askLocked] while the phone is locked, else [ask]. */
+    fun askHere(context: Context): Intent =
+        if (context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true)
+            askLocked(context)
+        else ask(context)
 
     fun run(context: Context, request: ShortcutRequest): Intent =
         Intent(context, MainActivity::class.java)
