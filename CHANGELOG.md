@@ -46,7 +46,9 @@ The first release of Veya: an on-device, command-first assistant with no interne
 ### Connected apps
 - Apps using the Veya SDK can answer questions from their own data and teach Veya their words at
   runtime. Each app is off until you turn it on, with a limit on how sensitive its data may be.
-- SDK 0.2.0 (`org.prauga.assistant:assistant-sdk`, Apache-2.0).
+- SDK 0.3.0 (`org.prauga.assistant:assistant-sdk`, Apache-2.0), now in its own repository,
+  [Veya-sdk](https://github.com/PVOT-OSS/Veya-sdk); building Veya needs it checked out next to
+  this one.
 
 ### Home and history
 - Home shows what Veya can do with an example for each capability, the apps sharing with Veya and

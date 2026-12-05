@@ -14,8 +14,8 @@ hands the job to an app you already have.
   anywhere. Its data leaves the phone only in Android's own device backup, if you use it.
 - **Works with any app.** Veya discovers what installed apps can do through standard Android
   contracts (alarms, maps, web search, media, camera, calendar, dialer, messaging, email, sharing)
-  and uses them for you. Apps that add the optional [Veya SDK](assistant-sdk/) can also answer
-  questions from their own data.
+  and uses them for you. Apps that add the optional
+  [Veya SDK](https://github.com/PVOT-OSS/Veya-sdk) can also answer questions from their own data.
 - **Predictable.** Every request goes through a classifier with confidence scores. When two
   meanings are equally likely, Veya asks which one you meant instead of guessing; when a detail is
   missing, it asks for that detail.
@@ -59,7 +59,18 @@ See [PrivacyPolicy.md](PrivacyPolicy.md) for the full policy and every permissio
 
 ## Building
 
-Requirements: JDK 21 and the Android SDK (set `sdk.dir` in `local.properties` or `ANDROID_HOME`).
+Requirements: JDK 21, the Android SDK (set `sdk.dir` in `local.properties` or `ANDROID_HOME`) and
+a checkout of [Veya-sdk](https://github.com/PVOT-OSS/Veya-sdk) next to this one. Veya builds the SDK
+from that checkout as an included build, in place of `org.prauga.assistant:assistant-sdk`:
+
+```sh
+git clone https://github.com/PVOT-OSS/Veya
+git clone https://github.com/PVOT-OSS/Veya-sdk
+cd Veya
+```
+
+To use a checkout elsewhere, pass `-PveyaSdkDir=/path/to/Veya-sdk` (or set it in
+`~/.gradle/gradle.properties`).
 
 ```sh
 ./gradlew assembleDebug assembleRelease testDebugUnitTest test lintDebug
@@ -81,7 +92,6 @@ The debug build installs as `org.prauga.assistant.dev` next to a release build.
 | `:platform:android` | On-phone answers: battery, flashlight, opening apps and settings, time, date, device info, calculator, unit conversions, date maths, calendar |
 | `:platform:binder` | The service connected apps register with, live providers and their vocabulary |
 | `:inference:api`, `:inference:litert` | Optional on-device language model support (LiteRT-LM) |
-| `:assistant-sdk` | The library other apps embed to share context with Veya |
 | `:benchmarks` | Latency harness for understanding and context queries |
 
 Every word Veya understands lives in `understanding/src/main/resources/org/prauga/assistant/understanding/lexicon/`;
@@ -90,5 +100,5 @@ the Kotlin code is language-free. Replies come from Android string resources.
 ## Licence
 
 Veya is free software under the [GNU Affero General Public License v3.0 or later](LICENSES/AGPL-3.0-or-later.txt).
-The SDK in `assistant-sdk/` is licensed under the [Apache License 2.0](LICENSES/Apache-2.0.txt) so
-any app, open or closed, can integrate with Veya. The project follows [REUSE](https://reuse.software/).
+The [SDK](https://github.com/PVOT-OSS/Veya-sdk), in its own repository, is licensed under the
+[Apache License 2.0](LICENSES/Apache-2.0.txt) so any app, open or closed, can integrate with Veya. The project follows [REUSE](https://reuse.software/).
