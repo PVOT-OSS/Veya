@@ -5,10 +5,12 @@ package org.prauga.assistant.entry
 
 import android.app.Application
 import android.content.Intent
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.prauga.assistant.MainActivity
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -36,6 +38,14 @@ class EntriesTest {
     fun theAssistGestureAndVoiceCommandsOpenANewQuestion() {
         assertEquals(Entry.Ask, Entries.of(Intent(Intent.ACTION_ASSIST)))
         assertEquals(Entry.Ask, Entries.of(Intent(Intent.ACTION_VOICE_COMMAND)))
+    }
+
+    @Test
+    fun veyasOwnWaysInOpenANewQuestionInVeya() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val intent = Entries.ask(context)
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals(Entry.Ask, Entries.of(intent))
     }
 
     @Test

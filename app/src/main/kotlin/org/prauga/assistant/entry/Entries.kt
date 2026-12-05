@@ -3,7 +3,9 @@
 
 package org.prauga.assistant.entry
 
+import android.content.Context
 import android.content.Intent
+import org.prauga.assistant.MainActivity
 import timber.log.Timber
 
 /** Reads the [Entry] an intent from another app or the system asks for. */
@@ -12,6 +14,10 @@ object Entries {
     const val MAX_SHARED_CHARS = 20_000
 
     private const val TEXT_TYPES = "text/"
+
+    /** Opens a new question in Veya, ready to type: for Veya's own ways in. */
+    fun ask(context: Context): Intent =
+        Intent(context, MainActivity::class.java).setAction(Intent.ACTION_ASSIST)
 
     /** Null for an intent that asks for nothing, or one replayed from the recent apps. */
     fun of(intent: Intent): Entry? {

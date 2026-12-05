@@ -79,6 +79,17 @@
             android:exported="false" />
 
         <service
+            android:name=".entry.AskTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_ask"
+            android:label="@string/ask_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".model.WarmUpJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
