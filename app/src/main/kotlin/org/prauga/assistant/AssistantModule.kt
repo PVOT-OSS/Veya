@@ -30,6 +30,7 @@ import org.prauga.assistant.inference.litert.UnderstandingModels
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.lockscreen.LockScreenPolicy
 import org.prauga.assistant.me.ContactCardReader
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
@@ -160,8 +161,11 @@ object AssistantModule {
 
     @Provides
     @Singleton
-    fun assistant(engines: LanguageEngines, store: ConversationStore): Assistant =
-        Assistant(engines, store)
+    fun assistant(
+        engines: LanguageEngines,
+        store: ConversationStore,
+        lockScreen: LockScreenPolicy,
+    ): Assistant = Assistant(engines, store, allows = lockScreen::allows)
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 

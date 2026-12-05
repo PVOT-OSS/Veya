@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<resources>
+    <!-- Intents that may run while the phone is locked: none reads personal data or opens an app. -->
+    <string-array name="lock_screen_intents" translatable="false">
+        <item>time.now</item>
+        <item>date.today</item>
+        <item>date.until</item>
+        <item>date.which</item>
+        <item>command.timer</item>
+        <item>command.alarm</item>
+        <item>device.torch.on</item>
+        <item>device.torch.off</item>
+        <item>device.battery</item>
+        <item>math.calculate</item>
+        <item>math.convert</item>
+        <item>talk.greeting</item>
+        <item>talk.thanks</item>
+        <item>talk.identity</item>
+        <item>talk.help</item>
+        <item>talk.wellbeing</item>
+        <item>talk.goodbye</item>
+    </string-array>
+</resources>

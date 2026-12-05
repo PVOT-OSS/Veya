@@ -7,8 +7,11 @@ import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -33,12 +36,21 @@ import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.speech.OfflineVoice
+import org.prauga.assistant.speech.SpeakReplies
+import org.prauga.assistant.speech.VoiceEvent
+import org.prauga.assistant.speech.VoiceFailure
+import org.prauga.assistant.speech.VoiceInput
+import org.prauga.assistant.speech.VoiceOutput
+import org.prauga.assistant.voice.ReplyVoice
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val store = FakeStore()
     private var warmUps = 0
+    private val voice = FakeVoiceInput()
+    private val spoken = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -90,8 +102,66 @@ class ConversationViewModelTest {
             dispatcher,
             SavedStateHandle(),
             { warmUps++ },
+            voice,
+            ReplyVoice({ SpeakReplies.AFTER_VOICE }, { null }, FakeVoiceOutput(spoken)),
         )
     }
+
+    @Test
+    fun onlyTheReplyToASpokenRequestIsSpoken() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            vm.onEvent(ConversationEvent.Submit("battery"))
+            assertTrue(spoken.isEmpty())
+
+            vm.onEvent(ConversationEvent.StartListening)
+            voice.events.emit(VoiceEvent.Heard("battery"))
+            assertEquals(listOf("battery done"), spoken)
+        }
+
+    @Test
+    fun speechShowsLiveAndTheFinalResultIsSubmittedLikeTypedText() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            assertTrue(vm.state.value.voice.available)
+            vm.onEvent(ConversationEvent.StartListening)
+            voice.events.emit(VoiceEvent.Partial("batt"))
+            assertEquals(
+                VoiceUiState(available = true, listening = true, heard = "batt"),
+                vm.state.value.voice,
+            )
+
+            voice.events.emit(VoiceEvent.Heard("battery"))
+            assertEquals(VoiceUiState(available = true), vm.state.value.voice)
+            assertEquals(ConversationEntry.Reply(2, "battery done"), vm.state.value.entries.last())
+        }
+
+    @Test
+    fun aFailedRecognitionIsShownUntilDismissed() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            vm.onEvent(ConversationEvent.StartListening)
+            voice.events.emit(VoiceEvent.Failed(VoiceFailure.LANGUAGE_MISSING))
+            assertEquals(VoiceFailure.LANGUAGE_MISSING, vm.state.value.voice.failure)
+            assertTrue(vm.state.value.entries.isEmpty())
+
+            vm.onEvent(ConversationEvent.DismissVoiceFailure)
+            assertNull(vm.state.value.voice.failure)
+        }
+
+    @Test
+    fun noMicrophoneWhereTheRecognizerIsMissing() =
+        runTest(dispatcher) {
+            voice.available = false
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            vm.onEvent(ConversationEvent.StartListening)
+            assertEquals(VoiceUiState(available = false), vm.state.value.voice)
+            assertEquals(0, voice.listens)
+        }
 
     @Test
     fun submittedCommandsAppearAsUserAndReplyEntries() =
@@ -179,6 +249,37 @@ class ConversationViewModelTest {
             vm.onEvent(ConversationEvent.Submit("   "))
             assertNull(vm.state.value.conversationId)
         }
+
+    private class FakeVoiceInput : VoiceInput {
+        val events = MutableSharedFlow<VoiceEvent>()
+        var available = true
+        var listens = 0
+
+        override val isAvailable: Boolean
+            get() = available
+
+        override fun listen(): Flow<VoiceEvent> {
+            listens++
+            return events.transformWhile {
+                emit(it)
+                it is VoiceEvent.Partial
+            }
+        }
+
+        override fun finish() = Unit
+    }
+
+    private class FakeVoiceOutput(private val spoken: MutableList<String>) : VoiceOutput {
+        override val voices: StateFlow<List<OfflineVoice>> = MutableStateFlow(emptyList())
+
+        override fun load() = Unit
+
+        override fun speak(text: String, voiceName: String?) {
+            spoken += text
+        }
+
+        override fun stop() = Unit
+    }
 
     private class FakeStore : ConversationStore {
         private val messages = MutableStateFlow<Map<String, List<StoredMessage>>>(emptyMap())

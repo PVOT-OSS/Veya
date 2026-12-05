@@ -24,6 +24,10 @@ messaging app). When it opens another app, that app's own privacy policy applies
 there. Veya never places a call, sends a message or sends an email by itself: you confirm in the
 app it opens.
 
+When Veya is opened over the lock screen, it only does things that reveal nothing about you (the
+time and date, timers and alarms, the torch, the battery, sums and conversions, and small talk);
+anything else waits until you unlock the phone. You can turn this off in Voice and lock screen.
+
 Summaries and drafts are written on the phone. If an on-device language model is present they may
 use it; the model runs on the phone too.
 
@@ -66,13 +70,14 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 | --- | --- |
 | Contacts (`READ_CONTACTS`) | To find the number when you ask Veya to call or text someone by name. Asked the first time you do so. Veya looks up only the name you said and does not copy your contacts. When you search the phone ("search my phone for Sam") and have already allowed contacts, Veya also lists the contact names that match what you searched for; a search never asks for the permission. Its answer (the name and number it found) is saved in that conversation like any other answer. On the My information screen, "Use my profile" and "Choose a contact" read only that one card's name, number and email address, and only when you tap them. |
 | Calendar (`READ_CALENDAR`) | To answer "what's my next meeting" and "what's on my calendar tomorrow". Asked the first time you ask. Veya reads only the events for the time you asked about and does not copy your calendar. When you search the phone and have already allowed the calendar, Veya also looks through the next 30 days of events for titles that match what you searched for; a search never asks for the permission. Its answer (the event titles and times) is saved in that conversation like any other answer. Veya cannot change your calendar; new events are added in your calendar app. |
+| Microphone (`RECORD_AUDIO`) | To hear what you ask when you tap the microphone on the ask screen. Asked the first time you tap it. Veya listens only while the microphone button shows it is listening, uses only your phone's on-device speech recognizer (never one that needs the internet), and keeps no recording: only the text you said is saved, in that conversation, like a typed question. |
 | Set alarms (`SET_ALARM`) | To hand alarms and timers to your clock app. It does not reveal any data. |
-| Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
+| Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, text-to-speech engines, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
 | Connect to apps that support Veya (`org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`) | Veya's own permission, granted only to apps signed by the same developer, so that only Veya can connect to the sharing service inside apps that use the Veya SDK. Apps that support Veya stay off until you turn each one on, and you set the most sensitive kind of data each may share. |
 | Notifications (`POST_NOTIFICATIONS`) | Only to show a quiet notification when a connected app says something is worth telling you, and only for apps you turned notifications on for; they are all off at first. |
 | `org.prauga.assistant.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by an Android support library to keep the app's internal broadcasts private to the app. |
 
-Contacts and calendar are optional: if you deny them, everything else keeps working and Veya tells
+Contacts, calendar and the microphone are optional: if you deny them, everything else keeps working and Veya tells
 you why it could not answer.
 
 ## Backups

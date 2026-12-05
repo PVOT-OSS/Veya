@@ -17,7 +17,19 @@ sealed interface ConversationEvent {
 
     data object DismissPrompt : ConversationEvent
 
+    data class Unlocked(val choice: IntentChoice) : ConversationEvent
+
     data object NewConversation : ConversationEvent
 
     data class Open(val conversationId: String) : ConversationEvent
+
+    data object StartListening : ConversationEvent
+
+    data object FinishListening : ConversationEvent
+
+    data object CancelListening : ConversationEvent
+
+    data object MicrophoneDenied : ConversationEvent
+
+    data object DismissVoiceFailure : ConversationEvent
 }

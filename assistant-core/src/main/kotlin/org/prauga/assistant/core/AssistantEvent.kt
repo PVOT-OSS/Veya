@@ -13,6 +13,9 @@ sealed interface AssistantEvent {
 
     data class ActionFailed(val text: String, val intentId: String) : AssistantEvent
 
+    /** [choice] may not run while the phone is locked; run it again once unlocked. */
+    data class NeedsUnlock(val choice: IntentChoice) : AssistantEvent
+
     data class NeedsPermission(val choice: IntentChoice, val permissions: Set<String>) :
         AssistantEvent
 

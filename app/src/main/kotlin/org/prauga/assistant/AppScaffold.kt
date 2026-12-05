@@ -29,6 +29,7 @@ import org.prauga.assistant.knows.KnowsScreen
 import org.prauga.assistant.me.MyInformationScreen
 import org.prauga.assistant.model.ModelScreen
 import org.prauga.assistant.privacy.PrivacyScreen
+import org.prauga.assistant.voice.VoiceSettingsScreen
 
 /**
  * Veya's screens. An [entry] from outside opens the ask screen on its own, so going back leaves
@@ -84,6 +85,7 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
                     onShowHistory = { open(Screen.HISTORY) },
                     onShowModel = { open(Screen.MODEL) },
                     onShowPrivacy = { open(Screen.PRIVACY) },
+                    onShowVoice = { open(Screen.VOICE) },
                 )
             Screen.ASK ->
                 ConversationScreen(
@@ -122,6 +124,7 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
                 )
             Screen.MY_INFORMATION -> MyInformationScreen(onBack = back)
             Screen.KNOWS -> KnowsScreen(onBack = back)
+            Screen.VOICE -> VoiceSettingsScreen(onBack = back)
         }
     }
 }
@@ -136,4 +139,5 @@ private enum class Screen {
     PRIVACY,
     MY_INFORMATION,
     KNOWS,
+    VOICE,
 }

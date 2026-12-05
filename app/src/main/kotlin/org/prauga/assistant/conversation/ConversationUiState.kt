@@ -4,6 +4,7 @@
 package org.prauga.assistant.conversation
 
 import org.prauga.assistant.core.IntentChoice
+import org.prauga.assistant.speech.VoiceFailure
 
 data class ConversationUiState(
     val conversationId: String? = null,
@@ -11,6 +12,14 @@ data class ConversationUiState(
     val prompt: ConversationPrompt? = null,
     val busy: Boolean = false,
     val lastReplyLatencyMillis: Long? = null,
+    val voice: VoiceUiState = VoiceUiState(),
+)
+
+data class VoiceUiState(
+    val available: Boolean = false,
+    val listening: Boolean = false,
+    val heard: String = "",
+    val failure: VoiceFailure? = null,
 )
 
 sealed interface ConversationEntry {
@@ -42,4 +51,6 @@ sealed interface ConversationPrompt {
     data class Offer(val choices: List<IntentChoice>) : ConversationPrompt
 
     data object PermissionDenied : ConversationPrompt
+
+    data class Unlock(val choice: IntentChoice) : ConversationPrompt
 }

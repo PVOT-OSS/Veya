@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":capabilities"))
     implementation(project(":inference:litert"))
     implementation(project(":inference:writer"))
+    implementation(project(":speech:android"))
     implementation(libs.timber)
     implementation(libs.pvot.design.system)
     implementation(libs.pvot.core.ui)

@@ -57,6 +57,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".lockscreen.LockScreenActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".entry.VeyaInteractionService"
             android:exported="true"

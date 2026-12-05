@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.core
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -55,6 +56,7 @@ class AssistantTest {
         vararg handlers: IntentHandler,
         granted: Set<String> = emptySet(),
         understanding: Understanding = Understanding.NONE,
+        allows: (String) -> Boolean = { true },
     ): Assistant {
         val gate =
             object : PlatformGate {
@@ -68,6 +70,36 @@ class AssistantTest {
             store,
             clock = { 1L },
             nanoTime = { nanos.also { nanos += 3_000_000 } },
+            allows = allows,
+        )
+    }
+
+    @Test
+    fun aCommandTheGateHoldsBackAsksToUnlockAndRunsNothing() = runTest {
+        var ran = false
+        val email =
+            handler("email", "email") {
+                ran = true
+                IntentOutcome.Reply("sent")
+            }
+        val calendar = handler("calendar", "calendar", permissions = setOf("CAL"))
+        val time = handler("time", "time")
+        val locked = assistant(email, calendar, time, allows = { it == "time" })
+
+        val held = locked.submit(null, "email").toList()
+        val id = (held[0] as AssistantEvent.TurnStarted).conversationId
+        assertEquals(
+            AssistantEvent.NeedsUnlock(IntentChoice("email", "name of email", emptyMap())),
+            held[1],
+        )
+        assertEquals(false, ran)
+        assertEquals(listOf(MessageKind.USER), store.messages(id).first().map { it.kind })
+
+        val permission = locked.submit(id, "calendar").toList()
+        assertTrue(permission[1] is AssistantEvent.NeedsUnlock)
+        assertEquals(
+            "time ok",
+            (locked.submit(id, "time").toList()[1] as AssistantEvent.Reply).text,
         )
     }
 

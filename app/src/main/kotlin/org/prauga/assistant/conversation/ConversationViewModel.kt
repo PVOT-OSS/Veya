@@ -30,6 +30,10 @@ import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.core.MessageKind
 import org.prauga.assistant.core.StoredMessage
 import org.prauga.assistant.platform.binder.ContextWarmUp
+import org.prauga.assistant.speech.VoiceEvent
+import org.prauga.assistant.speech.VoiceFailure
+import org.prauga.assistant.speech.VoiceInput
+import org.prauga.assistant.voice.ReplyVoice
 
 @HiltViewModel
 class ConversationViewModel
@@ -40,10 +44,13 @@ constructor(
     @param:IoDispatcher private val io: CoroutineDispatcher,
     private val savedState: SavedStateHandle,
     private val contextWarmUp: ContextWarmUp,
+    private val voiceInput: VoiceInput,
+    private val replyVoice: ReplyVoice,
 ) : ViewModel() {
     private val conversationId: StateFlow<String?> = savedState.getStateFlow(KEY_CONVERSATION, null)
-    private val session = MutableStateFlow(Session())
+    private val session = MutableStateFlow(Session(voice = VoiceUiState(voiceInput.isAvailable)))
     private var turn: Job? = null
+    private var listening: Job? = null
 
     init {
         contextWarmUp.warmUp()
@@ -64,6 +71,7 @@ constructor(
                     prompt = current.prompt,
                     busy = current.busy,
                     lastReplyLatencyMillis = current.lastReplyLatencyMillis,
+                    voice = current.voice,
                 )
             }
             .flowOn(io)
@@ -75,17 +83,7 @@ constructor(
 
     fun onEvent(event: ConversationEvent) {
         when (event) {
-            is ConversationEvent.Submit -> {
-                val text = event.text.trim()
-                if (text.isEmpty() || session.value.busy) return
-                val pending = session.value.prompt as? ConversationPrompt.MissingDetail
-                val id = conversationId.value
-                if (pending != null && id != null) {
-                    run(assistant.answer(id, pending.choice, pending.parameter, text))
-                } else {
-                    run(assistant.submit(id, text))
-                }
-            }
+            is ConversationEvent.Submit -> submit(event.text, byVoice = false)
             is ConversationEvent.Share -> {
                 val text = event.text.trim()
                 if (text.isEmpty()) return
@@ -93,6 +91,8 @@ constructor(
                 run(assistant.share(null, text))
             }
             is ConversationEvent.Choose -> chooseIn(event.choice)
+            is ConversationEvent.Unlocked ->
+                chooseIn(event.choice, byVoice = session.value.askedByVoice)
             is ConversationEvent.PermissionResult ->
                 if (event.granted) {
                     chooseIn(event.choice)
@@ -102,18 +102,72 @@ constructor(
             ConversationEvent.DismissPrompt -> session.update { it.copy(prompt = null) }
             ConversationEvent.NewConversation -> switchTo(null)
             is ConversationEvent.Open -> switchTo(event.conversationId)
+            ConversationEvent.StartListening -> startListening()
+            ConversationEvent.FinishListening -> voiceInput.finish()
+            ConversationEvent.CancelListening -> stopListening(failure = null)
+            ConversationEvent.MicrophoneDenied -> stopListening(VoiceFailure.NO_PERMISSION)
+            ConversationEvent.DismissVoiceFailure -> updateVoice { it.copy(failure = null) }
         }
     }
 
-    private fun chooseIn(choice: IntentChoice) {
+    private fun submit(input: String, byVoice: Boolean) {
+        val text = input.trim()
+        if (text.isEmpty() || session.value.busy) return
+        session.update { it.copy(askedByVoice = byVoice) }
+        val pending = session.value.prompt as? ConversationPrompt.MissingDetail
+        val id = conversationId.value
+        if (pending != null && id != null) {
+            run(assistant.answer(id, pending.choice, pending.parameter, text))
+        } else {
+            run(assistant.submit(id, text))
+        }
+    }
+
+    private fun startListening() {
+        if (listening?.isActive == true || session.value.busy) return
+        if (!voiceInput.isAvailable) {
+            updateVoice { VoiceUiState(available = false) }
+            return
+        }
+        replyVoice.stop()
+        updateVoice { VoiceUiState(available = true, listening = true) }
+        listening =
+            viewModelScope.launch {
+                voiceInput.listen().collect { event ->
+                    when (event) {
+                        is VoiceEvent.Partial -> updateVoice { it.copy(heard = event.text) }
+                        is VoiceEvent.Heard -> {
+                            stopListening(failure = null)
+                            submit(event.text, byVoice = true)
+                        }
+                        is VoiceEvent.Failed -> stopListening(event.failure)
+                    }
+                }
+            }
+    }
+
+    private fun stopListening(failure: VoiceFailure?) {
+        val job = listening
+        listening = null
+        updateVoice { it.copy(listening = false, heard = "", failure = failure) }
+        job?.cancel()
+    }
+
+    private fun updateVoice(change: (VoiceUiState) -> VoiceUiState) {
+        session.update { it.copy(voice = change(it.voice)) }
+    }
+
+    private fun chooseIn(choice: IntentChoice, byVoice: Boolean = false) {
         val id = conversationId.value ?: return
         if (session.value.busy) return
+        session.update { it.copy(askedByVoice = byVoice) }
         run(assistant.choose(id, choice))
     }
 
     private fun switchTo(id: String?) {
         turn?.cancel()
-        session.value = Session()
+        stopListening(failure = null)
+        session.update { Session(voice = it.voice) }
         savedState[KEY_CONVERSATION] = id
     }
 
@@ -133,23 +187,30 @@ constructor(
     private fun handle(event: AssistantEvent) {
         when (event) {
             is AssistantEvent.TurnStarted -> savedState[KEY_CONVERSATION] = event.conversationId
-            is AssistantEvent.Reply ->
+            is AssistantEvent.Reply -> {
                 session.update { it.copy(lastReplyLatencyMillis = event.elapsedMillis) }
-            is AssistantEvent.ActionFailed -> Unit
+                speak(event.text)
+            }
+            is AssistantEvent.ActionFailed -> speak(event.text)
             is AssistantEvent.Unanswered -> Unit
+            is AssistantEvent.NeedsUnlock ->
+                session.update { it.copy(prompt = ConversationPrompt.Unlock(event.choice)) }
             is AssistantEvent.NeedsPermission ->
                 session.update {
                     it.copy(prompt = ConversationPrompt.Permission(event.choice, event.permissions))
                 }
-            is AssistantEvent.Clarify ->
+            is AssistantEvent.Clarify -> {
+                event.question?.let(::speak)
                 session.update {
                     it.copy(prompt = ConversationPrompt.Clarify(event.choices, event.question))
                 }
+            }
             is AssistantEvent.Offer ->
                 session.update {
                     it.copy(prompt = event.choices.ifEmpty { null }?.let(ConversationPrompt::Offer))
                 }
-            is AssistantEvent.MissingDetail ->
+            is AssistantEvent.MissingDetail -> {
+                event.parameter.question?.let(::speak)
                 session.update {
                     it.copy(
                         prompt =
@@ -160,7 +221,14 @@ constructor(
                             )
                     )
                 }
+            }
         }
+    }
+
+    private fun speak(text: String) = replyVoice.reply(text, session.value.askedByVoice)
+
+    override fun onCleared() {
+        replyVoice.stop()
     }
 
     private fun StoredMessage.toEntry(): ConversationEntry =
@@ -175,6 +243,8 @@ constructor(
         val prompt: ConversationPrompt? = null,
         val busy: Boolean = false,
         val lastReplyLatencyMillis: Long? = null,
+        val voice: VoiceUiState = VoiceUiState(),
+        val askedByVoice: Boolean = false,
     )
 
     private companion object {

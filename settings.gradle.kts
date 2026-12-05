@@ -43,6 +43,8 @@ include(":platform:android")
 
 include(":platform:binder")
 
+include(":speech:android")
+
 include(":inference:api")
 
 include(":inference:litert")

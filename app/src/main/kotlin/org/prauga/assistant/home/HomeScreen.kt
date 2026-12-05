@@ -66,6 +66,7 @@ fun HomeScreen(
     onShowHistory: () -> Unit,
     onShowModel: () -> Unit,
     onShowPrivacy: () -> Unit,
+    onShowVoice: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     role: AssistantRoleViewModel = hiltViewModel(),
 ) {
@@ -88,6 +89,11 @@ fun HomeScreen(
                         painterResource(R.drawable.ic_model),
                         stringResource(R.string.action_model),
                         onShowModel,
+                    )
+                    PvotTopBarAction(
+                        painterResource(R.drawable.ic_mic),
+                        stringResource(R.string.action_voice),
+                        onShowVoice,
                     )
                     PvotTopBarAction(
                         painterResource(R.drawable.ic_history),

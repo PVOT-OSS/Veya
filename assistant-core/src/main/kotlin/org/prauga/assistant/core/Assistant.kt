@@ -17,13 +17,15 @@ class Assistant(
     private val store: ConversationStore,
     private val clock: () -> Long = System::currentTimeMillis,
     private val nanoTime: () -> Long = System::nanoTime,
+    private val allows: (intentId: String) -> Boolean = { true },
 ) {
     constructor(
         engine: IntentEngine,
         store: ConversationStore,
         clock: () -> Long = System::currentTimeMillis,
         nanoTime: () -> Long = System::nanoTime,
-    ) : this({ engine }, store, clock, nanoTime)
+        allows: (intentId: String) -> Boolean = { true },
+    ) : this({ engine }, store, clock, nanoTime, allows)
 
     /**
      * Per conversation, the request Veya last answered with choices of what it may have meant, and
@@ -108,7 +110,12 @@ class Assistant(
         asked: String? = null,
     ) {
         when (resolution) {
-            is Resolution.Matched -> execute(conversationId, resolution.candidate, started)
+            is Resolution.Matched ->
+                if (allows(resolution.candidate.match.intentId)) {
+                    execute(conversationId, resolution.candidate, started)
+                } else {
+                    emit(AssistantEvent.NeedsUnlock(resolution.candidate.toChoice()))
+                }
             is Resolution.Ambiguous -> {
                 val choices = resolution.candidates.map { it.toChoice() }
                 if (asked != null) corrections[conversationId] = Correctable(asked, choices)
@@ -116,10 +123,14 @@ class Assistant(
             }
             is Resolution.NeedsPermission ->
                 emit(
-                    AssistantEvent.NeedsPermission(
-                        resolution.candidate.toChoice(),
-                        resolution.permissions,
-                    )
+                    if (allows(resolution.candidate.match.intentId)) {
+                        AssistantEvent.NeedsPermission(
+                            resolution.candidate.toChoice(),
+                            resolution.permissions,
+                        )
+                    } else {
+                        AssistantEvent.NeedsUnlock(resolution.candidate.toChoice())
+                    }
                 )
             is Resolution.MissingParameter ->
                 emit(
