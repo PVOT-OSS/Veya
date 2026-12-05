@@ -67,6 +67,9 @@ class DraftMessageCommand(
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
+    /** Shared text becomes the message; who it is for is asked once picked. */
+    override fun share(text: String): IntentMatch = IntentMatch(ID, SHARED, mapOf(BODY to text))
+
     /** [numbers] texts a number given as the answer to "Who is the message for?". */
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty()
@@ -98,5 +101,6 @@ class DraftMessageCommand(
         const val ID = "compose.message"
         private const val TO = "to"
         private const val BODY = "body"
+        private const val SHARED = 0.7f
     }
 }

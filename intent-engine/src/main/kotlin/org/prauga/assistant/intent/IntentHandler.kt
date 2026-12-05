@@ -15,6 +15,13 @@ interface IntentHandler {
      * its key words present); used only to suggest what the user may have meant.
      */
     fun closeness(utterance: Utterance): Float = 0f
+
+    /**
+     * What this intent would do with [text] the user shared from another app, or null when it has
+     * nothing to offer for it. The match's confidence orders the offers; details it leaves out are
+     * asked for once the user picks it.
+     */
+    fun share(text: String): IntentMatch? = null
 }
 
 data class IntentDescriptor(

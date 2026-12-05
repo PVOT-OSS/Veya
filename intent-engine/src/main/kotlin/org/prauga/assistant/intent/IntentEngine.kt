@@ -91,6 +91,14 @@ class IntentEngine(
             }
     }
 
+    /** The intents that can take [text] shared from another app, most fitting first. */
+    fun offers(text: String): List<Candidate> {
+        if (text.isBlank()) return emptyList()
+        return handlers
+            .mapNotNull { handler -> handler.share(text)?.let { Candidate(handler, it) } }
+            .sortedByDescending { it.match.confidence }
+    }
+
     private fun candidate(act: Verdict.Act): Candidate? =
         handlers
             .firstOrNull { it.descriptor.id == act.intentId }

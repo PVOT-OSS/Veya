@@ -372,4 +372,26 @@ class QuickReplyHandlerTest {
     private companion object {
         const val HOUR = 3_600_000L
     }
+
+    @Test
+    fun repliesToAMessageSharedFromAnotherAppOnceItKnowsWhoSentIt() {
+        val engine = intents()
+        val offered = engine.offers("Thanks for yesterday!").single()
+        val asked =
+            engine.resolve(offered.match.intentId, offered.match.entities)
+                as Resolution.MissingParameter
+        assertEquals("Whose message should I reply to?", asked.parameter.question)
+        val outcome = runBlocking {
+            val answered =
+                engine.resolve(
+                    offered.match.intentId,
+                    offered.match.entities + (asked.parameter.name to "Sam"),
+                ) as Resolution.Matched
+            answered.candidate.handler.execute(answered.candidate.match)
+        }
+        val choices = outcome as IntentOutcome.Choices
+        assertEquals(context.getString(R.string.reply_shared, "Sam"), choices.text)
+        assertTrue(choices.options.isNotEmpty())
+        assertTrue(choices.options.all { it.entities["to"] == "Sam" })
+    }
 }

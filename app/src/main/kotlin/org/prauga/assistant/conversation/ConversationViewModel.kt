@@ -86,6 +86,12 @@ constructor(
                     run(assistant.submit(id, text))
                 }
             }
+            is ConversationEvent.Share -> {
+                val text = event.text.trim()
+                if (text.isEmpty()) return
+                switchTo(null)
+                run(assistant.share(null, text))
+            }
             is ConversationEvent.Choose -> chooseIn(event.choice)
             is ConversationEvent.PermissionResult ->
                 if (event.granted) {
@@ -138,6 +144,10 @@ constructor(
             is AssistantEvent.Clarify ->
                 session.update {
                     it.copy(prompt = ConversationPrompt.Clarify(event.choices, event.question))
+                }
+            is AssistantEvent.Offer ->
+                session.update {
+                    it.copy(prompt = event.choices.ifEmpty { null }?.let(ConversationPrompt::Offer))
                 }
             is AssistantEvent.MissingDetail ->
                 session.update {

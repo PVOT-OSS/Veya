@@ -38,5 +38,8 @@ sealed interface ConversationPrompt {
         val question: String?,
     ) : ConversationPrompt
 
+    /** What Veya can do with text the user shared from another app. */
+    data class Offer(val choices: List<IntentChoice>) : ConversationPrompt
+
     data object PermissionDenied : ConversationPrompt
 }

@@ -14,6 +14,8 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
     // The understanding model's encoders are memory-mapped straight from the APK.
     androidResources { noCompress += "tflite" }
 
@@ -52,6 +54,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
 
 /**

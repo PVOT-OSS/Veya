@@ -51,6 +51,8 @@ internal class SummarizeTextHandler(
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
+    override fun share(text: String): IntentMatch = IntentMatch(ID, SHARED, mapOf(TEXT to text))
+
     override suspend fun execute(match: IntentMatch): IntentOutcome =
         IntentOutcome.Reply(summaries.ofText(match.entities[TEXT].orEmpty()))
 
@@ -58,6 +60,7 @@ internal class SummarizeTextHandler(
         const val ID = "summary.text"
         private const val TEXT = "text"
         private const val LEADING = ":-–—,"
+        private const val SHARED = 0.9f
 
         /**
          * The text the user pasted, as typed: normalizing lowercases it, folds its lines and drops

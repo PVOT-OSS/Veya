@@ -138,6 +138,22 @@ class IntentEngineTest {
         )
         assertEquals(emptyList<Candidate>(), engine.suggest("tell me a joke"))
     }
+
+    @Test
+    fun offersTheIntentsThatTakeSharedTextMostFittingFirst() {
+        val summary =
+            SharingHandler("summary", 0.8f) { IntentMatch("summary", 0.8f, mapOf("text" to it)) }
+        val event =
+            SharingHandler("event", 1f) { if ("8pm" in it) IntentMatch("event", 1f) else null }
+        val engine = IntentEngine(listOf(battery, summary, event), FakeGate())
+        assertEquals(
+            listOf("event", "summary"),
+            engine.offers("Dinner at 8pm").map { it.match.intentId },
+        )
+        assertEquals(listOf("summary"), engine.offers("Dinner").map { it.match.intentId })
+        assertEquals("Dinner", engine.offers("Dinner").single().match.entities["text"])
+        assertEquals(emptyList<Candidate>(), engine.offers("  "))
+    }
 }
 
 private class MatcherHandler(id: String, private val matcher: PatternMatcher) : IntentHandler {
@@ -146,6 +162,21 @@ private class MatcherHandler(id: String, private val matcher: PatternMatcher) : 
     override fun match(utterance: Utterance) = matcher.match(utterance)
 
     override fun closeness(utterance: Utterance) = matcher.closeness(utterance)
+
+    override suspend fun execute(match: IntentMatch): IntentOutcome =
+        IntentOutcome.Reply(match.intentId)
+}
+
+private class SharingHandler(
+    id: String,
+    private val confidence: Float,
+    private val take: (String) -> IntentMatch?,
+) : IntentHandler {
+    override val descriptor = IntentDescriptor(id, id)
+
+    override fun match(utterance: Utterance): IntentMatch? = null
+
+    override fun share(text: String): IntentMatch? = take(text)?.copy(confidence = confidence)
 
     override suspend fun execute(match: IntentMatch): IntentOutcome =
         IntentOutcome.Reply(match.intentId)

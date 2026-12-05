@@ -894,4 +894,27 @@ class CapabilityCommandsTest {
         run("directions to the office party")
         assertEquals("geo:0,0?q=the%20office%20party", started().dataString)
     }
+    fun sharedTextIsOfferedAsAnEventOnlyWhenItHoldsATime() {
+        fun offered(text: String) = engine.offers(text).map { it.match.intentId }
+        val event = engine.offers("Dinner with Sam\ntomorrow at 8.").first()
+        assertEquals(EventCommand.ID, event.match.intentId)
+        assertEquals(
+            "Dinner with Sam tomorrow at 8",
+            event.match.entities[CapabilityCommand.SUBJECT],
+        )
+        assertEquals(
+            listOf(EventCommand.ID, DraftMessageCommand.ID),
+            offered("Lunch tomorrow at 1pm"),
+        )
+        assertEquals(listOf(DraftMessageCommand.ID), offered("The keys are under the mat"))
+        val draft = engine.offers("I'm running late").single()
+        assertEquals(
+            DraftMessageCommand.ID,
+            (engine.resolve(draft.match.intentId, draft.match.entities)
+                    as Resolution.MissingParameter)
+                .candidate
+                .match
+                .intentId,
+        )
+    }
 }

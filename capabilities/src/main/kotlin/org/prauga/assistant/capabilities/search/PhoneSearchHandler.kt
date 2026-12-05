@@ -71,6 +71,12 @@ class PhoneSearchHandler(
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
+    /** Shared text short enough to be something to look for: a name, a word, a phrase. */
+    override fun share(text: String): IntentMatch? {
+        if (text.length > MAX_SHARED_QUERY || text.any { it == '\n' }) return null
+        return IntentMatch(ID, SHARED, mapOf(QUERY to text))
+    }
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val query = match.entities[QUERY].orEmpty()
         val named = match.entities[APP]
@@ -146,5 +152,7 @@ class PhoneSearchHandler(
         private const val SCOPE_WORDS = "search.source."
         private const val PER_GROUP = 3
         private const val TOTAL = 8
+        private const val SHARED = 0.6f
+        private const val MAX_SHARED_QUERY = 60
     }
 }

@@ -66,6 +66,7 @@
     <string name="reply_who">Whose message should I reply to?</string>
     <string name="reply_latest">%1$s said “%2$s” (%3$s).</string>
     <string name="reply_pick">Reply with:</string>
+    <string name="reply_shared">Replies to %1$s, ready to send from a messaging app.</string>
     <string name="reply_several">More than one “%1$s” wrote to you.</string>
     <string name="reply_option">%1$s: “%2$s” (%3$s)</string>
     <!-- A long message cut short in a choice. -->

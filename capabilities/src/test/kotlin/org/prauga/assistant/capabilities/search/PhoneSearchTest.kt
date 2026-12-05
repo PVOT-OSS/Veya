@@ -519,4 +519,17 @@ class PhoneSearchTest {
     private companion object {
         const val VOCABULARY_ID = "context.vocabulary"
     }
+
+    @Test
+    fun searchesForSharedTextOnlyWhenItIsShort() {
+        fun searched(text: String) =
+            engine.offers(text).firstOrNull { it.match.intentId == PhoneSearchHandler.ID }
+        val offered = checkNotNull(searched("milk"))
+        assertEquals(
+            reply("search for milk"),
+            runBlocking { (offered.handler.execute(offered.match) as IntentOutcome.Reply).text },
+        )
+        assertEquals(null, searched("milk\neggs"))
+        assertEquals(null, searched("milk ".repeat(20)))
+    }
 }

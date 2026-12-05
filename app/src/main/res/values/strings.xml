@@ -27,6 +27,8 @@
 
     <string name="unanswered">I didn\'t catch that. If it\'s one of the suggestions below, tap it, or ask “what can you do”.</string>
     <string name="clarify_title">Which did you mean?</string>
+    <string name="share_label">Ask Veya</string>
+    <string name="share_question">What should Veya do with it?</string>
     <string name="missing_detail">“%1$s” needs one more detail. Ask again with it included.</string>
     <string name="permission_title">“%1$s” needs your permission</string>
     <string name="permission_body">Veya asks only when a command needs it.</string>

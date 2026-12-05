@@ -380,4 +380,12 @@ class SummaryHandlersTest {
         assertEquals(context.getString(R.string.summary_too_short), reply("summarize hi there"))
         assertEquals(asked, writer.inputs.size)
     }
+
+    @Test
+    fun summarisesTextSharedFromAnotherAppAsItIs() {
+        val offered = intents.offers(article).first { it.match.intentId == "summary.text" }
+        assertEquals(article, offered.match.entities["text"])
+        val outcome = runBlocking { offered.handler.execute(offered.match) }
+        assertEquals(reply("summarize $article"), (outcome as IntentOutcome.Reply).text)
+    }
 }

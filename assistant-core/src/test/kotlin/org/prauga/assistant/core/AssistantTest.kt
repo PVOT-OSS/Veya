@@ -316,4 +316,24 @@ class AssistantTest {
         assertEquals(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL), events[1])
         assertEquals("alarm", (events[2] as AssistantEvent.Clarify).choices.single().intentId)
     }
+
+    @Test
+    fun keepsSharedTextAsTheUsersMessageAndOffersWhatCanTakeIt() = runTest {
+        val summary = handler("summary", "summarise (?<text>.+)")
+        val sharing =
+            object : IntentHandler by summary {
+                override fun share(text: String) =
+                    IntentMatch("summary", 0.9f, mapOf("text" to text))
+            }
+        val events =
+            assistant(sharing, handler("battery", "battery")).share(null, " Long text ").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        val offer = events[1] as AssistantEvent.Offer
+        assertEquals(
+            listOf(IntentChoice("summary", "name of summary", mapOf("text" to "Long text"))),
+            offer.choices,
+        )
+        assertEquals(listOf("Long text"), store.stored(id).map { it.text })
+        assertEquals(MessageKind.USER, store.stored(id).single().kind)
+    }
 }

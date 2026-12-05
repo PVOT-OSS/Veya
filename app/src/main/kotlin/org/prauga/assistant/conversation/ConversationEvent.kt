@@ -8,6 +8,9 @@ import org.prauga.assistant.core.IntentChoice
 sealed interface ConversationEvent {
     data class Submit(val text: String) : ConversationEvent
 
+    /** Text shared from another app: starts a new conversation offering what to do with it. */
+    data class Share(val text: String) : ConversationEvent
+
     data class Choose(val choice: IntentChoice) : ConversationEvent
 
     data class PermissionResult(val choice: IntentChoice, val granted: Boolean) : ConversationEvent

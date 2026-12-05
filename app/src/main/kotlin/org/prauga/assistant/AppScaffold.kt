@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +21,7 @@ import org.prauga.assistant.apps.AppsViewModel
 import org.prauga.assistant.conversation.ConversationEvent
 import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
+import org.prauga.assistant.entry.Entry
 import org.prauga.assistant.history.HistoryScreen
 import org.prauga.assistant.home.HomeScreen
 import org.prauga.assistant.knows.KnowsScreen
@@ -27,16 +29,28 @@ import org.prauga.assistant.me.MyInformationScreen
 import org.prauga.assistant.model.ModelScreen
 import org.prauga.assistant.privacy.PrivacyScreen
 
+/**
+ * Veya's screens. An [entry] from outside opens the ask screen on its own, so going back leaves
+ * Veya through [onExit] for the app the user came from.
+ */
 @Composable
-fun AppScaffold() {
+fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
     val conversation: ConversationViewModel = hiltViewModel()
     val apps: AppsViewModel = hiltViewModel()
     var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME)) }
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var app by rememberSaveable { mutableStateOf<String?>(null) }
     val open: (Screen) -> Unit = { stack = stack + it }
-    val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) }
+    val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) else onExit() }
     BackHandler(enabled = stack.size > 1, onBack = back)
+    LaunchedEffect(entry) {
+        when (entry) {
+            null -> return@LaunchedEffect
+            is Entry.Share -> conversation.onEvent(ConversationEvent.Share(entry.text))
+        }
+        stack = listOf(Screen.ASK)
+        onEntryTaken()
+    }
     Surface(
         Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,

@@ -3,15 +3,32 @@
 
 package org.prauga.assistant
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import org.prauga.assistant.entry.Entries
+import org.prauga.assistant.entry.Entry
 
 @AndroidEntryPoint
 class MainActivity : PvotBaseActivity() {
+    private var entry by mutableStateOf<Entry?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setPvotContent { PvotAppTheme { AppScaffold() } }
+        if (savedInstanceState == null) entry = Entries.of(intent)
+        setPvotContent {
+            PvotAppTheme { AppScaffold(entry, onEntryTaken = { entry = null }, onExit = ::finish) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        entry = Entries.of(intent)
     }
 }

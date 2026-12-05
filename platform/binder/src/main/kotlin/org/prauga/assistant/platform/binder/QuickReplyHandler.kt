@@ -61,9 +61,19 @@ class QuickReplyHandler(
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
+    /** Shared text is a message someone sent; who sent it is asked once picked. */
+    override fun share(text: String): IntentMatch = IntentMatch(ID, SHARED, mapOf(MESSAGE to text))
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val to = match.entities[TO].orEmpty()
         val body = match.entities[BODY]
+        match.entities[MESSAGE]?.let { message ->
+            return IntentOutcome.Choices(
+                context.getString(R.string.reply_shared, to),
+                context.getString(R.string.reply_pick),
+                suggestions.suggest(message).map { replyWith(to, it) },
+            )
+        }
         if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {
             return noMessage(context.getString(R.string.context_nothing_enabled), to, body)
         }
@@ -209,6 +219,10 @@ class QuickReplyHandler(
 
         /** The message the user picked, for two from the same person at the same moment. */
         private const val ITEM = "item"
+
+        /** A message shared from another app, to reply to without looking it up. */
+        private const val MESSAGE = "message"
+        private const val SHARED = 0.8f
         private const val LIMIT = 30
         private const val MAX_PEOPLE = 3
         private const val MAX_EXCERPT = 60

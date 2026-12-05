@@ -43,6 +43,19 @@ class Assistant(
     }
 
     /**
+     * Starts a turn with [text] the user shared from another app, kept as their message, and offers
+     * what Veya can do with it.
+     */
+    fun share(conversationId: String?, text: String): Flow<AssistantEvent> = flow {
+        val trimmed = text.trim()
+        require(trimmed.isNotEmpty()) { "Nothing to share" }
+        val id = conversationId ?: store.startConversation(trimmed.take(TITLE_LENGTH), clock())
+        emit(AssistantEvent.TurnStarted(id))
+        store.append(id, StoredMessage(MessageKind.USER, trimmed, clock()))
+        emit(AssistantEvent.Offer(engines().offers(trimmed).map { it.toChoice() }))
+    }
+
+    /**
      * The user's reply to a missing-detail question: fills [parameter] of [choice] with [text],
      * unless [text] is a request of its own, which then wins. A verbatim parameter always takes it.
      */

@@ -259,14 +259,14 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
                         prompt.question ?: stringResource(R.string.clarify_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
-                        prompt.choices.forEach { choice ->
-                            SuggestionChip(
-                                onClick = { onEvent(ConversationEvent.Choose(choice)) },
-                                label = { Text(choice.displayName) },
-                            )
-                        }
-                    }
+                    Choices(prompt.choices, onEvent)
+                }
+                is ConversationPrompt.Offer -> {
+                    Text(
+                        stringResource(R.string.share_question),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Choices(prompt.choices, onEvent)
                 }
                 is ConversationPrompt.MissingDetail ->
                     Text(
@@ -283,6 +283,18 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
                     Text(stringResource(R.string.dismiss))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Choices(choices: List<IntentChoice>, onEvent: (ConversationEvent) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        choices.forEach { choice ->
+            SuggestionChip(
+                onClick = { onEvent(ConversationEvent.Choose(choice)) },
+                label = { Text(choice.displayName) },
+            )
         }
     }
 }

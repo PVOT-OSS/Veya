@@ -20,6 +20,9 @@ sealed interface AssistantEvent {
     data class Clarify(val choices: List<IntentChoice>, val question: String? = null) :
         AssistantEvent
 
+    /** What Veya can do with text the user shared from another app; empty when nothing fits. */
+    data class Offer(val choices: List<IntentChoice>) : AssistantEvent
+
     data class MissingDetail(val choice: IntentChoice, val parameter: IntentParameter) :
         AssistantEvent
 

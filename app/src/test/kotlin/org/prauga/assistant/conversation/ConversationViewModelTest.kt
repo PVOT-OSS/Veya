@@ -50,12 +50,20 @@ class ConversationViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun handler(id: String, pattern: String, permissions: Set<String> = emptySet()) =
+    private fun handler(
+        id: String,
+        pattern: String,
+        permissions: Set<String> = emptySet(),
+        shares: Boolean = false,
+    ) =
         object : IntentHandler {
             override val descriptor = IntentDescriptor(id, id, requiredPermissions = permissions)
             private val matcher = PatternMatcher(id, listOf(PatternMatcher.rule(pattern, 0.9f)))
 
             override fun match(utterance: Utterance) = matcher.match(utterance)
+
+            override fun share(text: String) =
+                if (shares) IntentMatch(id, 0.9f, mapOf("text" to text)) else null
 
             override suspend fun execute(match: IntentMatch) = IntentOutcome.Reply("$id done")
         }
@@ -69,7 +77,11 @@ class ConversationViewModelTest {
             }
         val engine =
             IntentEngine(
-                listOf(handler("battery", "battery"), handler("cal", "calendar", setOf("CAL"))),
+                listOf(
+                    handler("battery", "battery"),
+                    handler("cal", "calendar", setOf("CAL")),
+                    handler("summary", "summarise", shares = true),
+                ),
                 gate,
             )
         return ConversationViewModel(
@@ -117,6 +129,29 @@ class ConversationViewModelTest {
             vm.onEvent(ConversationEvent.PermissionResult(prompt.choice, granted = false))
             assertEquals(ConversationPrompt.PermissionDenied, vm.state.value.prompt)
             assertEquals(1, vm.state.value.entries.size)
+        }
+
+    @Test
+    fun sharedTextStartsANewConversationOfferingWhatToDoWithIt() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            vm.onEvent(ConversationEvent.Submit("battery"))
+            val before = vm.state.value.conversationId
+            vm.onEvent(ConversationEvent.Share("A long article"))
+            val state = vm.state.value
+            assertTrue(state.conversationId != before)
+            assertEquals(
+                listOf("A long article"),
+                state.entries.map { (it as ConversationEntry.User).text },
+            )
+            val offer = state.prompt as ConversationPrompt.Offer
+            assertEquals(listOf("summary"), offer.choices.map { it.intentId })
+            vm.onEvent(ConversationEvent.Choose(offer.choices.single()))
+            assertEquals(
+                "summary done",
+                (vm.state.value.entries.last() as ConversationEntry.Reply).text,
+            )
         }
 
     @Test

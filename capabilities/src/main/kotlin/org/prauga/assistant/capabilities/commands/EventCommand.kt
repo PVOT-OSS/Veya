@@ -38,6 +38,13 @@ class EventCommand(
     override fun understands(subject: String?): Boolean =
         subject == null || split(subject, now()) != null
 
+    /** Shared text that reads as an event, a title followed by a time, on one line. */
+    override fun share(text: String): IntentMatch? {
+        val subject = text.trim().trimEnd(*SENTENCE_ENDS).replace(WHITESPACE, " ")
+        if (split(subject, now()) == null) return null
+        return IntentMatch(ID, SHARED, mapOf(SUBJECT to subject))
+    }
+
     override fun request(subject: String?, match: IntentMatch): Plan? {
         val (title, time) = subject?.let { split(it, now()) } ?: return null
         val begin = time.at.toInstant().toEpochMilli()
@@ -72,6 +79,9 @@ class EventCommand(
         const val ID = "command.event"
         private const val EVENT_TYPE = "vnd.android.cursor.dir/event"
         private const val HOUR_MILLIS = 3_600_000L
+        private const val SHARED = 1f
+        private val SENTENCE_ENDS = charArrayOf('.', '!', '。')
+        private val WHITESPACE = Regex("\\s+")
         private const val WHEN_FORMAT =
             DateUtils.FORMAT_SHOW_WEEKDAY or
                 DateUtils.FORMAT_SHOW_DATE or
