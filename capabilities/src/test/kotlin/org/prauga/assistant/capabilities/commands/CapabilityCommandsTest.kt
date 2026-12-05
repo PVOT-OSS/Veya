@@ -894,6 +894,8 @@ class CapabilityCommandsTest {
         run("directions to the office party")
         assertEquals("geo:0,0?q=the%20office%20party", started().dataString)
     }
+
+    @Test
     fun sharedTextIsOfferedAsAnEventOnlyWhenItHoldsATime() {
         fun offered(text: String) = engine.offers(text).map { it.match.intentId }
         val event = engine.offers("Dinner with Sam\ntomorrow at 8.").first()
