@@ -14,10 +14,10 @@ import kotlinx.coroutines.launch
 import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.memory.DonatedContextStore
-import org.prauga.assistant.model.WarmUpSchedule
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.RoomAccessLog
 import org.prauga.assistant.memory.RoomMyInformationStore
+import org.prauga.assistant.model.WarmUpSchedule
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.PackageChanges
 import timber.log.Timber
