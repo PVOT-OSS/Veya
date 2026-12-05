@@ -37,16 +37,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -65,9 +69,20 @@ fun ConversationScreen(
     onDraftTaken: () -> Unit,
     onBack: () -> Unit,
     onShowHistory: () -> Unit,
+    focusInput: Boolean = false,
+    onFocusTaken: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ConversationContent(state, viewModel::onEvent, draft, onDraftTaken, onBack, onShowHistory)
+    ConversationContent(
+        state,
+        viewModel::onEvent,
+        draft,
+        onDraftTaken,
+        onBack,
+        onShowHistory,
+        focusInput,
+        onFocusTaken,
+    )
 }
 
 @Composable
@@ -78,8 +93,19 @@ private fun ConversationContent(
     onDraftTaken: () -> Unit,
     onBack: () -> Unit,
     onShowHistory: () -> Unit,
+    focusInput: Boolean,
+    onFocusTaken: () -> Unit,
 ) {
     var input by rememberSaveable { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focusInput) {
+        if (focusInput) {
+            focus.requestFocus()
+            keyboard?.show()
+            onFocusTaken()
+        }
+    }
     LaunchedEffect(draft) {
         if (draft != null) {
             input = draft
@@ -118,7 +144,7 @@ private fun ConversationContent(
                 Transcript(state, onEvent)
             }
         }
-        InputBar(input, { input = it }, send, canSend = input.isNotBlank() && !state.busy)
+        InputBar(input, { input = it }, send, canSend = input.isNotBlank() && !state.busy, focus)
     }
 }
 
@@ -331,6 +357,7 @@ private fun InputBar(
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
     canSend: Boolean,
+    focus: FocusRequester,
 ) {
     Row(
         Modifier.fillMaxWidth().navigationBarsPadding().padding(PvotSpacing.M),
@@ -341,7 +368,7 @@ private fun InputBar(
             value = value,
             onValueChange = onValueChange,
             modifier =
-                Modifier.weight(1f).onPreviewKeyEvent { event ->
+                Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent { event ->
                     val enter = event.key == Key.Enter || event.key == Key.NumPadEnter
                     if (enter && !event.isShiftPressed) {
                         if (event.type == KeyEventType.KeyUp) onSend()

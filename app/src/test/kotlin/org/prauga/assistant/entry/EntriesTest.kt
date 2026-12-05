@@ -33,6 +33,12 @@ class EntriesTest {
     }
 
     @Test
+    fun theAssistGestureAndVoiceCommandsOpenANewQuestion() {
+        assertEquals(Entry.Ask, Entries.of(Intent(Intent.ACTION_ASSIST)))
+        assertEquals(Entry.Ask, Entries.of(Intent(Intent.ACTION_VOICE_COMMAND)))
+    }
+
+    @Test
     fun emptyOrNonTextSharesAreIgnored() {
         assertNull(Entries.of(send("   ")))
         assertNull(Entries.of(send(null)))

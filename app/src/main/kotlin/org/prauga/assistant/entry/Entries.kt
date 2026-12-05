@@ -21,6 +21,8 @@ object Entries {
                 if (intent.type?.startsWith(TEXT_TYPES) == true) shared(intent, Intent.EXTRA_TEXT)
                 else null
             Intent.ACTION_PROCESS_TEXT -> shared(intent, Intent.EXTRA_PROCESS_TEXT)
+            Intent.ACTION_ASSIST,
+            Intent.ACTION_VOICE_COMMAND -> Entry.Ask
             else -> null
         }
     }

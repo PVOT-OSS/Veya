@@ -40,12 +40,17 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
     var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME)) }
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var app by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusInput by rememberSaveable { mutableStateOf(false) }
     val open: (Screen) -> Unit = { stack = stack + it }
     val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) else onExit() }
     BackHandler(enabled = stack.size > 1, onBack = back)
     LaunchedEffect(entry) {
         when (entry) {
             null -> return@LaunchedEffect
+            Entry.Ask -> {
+                conversation.onEvent(ConversationEvent.NewConversation)
+                focusInput = true
+            }
             is Entry.Share -> conversation.onEvent(ConversationEvent.Share(entry.text))
         }
         stack = listOf(Screen.ASK)
@@ -77,6 +82,8 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
                     conversation,
                     draft = draft,
                     onDraftTaken = { draft = null },
+                    focusInput = focusInput,
+                    onFocusTaken = { focusInput = false },
                     onBack = back,
                     onShowHistory = { open(Screen.HISTORY) },
                 )
