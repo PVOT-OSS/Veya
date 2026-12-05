@@ -23,6 +23,7 @@ class ResourceTaskInstructions(private val context: Context) : TaskInstructions 
                 Writer.Task.DRAFT_MESSAGE -> R.plurals.writer_task_draft_message
                 Writer.Task.DRAFT_EMAIL -> R.plurals.writer_task_draft_email
                 Writer.Task.REPLY -> R.plurals.writer_task_reply
+                Writer.Task.ANSWER -> R.plurals.writer_task_answer
             }
         return resources.getQuantityString(id, maxWords, maxWords, name)
     }

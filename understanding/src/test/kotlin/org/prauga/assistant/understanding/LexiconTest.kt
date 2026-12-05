@@ -209,6 +209,10 @@ class LexiconTest {
                 "square root of 81",
                 "search my phone for milk",
                 "what's on my notes",
+                "write me a poem about the sea",
+                "tell me a joke",
+                "make up a bedtime story about a dragon",
+                "compose a haiku",
                 "read me my unread messages",
                 "look up dentist on my phone",
                 "find sam in my contacts",
@@ -327,6 +331,7 @@ class LexiconTest {
                 "compose.email",
                 "compose.message",
                 "compose.reply",
+                "writer.answer",
             )
         var matched = 0
         ids.forEach { id ->

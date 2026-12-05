@@ -292,6 +292,7 @@ class ModelWriter(
     }
 
     private fun checked(task: Writer.Task, text: String, source: String): String? {
+        if (task == Writer.Task.ANSWER) return text
         if (task != Writer.Task.REPLY) {
             if (sourceCheck.unsupported(text, source) == null) return text
             rejectedTexts.update { it + 1 }

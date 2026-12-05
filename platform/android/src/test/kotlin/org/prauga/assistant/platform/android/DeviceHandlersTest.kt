@@ -68,6 +68,8 @@ class DeviceHandlersTest {
         assertEquals("time.now", intentOf("What time is it?"))
         assertEquals("date.today", intentOf("what's the date today"))
         assertEquals("device.info", intentOf("which android version is this"))
+        assertEquals("writer.answer", intentOf("tell me a joke"))
+        assertEquals("writer.answer", intentOf("Write me a poem about the sea"))
     }
 
     @Test
@@ -76,7 +78,7 @@ class DeviceHandlersTest {
             Resolution.NoMatch,
             engine.resolve("why do batteries wear out over the years and what can I do"),
         )
-        assertEquals(Resolution.NoMatch, engine.resolve("tell me a joke"))
+        assertEquals(Resolution.NoMatch, engine.resolve("what is the meaning of life"))
     }
 
     @Test

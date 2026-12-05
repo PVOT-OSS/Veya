@@ -81,7 +81,7 @@ object AssistantModule {
         ) { lexicon ->
             val lookup = ContextLookup(contextEngine, live)
             IntentEngine(
-                DeviceHandlers.create(context, lexicon) +
+                DeviceHandlers.create(context, lexicon, writer = writer) +
                     CapabilityCommands.create(
                         context,
                         lexicon,

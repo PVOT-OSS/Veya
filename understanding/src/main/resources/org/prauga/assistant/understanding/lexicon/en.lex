@@ -713,6 +713,18 @@ veya | there | buddy | friend
 [intent talk.goodbye]
 0.95 (bye+|goodbye|good night|see you|see ya|later|cya)( <talk.name>)?
 
+# ---- Open-ended writing, answered by the optional writer model (the understanding model also
+# hands it requests nothing else fits). The whole request goes to the writer.
+[words writer.kind]
+poem | haiku | limerick | story | short story | bedtime story | joke | song | rap | riddle | toast | speech | tagline | slogan | caption | pun
+
+[words writer.verb]
+write | compose | make up | come up with | create | invent
+
+[intent writer.answer]
+0.9 {subject=<writer.verb>(?: me| us)?(?: a| an| some| another)? <writer.kind>s?(?: .+)?}
+0.9 {subject=tell me (?:a|an|another|some) (?:joke|story|bedtime story|riddle|pun|fun fact)s?(?: .+)?}
+
 # ---- Search everything on the phone: apps, settings, contacts, calendar, connected apps
 
 [words search.everywhere]
@@ -1104,6 +1116,14 @@ says: Say goodbye
 example: bye
 example: good night
 example: see you
+
+[card writer.answer]
+says: Write something for you
+slot subject: text
+example: write me a poem about {subject}
+example: tell me a joke
+example: make up a bedtime story
+example: write a toast for a wedding
 
 [card search.phone]
 says: Search your phone

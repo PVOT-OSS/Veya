@@ -74,6 +74,11 @@
     <string name="talk_help">I can work with your apps: timers and alarms, maps, calls and texts, your calendar, photos and recordings. I also answer maths, unit conversions and date questions myself, and I can search your phone: apps, settings, contacts, your calendar and what connected apps share with me. The home screen shows what works on this phone.</string>
     <string name="talk_wellbeing">All good, and ready when you are.</string>
     <string name="talk_goodbye">Bye for now.</string>
+    <string name="intent_writer_answer">Write something for you</string>
+    <string name="writer_answer">%1$s\n\nWritten on this phone by the writer model. It can be wrong.</string>
+    <string name="writer_missing">That needs the writer model, which isn\'t on this phone yet. Add one under Model and I\'ll write it here, offline.</string>
+    <string name="writer_failed">The writer couldn\'t write that. Try asking another way.</string>
+    <string name="writer_empty">Say what to write.</string>
     <string name="app_question">Which app should I open?</string>
     <string name="app_opening">Opening %1$s.</string>
     <string name="find_device_no_app">No app for finding a lost phone is installed. Find Hub, or your phone maker\'s own finder, can locate, ring or lock it from another device; Veya works offline and can\'t do that itself.</string>

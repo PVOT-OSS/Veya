@@ -24,6 +24,9 @@ interface Writer {
         DRAFT_MESSAGE,
         DRAFT_EMAIL,
         REPLY,
+
+        /** An open-ended request with no source to check against: a poem, a joke, an idea. */
+        ANSWER,
     }
 
     /** The writer of a phone with no model: never ready. */

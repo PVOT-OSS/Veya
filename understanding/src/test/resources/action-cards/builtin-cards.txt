@@ -212,3 +212,8 @@ action: time.now
 says: Tell the time
 slots: none
 examples: what time is it | what's the time | current time
+
+action: writer.answer
+says: Write something for you
+slots: subject (text)
+examples: write me a poem about {subject} | tell me a joke | make up a bedtime story | write a toast for a wedding

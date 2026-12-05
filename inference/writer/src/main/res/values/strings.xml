@@ -20,4 +20,8 @@
         <item quantity="one">The user gives you a message they received. Write a natural reply to it, in at most %1$d word, in %2$s. Reply with the answer only, without quotes.</item>
         <item quantity="other">The user gives you a message they received. Write a natural reply to it, in at most %1$d words, in %2$s. Reply with the answer only, without quotes.</item>
     </plurals>
+    <plurals name="writer_task_answer">
+        <item quantity="one">Do what the user asks, in at most %1$d word, in %2$s. You run on their phone without the internet, so you know nothing recent. If they ask for a fact you are not sure of, say you don\'t know rather than guess. Reply with the answer only.</item>
+        <item quantity="other">Do what the user asks, in at most %1$d words, in %2$s. You run on their phone without the internet, so you know nothing recent. If they ask for a fact you are not sure of, say you don\'t know rather than guess. Reply with the answer only.</item>
+    </plurals>
 </resources>

@@ -20,13 +20,16 @@ import org.prauga.assistant.platform.android.handlers.OpenSettingsHandler
 import org.prauga.assistant.platform.android.handlers.SmallTalkHandler
 import org.prauga.assistant.platform.android.handlers.TimeHandler
 import org.prauga.assistant.platform.android.handlers.TorchHandler
+import org.prauga.assistant.platform.android.handlers.WriterAnswerHandler
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Writer
 
 object DeviceHandlers {
     fun create(
         context: Context,
         lexicon: Lexicon,
         calendar: CalendarEvents = AndroidCalendarEvents(context),
+        writer: Writer = Writer.None,
     ): List<IntentHandler> {
         val launcher = ActivityLauncher(context)
         return listOf(
@@ -45,6 +48,7 @@ object DeviceHandlers {
             DateMathHandler(context, lexicon, until = false),
             CalendarHandler(context, lexicon, calendar, next = true),
             CalendarHandler(context, lexicon, calendar, next = false),
+            WriterAnswerHandler(context, lexicon, writer),
         ) + SmallTalkHandler.all(context, lexicon)
     }
 }
