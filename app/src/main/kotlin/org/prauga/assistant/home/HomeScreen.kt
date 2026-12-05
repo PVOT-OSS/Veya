@@ -54,6 +54,9 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.capabilities.Capability
 import org.prauga.assistant.core.ConversationSummary
+import org.prauga.assistant.entry.AssistantRoleCard
+import org.prauga.assistant.entry.AssistantRoleViewModel
+import org.prauga.assistant.entry.rememberAssistantRoleRequest
 
 @Composable
 fun HomeScreen(
@@ -64,8 +67,11 @@ fun HomeScreen(
     onShowModel: () -> Unit,
     onShowPrivacy: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
+    role: AssistantRoleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val roleState by role.state.collectAsStateWithLifecycle()
+    val makeAssistant = rememberAssistantRoleRequest(role)
     var opened by rememberSaveable { mutableStateOf<Capability?>(null) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -108,6 +114,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
             ) {
                 fullWidth { OnDeviceLine() }
+                if (roleState.offer) fullWidth { AssistantRoleCard(makeAssistant) }
                 fullWidth { SectionTitle(stringResource(R.string.home_capabilities_title)) }
                 when {
                     state.scanning ->
