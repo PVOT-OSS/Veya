@@ -53,7 +53,8 @@ class ContextEngine(
                 skipped += SkippedProvider(descriptor.id, SkipReason.NOT_GRANTED)
                 continue
             }
-            if (query.types.isNotEmpty() && query.types.none { it in descriptor.types }) {
+            val offered = query.types.isNotEmpty() && query.types.any { it in descriptor.types }
+            if ((query.types.isNotEmpty() || descriptor.onlyWhenAsked) && !offered) {
                 skipped += SkippedProvider(descriptor.id, SkipReason.TYPE_NOT_OFFERED)
                 continue
             }

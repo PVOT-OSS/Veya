@@ -21,11 +21,19 @@ class ContextEngineTest {
         maxSensitivity: Sensitivity = Sensitivity.SENSITIVE,
         private val delayMillis: Long = 0,
         private val failure: Boolean = false,
+        onlyWhenAsked: Boolean = false,
         private val items: () -> List<ContextItem>,
     ) : ContextProvider {
         var calls = 0
         override val descriptor =
-            ContextProviderDescriptor(id, packageName, id, types, maxSensitivity)
+            ContextProviderDescriptor(
+                id,
+                packageName,
+                id,
+                types,
+                maxSensitivity,
+                onlyWhenAsked = onlyWhenAsked,
+            )
 
         override suspend fun query(query: ContextQuery): List<ContextItem> {
             calls++
@@ -196,6 +204,27 @@ class ContextEngineTest {
         )
         val skipped = engine.query(ContextQuery(types = setOf("call"))).skipped
         assertEquals(listOf(SkippedProvider("files", SkipReason.TYPE_NOT_OFFERED)), skipped)
+    }
+
+    @Test
+    fun aProviderAskedOnlyForItsTypesStaysOutOfGeneralLookups() = runTest {
+        allow("signals")
+        val signals =
+            FakeProvider(
+                "signals",
+                packageName = "com.example.notes",
+                types = setOf("signal"),
+                onlyWhenAsked = true,
+            ) {
+                listOf(item("s1", type = "signal"))
+            }
+        engine.register(signals)
+        assertEquals(emptyList<ContextItem>(), engine.query(ContextQuery()).items)
+        assertEquals(0, signals.calls)
+        assertEquals(
+            listOf("s1"),
+            engine.query(ContextQuery(types = setOf("signal"))).items.map { it.id },
+        )
     }
 
     @Test

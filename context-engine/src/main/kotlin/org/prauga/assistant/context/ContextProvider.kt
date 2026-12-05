@@ -9,6 +9,10 @@ interface ContextProvider {
     suspend fun query(query: ContextQuery): List<ContextItem>
 }
 
+/**
+ * A provider with [onlyWhenAsked] answers only queries that name one of its [types], so what it
+ * keeps, such as the signals apps pushed, never mixes into a general lookup.
+ */
 data class ContextProviderDescriptor(
     val id: String,
     val packageName: String,
@@ -16,6 +20,7 @@ data class ContextProviderDescriptor(
     val types: Set<String>,
     val maxSensitivity: Sensitivity,
     val vocabulary: List<ContextTypeInfo> = emptyList(),
+    val onlyWhenAsked: Boolean = false,
 )
 
 data class ContextTypeInfo(
