@@ -32,6 +32,18 @@ private constructor(
 ) : Understanding, Closeable {
     private val calibration = labels.calibration
     private val writerThreshold = labels.needsWriterThreshold
+
+    /**
+     * Whether a writer is there to take open-ended requests; without one they abstain, so Veya
+     * offers its suggestions instead of saying a writer is missing.
+     */
+    @Volatile var writerReady: () -> Boolean = { true }
+
+    /**
+     * Actions the cards' pick alone never runs (calls, messages, changes, finding the phone): Veya
+     * asks first. From the data file `needs-confirmation.txt`.
+     */
+    private val confirmGuesses = CorrectionMemory.needsConfirmation()
     private val dimension = encoder.dimension
     private val tagCount = encoder.tags
 
@@ -169,7 +181,8 @@ private constructor(
         }
         val top = scores[best] / sum
         if (noneWeight >= scores[best] || top < calibration.abstainThreshold) {
-            return if (writes >= writerThreshold) write(writes, utterance) else Verdict.Abstain
+            return if (writes >= writerThreshold && writerReady()) write(writes, utterance)
+            else Verdict.Abstain
         }
         findSpans()
         if (second >= 0 && scores[second] > noneWeight) {
@@ -183,7 +196,9 @@ private constructor(
                 )
             }
         }
-        return act(index.actions[best], top, utterance)
+        val guess = act(index.actions[best], top, utterance)
+        return if (guess.intentId in confirmGuesses) Verdict.Ask(listOf(guess), confirm = true)
+        else guess
     }
 
     /**

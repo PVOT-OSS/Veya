@@ -140,6 +140,25 @@ class ModelUnderstandingTest {
     }
 
     @Test
+    fun withoutAWriterAnOpenRequestAbstains() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        encoder.writes = 0.9f
+        val model = model(encoder)
+        model.writerReady = { false }
+        assertEquals(Verdict.Abstain, model.understand(Utterance("batry lvl pls")))
+    }
+
+    @Test
+    fun asksBeforeSendingOnTheModelsGuessAlone() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(2)
+        val verdict = model(encoder).understand(Utterance("msg sam")) as Verdict.Ask
+        assertTrue(verdict.confirm)
+        assertEquals(listOf("compose.message"), verdict.options.map { it.intentId })
+    }
+
+    @Test
     fun anActionBeatsTheWriter() {
         val encoder = FakeEncoder()
         encoder.request = vector(0)
@@ -194,7 +213,9 @@ class ModelUnderstandingTest {
         assertEquals(BUILT_IN.size + 1, model.actionCount)
         encoder.request = vector(4)
         tag(encoder, "note buy milk", "buy milk", "subject")
-        val verdict = model.understand(Utterance("note buy milk")) as Verdict.Act
+        val asked = model.understand(Utterance("note buy milk")) as Verdict.Ask
+        assertTrue("an app's action runs on the model's guess only once confirmed", asked.confirm)
+        val verdict = asked.options.single()
         assertEquals("app.action", verdict.intentId)
         assertEquals(
             mapOf("@app" to "org.notes", "@action" to "add", "subject" to "buy milk"),

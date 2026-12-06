@@ -147,10 +147,15 @@ object AssistantModule {
         @ApplicationScope scope: CoroutineScope,
         actions: ActionStore,
         grants: IntegrationGrants,
+        writer: Writer,
     ): LoadedUnderstanding =
         LoadedUnderstanding(
             scope,
-            load = { UnderstandingModels.fromAssets(context.assets) },
+            load = {
+                UnderstandingModels.fromAssets(context.assets)?.also { model ->
+                    model.writerReady = { writer.ready }
+                }
+            },
             cards = LoadedUnderstanding.cards(actions.apps, grants.all),
             corrections = CorrectionMemory(CorrectionMemory.needsConfirmation()),
             storage = CorrectionFile(File(context.noBackupFilesDir, CORRECTIONS_FILE)),

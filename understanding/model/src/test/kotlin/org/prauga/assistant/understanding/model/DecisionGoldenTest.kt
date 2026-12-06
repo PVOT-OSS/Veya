@@ -79,10 +79,16 @@ class DecisionGoldenTest {
         }
     }
 
+    /**
+     * The model's own decision: Veya's confirmation of a guess that sends or changes something (one
+     * option to confirm) is its policy on top, so it reads as the act it confirms.
+     */
     private fun Verdict.withoutConfidence(): Verdict =
         when (this) {
             is Verdict.Act -> copy(confidence = 0f)
-            is Verdict.Ask -> Verdict.Ask(options.map { it.copy(confidence = 0f) })
+            is Verdict.Ask ->
+                if (confirm && options.size == 1) options.single().copy(confidence = 0f)
+                else Verdict.Ask(options.map { it.copy(confidence = 0f) })
             Verdict.Abstain -> this
         }
 

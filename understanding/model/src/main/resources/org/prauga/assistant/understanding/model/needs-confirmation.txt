@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Actions that call, send or change something. Veya never runs one of these from what it learned
-# of the user's corrections until they picked it twice for that request: before that it asks,
-# with the learned guess first. One action id per line.
+# Actions that call, send, change something or take the user to another app's alarm. Veya never
+# runs one of these on the model's guess alone, and never from what it learned of the user's
+# corrections until they picked it twice for that request: before that it asks, with the guess
+# first. Phrase rules still run them directly. One action id per line.
 
 # Calls
 command.call
@@ -21,6 +22,9 @@ compose.email
 # Things that change the calendar or the clock
 command.alarm
 command.event
+
+# Finding the phone (rings it or opens a finder app)
+device.find
 
 # Actions connected apps declare
 app.action
