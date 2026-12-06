@@ -11,6 +11,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Without this, Android 11+ hides the on-device recognizer and Veya hides the mic. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
 </manifest>
