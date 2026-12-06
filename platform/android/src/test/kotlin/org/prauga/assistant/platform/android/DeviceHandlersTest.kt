@@ -59,6 +59,10 @@ class DeviceHandlersTest {
     fun routesCommonCommands() {
         assertEquals("device.battery", intentOf("What's my battery percentage?"))
         assertEquals("device.battery", intentOf("how much battery is left"))
+        assertEquals("device.battery", intentOf("is my phone charged"))
+        assertEquals("device.battery", intentOf("how full is my phone"))
+        assertEquals("device.battery", intentOf("juice left on my phone"))
+        assertEquals("device.battery", intentOf("power left"))
         assertEquals("device.torch.on", intentOf("Turn on the flashlight"))
         assertEquals("device.torch.off", intentOf("torch off"))
         assertEquals("settings.open", intentOf("Open Settings"))

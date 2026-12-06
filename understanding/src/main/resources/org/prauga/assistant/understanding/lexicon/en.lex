@@ -168,6 +168,9 @@ thurs = 4
 [intent device.battery]
 0.95 ((what's|what is|how much|show|check)( is)? )?((my|the) )?(phone )?battery( (level|percentage|status|life|charge))?( (left|remaining|now))?
 0.95 how much (charge|battery)( do i have| is)?( left)?
+0.95 (is )?(my |the )?(phone|battery) (charged|full)( enough)?
+0.95 how (full|charged) is (my |the )?(phone|battery)
+0.9 (how much )?(juice|power|charge)( do i have| is there| have i got)? (left|remaining)( on (my |the )?phone)?
 0.95 (find|search for|look up)( my| the)?( phone)? battery (level|percentage|status|life|charge)
 0.7 .*\bbattery\b.*
 
