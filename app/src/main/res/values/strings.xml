@@ -25,7 +25,7 @@
     <string name="suggestion_time">What time is it?</string>
     <string name="suggestion_open_camera">Open Camera</string>
 
-    <string name="unanswered">I didn\'t catch that. If it\'s one of the suggestions below, tap it, or ask “what can you do”.</string>
+    <string name="unanswered">I didn\'t catch that. Try saying it another way, or ask “what can you do”.</string>
     <string name="clarify_title">Which did you mean?</string>
     <string name="assistant_role_title">Make Veya your assistant</string>
     <string name="assistant_role_body">Open Veya from any app with your phone\'s assist gesture or by holding the power button.</string>
