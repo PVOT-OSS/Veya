@@ -187,7 +187,9 @@ private constructor(
         findSpans()
         if (second >= 0 && scores[second] > noneWeight) {
             val next = scores[second] / sum
-            if (top - next < calibration.clarifyMargin) {
+            // Two cards that tie are always asked about, so the verdict never depends on card
+            // order.
+            if (top - next < calibration.clarifyMargin || scores[second] == scores[best]) {
                 return Verdict.Ask(
                     listOf(
                         act(index.actions[best], top, utterance),

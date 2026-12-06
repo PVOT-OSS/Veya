@@ -186,6 +186,18 @@ class ModelUnderstandingTest {
     }
 
     @Test
+    fun twoCardsThatTieAreAskedAboutEvenWithoutAMargin() {
+        val encoder = FakeEncoder()
+        encoder.request = mix(0, 1)
+        val verdict =
+            model(encoder, threshold = 0.3f, margin = 0f).understand(Utterance("battery timer"))
+        assertEquals(
+            setOf("command.timer", "device.battery"),
+            (verdict as Verdict.Ask).options.map { it.intentId }.toSet(),
+        )
+    }
+
+    @Test
     fun neverOffersNothingAsAChoice() {
         val encoder = FakeEncoder()
         encoder.request = mix(0, 3)
