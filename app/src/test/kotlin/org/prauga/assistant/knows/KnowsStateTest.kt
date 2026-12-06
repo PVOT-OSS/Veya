@@ -11,6 +11,7 @@ import org.prauga.assistant.memory.AccessSummary
 import org.prauga.assistant.memory.StoredSummary
 import org.prauga.assistant.platform.binder.AppVocabulary
 import org.prauga.assistant.platform.binder.Signal
+import org.prauga.assistant.platform.binder.SignalStore
 
 class KnowsStateTest {
     @Test
@@ -53,7 +54,18 @@ class KnowsStateTest {
             Signal(packageName, label, "item", id, 1L, Sensitivity.PUBLIC, null, notify = false)
         val apps =
             appKnowledge(
-                reads = listOf(AccessSummary("org.prauga.notes", "Notes", "note", 5, 2, 100)),
+                reads =
+                    listOf(
+                        AccessSummary("org.prauga.notes", "Notes", "note", 5, 2, 100),
+                        AccessSummary(
+                            "org.prauga.notes",
+                            "Notes",
+                            SignalStore.CONTEXT_TYPE,
+                            1,
+                            1,
+                            90,
+                        ),
+                    ),
                 stored = emptyList(),
                 vocabulary = emptyMap(),
                 signals =
@@ -68,5 +80,6 @@ class KnowsStateTest {
             )
         assertEquals(listOf("Notes", "Shop"), apps.map { it.label })
         assertEquals(listOf(1, 2), apps.map { it.signals })
+        assertEquals(listOf("note"), apps[0].reads.map { it.type })
     }
 }

@@ -180,7 +180,7 @@
     <string name="me_email_unknown">I don\'t have your email address yet. Add it in My information, or say “my email is …”.</string>
     <string name="me_relation">Your %1$s is %2$s.</string>
     <string name="me_relation_unknown">You haven\'t told me who your %1$s is. Say “remember that … is my %1$s”.</string>
-    <string name="me_saved_relation">Saved: %2$s is your %1$s. Say “%1$s” and I\'ll know who you mean.</string>
+    <string name="me_saved_relation">Saved: %2$s is your %1$s. Say “%1$s” and I\'ll know what you mean.</string>
     <string name="me_saved_name">Saved: your name is %1$s.</string>
     <string name="me_saved_number">Saved: your number is %1$s.</string>
     <string name="me_saved_email">Saved: your email address is %1$s.</string>

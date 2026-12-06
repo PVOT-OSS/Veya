@@ -8,6 +8,7 @@ import org.prauga.assistant.memory.AccessSummary
 import org.prauga.assistant.memory.StoredSummary
 import org.prauga.assistant.platform.binder.AppVocabulary
 import org.prauga.assistant.platform.binder.Signal
+import org.prauga.assistant.platform.binder.SignalStore
 
 data class KnowsUiState(
     val apps: List<AppKnowledge> = emptyList(),
@@ -46,7 +47,8 @@ internal fun appKnowledge(
     signals.forEach { (packageName, list) ->
         list.firstOrNull()?.let { labels.putIfAbsent(packageName, it.label) }
     }
-    val readsByApp = reads.groupBy { it.packageName }
+    // Updates are listed by what Veya keeps of them, not as a data type it read.
+    val readsByApp = reads.filter { it.type != SignalStore.CONTEXT_TYPE }.groupBy { it.packageName }
     val storedByApp = stored.groupBy { it.packageName }
     return labels
         .map { (packageName, label) ->
