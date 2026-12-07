@@ -9,6 +9,7 @@ import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.ExamplePhrases
@@ -105,6 +106,19 @@ class AppActionHandler(
     }
 
     /** What the apps the user turned on can do; for a suggestion picked without details. */
+    /** An app action's slot the request left empty: Veya asks for it instead of the app failing. */
+    override fun missing(match: IntentMatch): IntentParameter? {
+        val app = actions.apps.value[match.entities[APP]] ?: return null
+        val action = app.actions.firstOrNull { it.id == match.entities[ACTION] } ?: return null
+        val slot =
+            action.slots.firstOrNull { match.entities[it.name].isNullOrBlank() } ?: return null
+        return IntentParameter(
+            slot.name,
+            required = true,
+            question = context.getString(R.string.action_slot_question, action.name, slot.name),
+        )
+    }
+
     /**
      * The app's own name for the action and the app's name, e.g. "Add to shopping list (Notes)".
      */

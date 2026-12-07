@@ -120,7 +120,7 @@ class IntentEngine(
         val missingParameter =
             descriptor.parameters.firstOrNull {
                 it.required && candidate.match.entities[it.name].isNullOrBlank()
-            }
+            } ?: candidate.handler.missing(candidate.match)
         if (missingParameter != null)
             return Resolution.MissingParameter(candidate, missingParameter)
         val missingPermissions = descriptor.requiredPermissions.filterNot(gate::isGranted).toSet()

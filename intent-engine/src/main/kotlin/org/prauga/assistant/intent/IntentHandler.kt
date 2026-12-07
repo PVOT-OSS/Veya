@@ -23,6 +23,12 @@ interface IntentHandler {
      */
     fun share(text: String): IntentMatch? = null
 
+    /**
+     * A detail [match] still needs that only this match knows of (such as an app action's own
+     * slot), asked for like a required parameter; null when nothing is missing.
+     */
+    fun missing(match: IntentMatch): IntentParameter? = null
+
     /** What to call [match] when offering it as a choice; the intent's own name by default. */
     fun label(match: IntentMatch): String = descriptor.displayName
 }

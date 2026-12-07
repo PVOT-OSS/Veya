@@ -103,6 +103,20 @@ class AppActionHandlerTest {
     }
 
     @Test
+    fun anEmptySlotIsAskedForInsteadOfFailingInTheApp() {
+        declare()
+        enable()
+        val resolution =
+            engine.resolve(
+                AppActionHandler.ID,
+                mapOf(AppActionHandler.APP to SHOPPING, AppActionHandler.ACTION to "list.add"),
+            ) as Resolution.MissingParameter
+        assertEquals("item", resolution.parameter.name)
+        assertEquals("Add to shopping list: which item?", resolution.parameter.question)
+        assertEquals(null, asked)
+    }
+
+    @Test
     fun aChoiceNamesTheAppsActionAndTheApp() {
         declare()
         val match =

@@ -52,6 +52,7 @@
     <string name="action_list_header">Your apps can:</string>
     <string name="action_list_line">• %1$s (%2$s)</string>
     <string name="action_choice">%1$s (%2$s)</string>
+    <string name="action_slot_question">%1$s: which %2$s?</string>
 
     <string name="intent_signals">Tell what\'s new in your apps</string>
     <string name="signals_header">New in your apps:</string>
