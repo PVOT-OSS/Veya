@@ -105,6 +105,17 @@ class AppActionHandler(
     }
 
     /** What the apps the user turned on can do; for a suggestion picked without details. */
+    /**
+     * The app's own name for the action and the app's name, e.g. "Add to shopping list (Notes)".
+     */
+    override fun label(match: IntentMatch): String {
+        val app = actions.apps.value[match.entities[APP]] ?: return descriptor.displayName
+        val action =
+            app.actions.firstOrNull { it.id == match.entities[ACTION] }
+                ?: return descriptor.displayName
+        return context.getString(R.string.action_choice, action.name, app.label)
+    }
+
     private fun offered(): IntentOutcome {
         val enabled = currentIndex().enabled
         if (enabled.isEmpty()) return IntentOutcome.Reply(context.getString(R.string.action_none))

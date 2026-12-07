@@ -194,7 +194,7 @@ class Assistant(
     private class Correctable(val request: String, val choices: List<IntentChoice>)
 
     private fun Candidate.toChoice() =
-        IntentChoice(match.intentId, handler.descriptor.displayName, match.entities)
+        IntentChoice(match.intentId, handler.label(match), match.entities)
 
     private companion object {
         const val TITLE_LENGTH = 60

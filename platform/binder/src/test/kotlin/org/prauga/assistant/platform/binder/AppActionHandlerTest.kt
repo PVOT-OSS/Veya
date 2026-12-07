@@ -103,6 +103,20 @@ class AppActionHandlerTest {
     }
 
     @Test
+    fun aChoiceNamesTheAppsActionAndTheApp() {
+        declare()
+        val match =
+            IntentMatch(
+                AppActionHandler.ID,
+                1f,
+                mapOf(AppActionHandler.APP to SHOPPING, AppActionHandler.ACTION to "list.add"),
+            )
+        assertEquals("Add to shopping list (Shopping)", handler.label(match))
+        val unknown = match.copy(entities = mapOf(AppActionHandler.APP to "org.gone"))
+        assertEquals(handler.descriptor.displayName, handler.label(unknown))
+    }
+
+    @Test
     fun aRequestWordedLikeAnExampleRunsTheAction() {
         declare()
         enable()

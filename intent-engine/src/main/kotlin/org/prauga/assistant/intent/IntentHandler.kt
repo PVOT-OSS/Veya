@@ -22,6 +22,9 @@ interface IntentHandler {
      * asked for once the user picks it.
      */
     fun share(text: String): IntentMatch? = null
+
+    /** What to call [match] when offering it as a choice; the intent's own name by default. */
+    fun label(match: IntentMatch): String = descriptor.displayName
 }
 
 data class IntentDescriptor(
