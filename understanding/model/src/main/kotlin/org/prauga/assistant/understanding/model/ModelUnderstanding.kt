@@ -59,6 +59,16 @@ private constructor(
     private var scores = FloatArray(0)
     private val spanStart = IntArray(labels.tags.size)
     private val spanEnd = IntArray(labels.tags.size)
+    private val openedStart = IntArray(labels.tags.size)
+    private val openedEnd = IntArray(labels.tags.size)
+
+    /**
+     * The span [findSpans] is reading: its slot (-1 for none), bounds and whether `B-` opened it.
+     */
+    private var current = -1
+    private var runStart = 0
+    private var runEnd = 0
+    private var runOpened = false
 
     private val cardLock = Any()
     private val card = Encoding(encoder.cardLength)
@@ -231,32 +241,74 @@ private constructor(
         return Verdict.Ask(listOf(guess) + others.take(1), confirm = true)
     }
 
-    /** The first span of each slot, read like the model's own `pairs.spans`. */
+    /**
+     * Each slot's span, read like the model's own `pairs.spans` (contract 0.4): a word takes its
+     * first piece's tag, so one stray piece ("##s" of "pls") opens no span; the same slot on the
+     * next word extends a span; of a slot's spans the first that opened with `B-` wins, else the
+     * first.
+     */
     private fun findSpans() {
         spanStart.fill(-1)
-        var current = -1
+        openedStart.fill(-1)
+        current = -1
+        var wordTag = -1
+        var wordStart = 0
+        var wordEnd = -1
         for (i in 0 until request.size) {
             val start = request.starts[i]
             val end = request.ends[i]
             if (start == end) continue
+            if (start == wordEnd) {
+                wordEnd = end
+                continue
+            }
+            if (wordTag >= 0) word(wordTag, wordStart, wordEnd)
             var tag = 0
             val row = i * tagCount
             for (t in 1 until tagCount) if (slotLogits[row + t] > slotLogits[row + tag]) tag = t
-            val slot = tagSlot[tag]
-            when {
-                slot >= 0 && (tagBegins[tag] || current != slot) -> {
-                    if (spanStart[slot] < 0) {
-                        spanStart[slot] = start
-                        spanEnd[slot] = end
-                        current = slot
-                    } else {
-                        current = -1
-                    }
-                }
-                slot >= 0 && spanStart[slot] >= 0 -> spanEnd[slot] = end
-                else -> current = -1
+            wordTag = tag
+            wordStart = start
+            wordEnd = end
+        }
+        if (wordTag >= 0) word(wordTag, wordStart, wordEnd)
+        endSpan()
+        for (slot in spanStart.indices) {
+            if (openedStart[slot] >= 0) {
+                spanStart[slot] = openedStart[slot]
+                spanEnd[slot] = openedEnd[slot]
             }
         }
+    }
+
+    /** One word of the request with its [tag], for [findSpans]. */
+    private fun word(tag: Int, start: Int, end: Int) {
+        val slot = tagSlot[tag]
+        when {
+            slot < 0 -> endSpan()
+            slot == current -> runEnd = end
+            else -> {
+                endSpan()
+                current = slot
+                runStart = start
+                runEnd = end
+                runOpened = tagBegins[tag]
+            }
+        }
+    }
+
+    /** Ends the span being read, keeping it as its slot's first, or first `B-` span. */
+    private fun endSpan() {
+        val slot = current
+        if (slot < 0) return
+        if (spanStart[slot] < 0) {
+            spanStart[slot] = runStart
+            spanEnd[slot] = runEnd
+        }
+        if (runOpened && openedStart[slot] < 0) {
+            openedStart[slot] = runStart
+            openedEnd[slot] = runEnd
+        }
+        current = -1
     }
 
     private fun act(action: ModelAction, confidence: Float, utterance: Utterance): Verdict.Act {

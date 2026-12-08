@@ -98,6 +98,28 @@ class ModelUnderstandingTest {
     }
 
     @Test
+    fun aStrayPieceInsideAWordOpensNoSpan() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(0)
+        val text = "pls timer 10 min"
+        val encoding = Encoding(64)
+        tokenizer.encode(text, encoding)
+        val begin = TAGS.indexOf("B-subject")
+        val pieceOfPls = (1 until encoding.size).first { encoding.starts[it] == 2 }
+        val ten = (1 until encoding.size).first { encoding.starts[it] == text.indexOf("10") }
+        encoder.tagAt = { i ->
+            when {
+                i == pieceOfPls -> begin + 1
+                i == ten -> begin
+                i > ten && i < encoding.size - 1 -> begin
+                else -> 0
+            }
+        }
+        val verdict = model(encoder).understand(Utterance(text)) as Verdict.Act
+        assertEquals(mapOf("subject" to "10 min"), verdict.entities)
+    }
+
+    @Test
     fun actsOnAClearWinnerWithTheSlotsItFound() {
         val encoder = FakeEncoder()
         encoder.request = vector(0)
