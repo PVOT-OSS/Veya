@@ -13,6 +13,9 @@ sealed interface ConversationEvent {
 
     data class Choose(val choice: IntentChoice) : ConversationEvent
 
+    /** List everything Veya can do, to show it what the last request meant. */
+    data object ShowEverything : ConversationEvent
+
     data class PermissionResult(val choice: IntentChoice, val granted: Boolean) : ConversationEvent
 
     data object DismissPrompt : ConversationEvent

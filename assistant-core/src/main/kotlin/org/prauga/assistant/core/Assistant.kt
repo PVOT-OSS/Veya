@@ -103,6 +103,18 @@ class Assistant(
         respond(conversationId, engine.resolve(choice.intentId, choice.entities), started)
     }
 
+    /**
+     * Everything Veya can do, as choices; picking one after a request Veya missed or asked about
+     * teaches Veya that the request meant it.
+     */
+    fun everything(conversationId: String): Flow<AssistantEvent> = flow {
+        val choices = engines().everything().map { it.toChoice() }.sortedBy { it.displayName }
+        corrections[conversationId]?.let {
+            corrections[conversationId] = Correctable(it.request, choices)
+        }
+        emit(AssistantEvent.Clarify(choices))
+    }
+
     private suspend fun FlowCollector<AssistantEvent>.respond(
         conversationId: String,
         resolution: Resolution,
@@ -119,7 +131,7 @@ class Assistant(
             is Resolution.Ambiguous -> {
                 val choices = resolution.candidates.map { it.toChoice() }
                 if (asked != null) corrections[conversationId] = Correctable(asked, choices)
-                emit(AssistantEvent.Clarify(choices))
+                emit(AssistantEvent.Clarify(choices, more = asked != null))
             }
             is Resolution.NeedsPermission ->
                 emit(
@@ -142,11 +154,10 @@ class Assistant(
             Resolution.NoMatch -> {
                 store.append(conversationId, StoredMessage(MessageKind.UNANSWERED, "", clock()))
                 emit(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL))
-                val close = asked?.let { engines().suggest(it) }.orEmpty()
-                if (close.isNotEmpty()) {
-                    val choices = close.map { it.toChoice() }
-                    if (asked != null) corrections[conversationId] = Correctable(asked, choices)
-                    emit(AssistantEvent.Clarify(choices))
+                if (asked != null) {
+                    val choices = engines().suggest(asked).map { it.toChoice() }
+                    corrections[conversationId] = Correctable(asked, choices)
+                    emit(AssistantEvent.Clarify(choices, more = true))
                 }
             }
         }

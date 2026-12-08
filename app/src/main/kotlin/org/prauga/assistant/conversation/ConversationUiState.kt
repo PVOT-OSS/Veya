@@ -38,8 +38,12 @@ sealed interface ConversationPrompt {
     data class Permission(val choice: IntentChoice, val permissions: Set<String>) :
         ConversationPrompt
 
-    data class Clarify(val choices: List<IntentChoice>, val question: String? = null) :
-        ConversationPrompt
+    /** With [more], a last choice lists everything Veya can do. */
+    data class Clarify(
+        val choices: List<IntentChoice>,
+        val question: String? = null,
+        val more: Boolean = false,
+    ) : ConversationPrompt
 
     data class MissingDetail(
         val choice: IntentChoice,

@@ -27,6 +27,8 @@
 
     <string name="unanswered">I didn\'t catch that. Try saying it another way, or ask “what can you do”.</string>
     <string name="clarify_title">Which did you mean?</string>
+    <string name="clarify_more">Something else…</string>
+    <string name="teach_title">Show Veya what you meant, and it will remember</string>
     <string name="assistant_role_title">Make Veya your assistant</string>
     <string name="assistant_role_body">Open Veya from any app with your phone\'s assist gesture or by holding the power button.</string>
     <string name="shortcut_ask">Ask</string>

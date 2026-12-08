@@ -91,6 +91,7 @@ constructor(
                 run(assistant.share(null, text))
             }
             is ConversationEvent.Choose -> chooseIn(event.choice)
+            ConversationEvent.ShowEverything -> showEverything()
             is ConversationEvent.Unlocked ->
                 chooseIn(event.choice, byVoice = session.value.askedByVoice)
             is ConversationEvent.PermissionResult ->
@@ -164,6 +165,12 @@ constructor(
         run(assistant.choose(id, choice))
     }
 
+    private fun showEverything() {
+        val id = conversationId.value ?: return
+        if (session.value.busy) return
+        run(assistant.everything(id))
+    }
+
     private fun switchTo(id: String?) {
         turn?.cancel()
         stopListening(failure = null)
@@ -202,7 +209,10 @@ constructor(
             is AssistantEvent.Clarify -> {
                 event.question?.let(::speak)
                 session.update {
-                    it.copy(prompt = ConversationPrompt.Clarify(event.choices, event.question))
+                    it.copy(
+                        prompt =
+                            ConversationPrompt.Clarify(event.choices, event.question, event.more)
+                    )
                 }
             }
             is AssistantEvent.Offer ->

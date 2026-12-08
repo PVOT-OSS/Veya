@@ -131,6 +131,17 @@ class AppActionHandlerTest {
     }
 
     @Test
+    fun everyActionOfAnAppTurnedOnCanBeTaught() {
+        declare()
+        assertEquals(emptyList<IntentMatch>(), handler.teachable())
+        enable()
+        assertEquals(
+            listOf("Add to shopping list (Shopping)", "Open the shopping list (Shopping)"),
+            handler.teachable().map(handler::label),
+        )
+    }
+
+    @Test
     fun aRequestWordedLikeAnExampleRunsTheAction() {
         declare()
         enable()

@@ -376,10 +376,14 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
             when (prompt) {
                 is ConversationPrompt.Clarify -> {
                     Text(
-                        prompt.question ?: stringResource(R.string.clarify_title),
+                        prompt.question
+                            ?: stringResource(
+                                if (prompt.choices.isEmpty()) R.string.teach_title
+                                else R.string.clarify_title
+                            ),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Choices(prompt.choices, onEvent)
+                    Choices(prompt.choices, onEvent, more = prompt.more)
                 }
                 is ConversationPrompt.Offer -> {
                     Text(
@@ -409,12 +413,22 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
 }
 
 @Composable
-private fun Choices(choices: List<IntentChoice>, onEvent: (ConversationEvent) -> Unit) {
+private fun Choices(
+    choices: List<IntentChoice>,
+    onEvent: (ConversationEvent) -> Unit,
+    more: Boolean = false,
+) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
         choices.forEach { choice ->
             SuggestionChip(
                 onClick = { onEvent(ConversationEvent.Choose(choice)) },
                 label = { Text(choice.displayName) },
+            )
+        }
+        if (more) {
+            SuggestionChip(
+                onClick = { onEvent(ConversationEvent.ShowEverything) },
+                label = { Text(stringResource(R.string.clarify_more)) },
             )
         }
     }

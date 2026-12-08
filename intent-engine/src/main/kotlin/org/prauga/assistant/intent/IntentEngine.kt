@@ -91,6 +91,10 @@ class IntentEngine(
             }
     }
 
+    /** Every action the user can pick to show Veya what a request meant, in no particular order. */
+    fun everything(): List<Candidate> =
+        handlers.flatMap { handler -> handler.teachable().map { Candidate(handler, it) } }
+
     /** The intents that can take [text] shared from another app, most fitting first. */
     fun offers(text: String): List<Candidate> {
         if (text.isBlank()) return emptyList()

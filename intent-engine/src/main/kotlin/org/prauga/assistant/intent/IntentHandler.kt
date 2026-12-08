@@ -31,6 +31,12 @@ interface IntentHandler {
 
     /** What to call [match] when offering it as a choice; the intent's own name by default. */
     fun label(match: IntentMatch): String = descriptor.displayName
+
+    /**
+     * Every action this intent stands for, listed when the user shows Veya what a request meant. By
+     * default that is the intent itself, with no details.
+     */
+    fun teachable(): List<IntentMatch> = listOf(IntentMatch(descriptor.id, 1f))
 }
 
 data class IntentDescriptor(

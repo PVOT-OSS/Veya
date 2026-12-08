@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.prauga.assistant.intent.IntentDescriptor
@@ -226,6 +227,39 @@ class AssistantTest {
         val clarify = events[2] as AssistantEvent.Clarify
         assistant.choose(id, clarify.choices.single()).toList()
         assertEquals(listOf("wake me" to "alarm"), model.learned)
+    }
+
+    @Test
+    fun learnsAnyActionPickedFromEverythingVeyaCanDo() = runTest {
+        val model = Teachable(emptyList())
+        val assistant =
+            assistant(
+                handler("torch", "torch"),
+                handler("battery", "battery"),
+                understanding = model,
+            )
+        val events = assistant.submit(null, "juice left").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        val clarify = events[2] as AssistantEvent.Clarify
+        assertEquals(emptyList<IntentChoice>(), clarify.choices)
+        assertTrue(clarify.more)
+        val everything = assistant.everything(id).toList().single() as AssistantEvent.Clarify
+        assertEquals(listOf("battery", "torch"), everything.choices.map { it.intentId })
+        assertFalse(everything.more)
+        assistant.choose(id, everything.choices.first()).toList()
+        assertEquals(listOf("juice left" to "battery"), model.learned)
+    }
+
+    @Test
+    fun listsEverythingWithoutLearningWhenNoRequestWasMissed() = runTest {
+        val model = Teachable(emptyList())
+        val assistant = assistant(handler("torch", "torch"), understanding = model)
+        val id =
+            (assistant.submit(null, "torch").toList()[0] as AssistantEvent.TurnStarted)
+                .conversationId
+        val everything = assistant.everything(id).toList().single() as AssistantEvent.Clarify
+        assistant.choose(id, everything.choices.single()).toList()
+        assertEquals(emptyList<Pair<String, String>>(), model.learned)
     }
 
     @Test

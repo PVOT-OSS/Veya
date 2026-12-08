@@ -105,7 +105,6 @@ class AppActionHandler(
         }
     }
 
-    /** What the apps the user turned on can do; for a suggestion picked without details. */
     /** An app action's slot the request left empty: Veya asks for it instead of the app failing. */
     override fun missing(match: IntentMatch): IntentParameter? {
         val app = actions.apps.value[match.entities[APP]] ?: return null
@@ -130,6 +129,15 @@ class AppActionHandler(
         return context.getString(R.string.action_choice, action.name, app.label)
     }
 
+    /** Each action of the apps the user turned on, named by [label]. */
+    override fun teachable(): List<IntentMatch> =
+        currentIndex().enabled.flatMap { app ->
+            app.actions.map { action ->
+                IntentMatch(ID, 1f, mapOf(APP to app.packageName, ACTION to action.id))
+            }
+        }
+
+    /** What the apps the user turned on can do; for a suggestion picked without details. */
     private fun offered(): IntentOutcome {
         val enabled = currentIndex().enabled
         if (enabled.isEmpty()) return IntentOutcome.Reply(context.getString(R.string.action_none))
