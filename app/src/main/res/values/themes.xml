@@ -5,4 +5,11 @@
 -->
 <resources>
     <style name="Theme.Veya" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- The app the user is in stays visible behind the assist sheet. -->
+    <style name="Theme.Veya.Sheet">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

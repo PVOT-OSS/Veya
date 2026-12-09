@@ -15,7 +15,7 @@ class VeyaSessionService : VoiceInteractionSessionService() {
     private class AskSession(context: Context) : VoiceInteractionSession(context) {
         override fun onShow(args: Bundle?, showFlags: Int) {
             super.onShow(args, showFlags)
-            startAssistantActivity(Entries.askHere(context))
+            startAssistantActivity(Entries.assist(context))
             hide()
         }
     }

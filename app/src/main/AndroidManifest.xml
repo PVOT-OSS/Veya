@@ -58,6 +58,14 @@
         </activity>
 
         <activity
+            android:name=".entry.AssistSheetActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Veya.Sheet"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".lockscreen.LockScreenActivity"
             android:excludeFromRecents="true"
             android:exported="false"

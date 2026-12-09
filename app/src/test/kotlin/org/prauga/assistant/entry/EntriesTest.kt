@@ -4,6 +4,7 @@
 package org.prauga.assistant.entry
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -11,7 +12,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.MainActivity
+import org.prauga.assistant.lockscreen.LockScreenActivity
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -38,6 +41,20 @@ class EntriesTest {
     fun theAssistGestureAndVoiceCommandsOpenANewQuestion() {
         assertEquals(Entry.Ask, Entries.of(Intent(Intent.ACTION_ASSIST)))
         assertEquals(Entry.Ask, Entries.of(Intent(Intent.ACTION_VOICE_COMMAND)))
+    }
+
+    @Test
+    fun theAssistGestureOpensASheetOverTheAppOrTheLockScreenAskWhenLocked() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        assertEquals(
+            AssistSheetActivity::class.java.name,
+            Entries.assist(context).component?.className,
+        )
+        shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        assertEquals(
+            LockScreenActivity::class.java.name,
+            Entries.assist(context).component?.className,
+        )
     }
 
     @Test

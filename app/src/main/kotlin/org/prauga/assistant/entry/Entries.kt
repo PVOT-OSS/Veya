@@ -28,11 +28,15 @@ object Entries {
     /** The ask screen over the lock screen, where only safe commands run until unlocked. */
     fun askLocked(context: Context): Intent = Intent(context, LockScreenActivity::class.java)
 
-    /** [askLocked] while the phone is locked, else [ask]. */
-    fun askHere(context: Context): Intent =
-        if (context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true)
-            askLocked(context)
-        else ask(context)
+    /** The ask screen as a sheet over the app the user is in. */
+    fun askOver(context: Context): Intent = Intent(context, AssistSheetActivity::class.java)
+
+    /** [askLocked] while the phone is locked, else [askOver]: for the assist gesture. */
+    fun assist(context: Context): Intent =
+        if (locked(context)) askLocked(context) else askOver(context)
+
+    private fun locked(context: Context): Boolean =
+        context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
     fun run(context: Context, request: ShortcutRequest): Intent =
         Intent(context, MainActivity::class.java)
