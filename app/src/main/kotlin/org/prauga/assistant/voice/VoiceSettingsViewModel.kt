@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.assistant.entry.ScreenSettings
 import org.prauga.assistant.lockscreen.LockScreenSettings
 import org.prauga.assistant.speech.VoiceInput
 import org.prauga.assistant.speech.VoiceOutput
@@ -23,6 +24,7 @@ constructor(
     private val settings: VoiceSettings,
     private val output: VoiceOutput,
     private val lockScreen: LockScreenSettings,
+    private val screen: ScreenSettings,
 ) : ViewModel() {
     private val recognitionAvailable = voiceInput.isAvailable
 
@@ -31,12 +33,14 @@ constructor(
     }
 
     val state: StateFlow<VoiceSettingsUiState> =
-        combine(settings.speakReplies, settings.voice, output.voices, lockScreen.enabled) {
-                replies,
-                voice,
-                voices,
-                locked ->
-                VoiceSettingsUiState(recognitionAvailable, replies, voice, voices, locked)
+        combine(
+                settings.speakReplies,
+                settings.voice,
+                output.voices,
+                lockScreen.enabled,
+                screen.enabled,
+            ) { replies, voice, voices, locked, screen ->
+                VoiceSettingsUiState(recognitionAvailable, replies, voice, voices, locked, screen)
             }
             .stateIn(
                 viewModelScope,
@@ -47,6 +51,7 @@ constructor(
     fun onEvent(event: VoiceSettingsEvent) {
         when (event) {
             is VoiceSettingsEvent.SetLockScreen -> lockScreen.setEnabled(event.enabled)
+            is VoiceSettingsEvent.SetScreen -> screen.setEnabled(event.enabled)
             is VoiceSettingsEvent.SetSpeakReplies -> settings.setSpeakReplies(event.mode)
             is VoiceSettingsEvent.ChooseVoice -> {
                 settings.setVoice(event.name)

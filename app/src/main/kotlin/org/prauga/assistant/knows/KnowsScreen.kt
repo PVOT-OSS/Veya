@@ -35,6 +35,7 @@ import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
+import org.prauga.assistant.entry.ScreenSettings
 
 @Composable
 fun KnowsScreen(onBack: () -> Unit, viewModel: KnowsViewModel = hiltViewModel()) {
@@ -145,13 +146,22 @@ private fun AppCard(app: AppKnowledge, onForget: () -> Unit) {
         ) {
             Text(app.label, style = MaterialTheme.typography.titleMedium)
             app.reads.forEach { read ->
+                val last = DateUtils.getRelativeTimeSpanString(read.lastReadAt).toString()
                 Note(
-                    stringResource(
-                        R.string.knows_read_line,
-                        read.type,
-                        pluralStringResource(R.plurals.knows_items, read.items, read.items),
-                        DateUtils.getRelativeTimeSpanString(read.lastReadAt).toString(),
-                    )
+                    if (read.type == ScreenSettings.TYPE) {
+                        stringResource(
+                            R.string.knows_screen_line,
+                            pluralStringResource(R.plurals.knows_times, read.reads, read.reads),
+                            last,
+                        )
+                    } else {
+                        stringResource(
+                            R.string.knows_read_line,
+                            read.type,
+                            pluralStringResource(R.plurals.knows_items, read.items, read.items),
+                            last,
+                        )
+                    }
                 )
             }
             app.stored.forEach { stored ->

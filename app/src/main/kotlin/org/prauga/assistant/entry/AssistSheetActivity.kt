@@ -30,10 +30,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.prauga.assistant.R
+import org.prauga.assistant.context.ContextRead
 import org.prauga.assistant.conversation.ConversationEvent
 import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
+import org.prauga.assistant.memory.RoomAccessLog
 import timber.log.Timber
 
 /**
@@ -42,10 +45,17 @@ import timber.log.Timber
  */
 @AndroidEntryPoint
 class AssistSheetActivity : PvotBaseActivity() {
+    @Inject lateinit var accessLog: RoomAccessLog
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val screen = if (savedInstanceState == null) Entries.of(intent) as? Entry.OnScreen else null
-        val opened = screen?.let { ConversationEvent.Screen(title(it.screen.app), it.screen.text) }
+        val opened =
+            screen?.let {
+                val title = title(it.screen.app)
+                accessLog.record(listOf(ContextRead(it.screen.app, title, ScreenSettings.TYPE, 1)))
+                ConversationEvent.Screen(title, it.screen.text)
+            }
         setPvotContent { PvotAppTheme { AskSheet(opened, onClose = ::finish) } }
     }
 

@@ -12,4 +12,6 @@ data class VoiceSettingsUiState(
     val voice: String? = null,
     val voices: List<OfflineVoice> = emptyList(),
     val lockScreen: Boolean = true,
+    /** Whether the assist gesture lets Veya use the text of the app in front. */
+    val screen: Boolean = true,
 )

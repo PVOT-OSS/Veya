@@ -41,6 +41,10 @@
     <string name="shortcut_battery">Battery</string>
     <string name="share_label">Ask Veya</string>
     <string name="screen_title">On screen</string>
+    <string name="screen_switch">Use what\'s on screen</string>
+    <string name="screen_on">When you press assist, Veya reads the text of the app you\'re in, never password fields, to offer what it can do and to know what \u201cthis\u201d means. It keeps none of the text, only a note under What Veya knows.</string>
+    <string name="screen_off">Veya ignores the app you\'re in when you press assist.</string>
+    <string name="knows_screen_line">Read the screen %1$s, last %2$s</string>
     <string name="share_question">What should Veya do with it?</string>
     <string name="missing_detail">“%1$s” needs one more detail. Ask again with it included.</string>
     <string name="permission_title">“%1$s” needs your permission</string>
@@ -237,6 +241,10 @@
     <plurals name="knows_items">
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="knows_times">
+        <item quantity="one">once</item>
+        <item quantity="other">%d times</item>
     </plurals>
     <string name="knows_forget_title">Forget what Veya has from %1$s?</string>
     <string name="knows_forget_body">Veya deletes its notes of what it read from this app and every item the app shared with it. The app can share again while it is turned on.</string>

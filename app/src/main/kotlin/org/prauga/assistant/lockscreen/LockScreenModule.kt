@@ -10,6 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import org.prauga.assistant.entry.ScreenSettings
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -18,6 +19,11 @@ object LockScreenModule {
     @Singleton
     fun lockScreenSettings(@ApplicationContext context: Context): LockScreenSettings =
         LockScreenSettings(context)
+
+    @Provides
+    @Singleton
+    fun screenSettings(@ApplicationContext context: Context): ScreenSettings =
+        ScreenSettings(context)
 
     @Provides
     @Singleton

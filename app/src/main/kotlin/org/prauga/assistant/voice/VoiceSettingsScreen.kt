@@ -59,7 +59,11 @@ fun VoiceSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
         ) {
             if (roleState.checked) {
-                item(key = "assistant") { AssistantSection(roleState.held, role::onEvent) }
+                item(key = "assistant") {
+                    AssistantSection(roleState.held, state.screen, role::onEvent) {
+                        onEvent(VoiceSettingsEvent.SetScreen(it))
+                    }
+                }
             }
             item(key = "input") {
                 Section(stringResource(R.string.voice_input_title)) {
@@ -137,7 +141,12 @@ fun VoiceSettingsScreen(
 }
 
 @Composable
-private fun AssistantSection(held: Boolean?, onEvent: (AssistantRoleEvent) -> Unit) {
+private fun AssistantSection(
+    held: Boolean?,
+    screen: Boolean,
+    onEvent: (AssistantRoleEvent) -> Unit,
+    onScreen: (Boolean) -> Unit,
+) {
     Section(stringResource(R.string.assistant_role_section)) {
         Body(
             stringResource(
@@ -157,6 +166,15 @@ private fun AssistantSection(held: Boolean?, onEvent: (AssistantRoleEvent) -> Un
                 Text(stringResource(R.string.assistant_role_title))
             }
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.screen_switch),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = screen, onCheckedChange = onScreen)
+        }
+        Body(stringResource(if (screen) R.string.screen_on else R.string.screen_off))
     }
 }
 

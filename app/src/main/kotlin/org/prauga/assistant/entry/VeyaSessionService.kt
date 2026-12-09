@@ -11,16 +11,22 @@ import android.os.Looper
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
 import androidx.annotation.RequiresApi
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class VeyaSessionService : VoiceInteractionSessionService() {
-    override fun onNewSession(args: Bundle?): VoiceInteractionSession = AskSession(this)
+    @Inject lateinit var settings: ScreenSettings
+
+    override fun onNewSession(args: Bundle?): VoiceInteractionSession = AskSession(this, settings)
 
     /**
      * Opens the ask sheet in place of an overlay of its own, then steps aside. When the system
      * sends the app in front's text with the gesture, the sheet gets it; Veya waits for it only
      * briefly.
      */
-    private class AskSession(context: Context) : VoiceInteractionSession(context) {
+    private class AskSession(context: Context, private val settings: ScreenSettings) :
+        VoiceInteractionSession(context) {
         private val main = Handler(Looper.getMainLooper())
         private var opened = true
         private val openWithoutScreen = Runnable { open(null) }
@@ -31,6 +37,7 @@ class VeyaSessionService : VoiceInteractionSessionService() {
             val screenComing =
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                     showFlags and SHOW_WITH_ASSIST != 0 &&
+                    settings.enabled.value &&
                     !Entries.locked(context)
             if (screenComing) main.postDelayed(openWithoutScreen, SCREEN_WAIT_MILLIS)
             else open(null)

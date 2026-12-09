@@ -8,6 +8,8 @@ import org.prauga.assistant.speech.SpeakReplies
 sealed interface VoiceSettingsEvent {
     data class SetLockScreen(val enabled: Boolean) : VoiceSettingsEvent
 
+    data class SetScreen(val enabled: Boolean) : VoiceSettingsEvent
+
     data class SetSpeakReplies(val mode: SpeakReplies) : VoiceSettingsEvent
 
     /** Picks the voice named [name] (null for the phone's default) and says [sample] with it. */
