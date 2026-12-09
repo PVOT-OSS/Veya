@@ -42,6 +42,7 @@ constructor(
                             ?: AssistantRoleEffect.OpenSettings
                     )
                 }
+                AssistantRoleEvent.Change -> effects.send(AssistantRoleEffect.OpenSettings)
                 AssistantRoleEvent.Requested ->
                     if (!check()) effects.send(AssistantRoleEffect.OpenSettings)
             }
@@ -51,7 +52,7 @@ constructor(
     /** True when Veya holds the role. */
     private suspend fun check(): Boolean {
         val held = withContext(io) { role.isHeld() }
-        current.value = AssistantRoleUiState(offer = held != true)
+        current.value = AssistantRoleUiState(checked = true, held = held)
         return held == true
     }
 }

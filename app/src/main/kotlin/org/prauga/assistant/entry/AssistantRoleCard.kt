@@ -30,6 +30,15 @@ import timber.log.Timber
  */
 @Composable
 fun rememberAssistantRoleRequest(viewModel: AssistantRoleViewModel): () -> Unit {
+    rememberAssistantRoleEffects(viewModel)
+    return { viewModel.onEvent(AssistantRoleEvent.Make) }
+}
+
+/**
+ * Runs [viewModel]'s requests and settings pages, and checks the role whenever the screen resumes.
+ */
+@Composable
+fun rememberAssistantRoleEffects(viewModel: AssistantRoleViewModel) {
     val context = LocalContext.current
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -53,7 +62,6 @@ fun rememberAssistantRoleRequest(viewModel: AssistantRoleViewModel): () -> Unit 
             }
         }
     }
-    return { viewModel.onEvent(AssistantRoleEvent.Make) }
 }
 
 private fun openSettings(context: Context) {

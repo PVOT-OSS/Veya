@@ -9,6 +9,9 @@ sealed interface AssistantRoleEvent {
 
     data object Make : AssistantRoleEvent
 
+    /** Pick another assistant: only the system's settings can take the role away. */
+    data object Change : AssistantRoleEvent
+
     /** The system's role request closed, granted or not. */
     data object Requested : AssistantRoleEvent
 }

@@ -30,6 +30,11 @@
     <string name="clarify_more">Something else…</string>
     <string name="teach_title">Show Veya what you meant, and it will remember</string>
     <string name="assistant_role_title">Make Veya your assistant</string>
+    <string name="assistant_role_section">Digital assistant</string>
+    <string name="assistant_role_held">Veya is your assistant. It opens with your phone\'s assist gesture or when you hold the power button.</string>
+    <string name="assistant_role_not_held">Another app, or none, opens with your phone\'s assist gesture.</string>
+    <string name="assistant_role_unknown">Choose Veya as the assistant in your phone\'s settings to open it with the assist gesture.</string>
+    <string name="assistant_role_change">Change in settings</string>
     <string name="assistant_role_body">Open Veya from any app with your phone\'s assist gesture or by holding the power button.</string>
     <string name="shortcut_ask">Ask</string>
     <string name="shortcut_torch">Flashlight</string>

@@ -56,6 +56,27 @@ class AssistantRoleViewModelTest {
     }
 
     @Test
+    fun saysNothingBeforeItHasCheckedThenWhetherVeyaHoldsTheRole() {
+        val vm = viewModel()
+        assertFalse(vm.state.value.checked)
+        assertFalse(vm.state.value.offer)
+        roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
+        vm.onEvent(AssistantRoleEvent.Check)
+        assertEquals(AssistantRoleUiState(checked = true, held = true), vm.state.value)
+    }
+
+    @Test
+    fun changingTheAssistantOpensSettings() =
+        runTest(dispatcher) {
+            roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
+            val vm = viewModel()
+            val effects = mutableListOf<AssistantRoleEffect>()
+            backgroundScope.launch { vm.effect.collect { effects += it } }
+            vm.onEvent(AssistantRoleEvent.Change)
+            assertEquals(listOf(AssistantRoleEffect.OpenSettings), effects)
+        }
+
+    @Test
     fun asksTheSystemThenOpensSettingsWhenTheRoleIsStillNotHeld() =
         runTest(dispatcher) {
             val vm = viewModel()

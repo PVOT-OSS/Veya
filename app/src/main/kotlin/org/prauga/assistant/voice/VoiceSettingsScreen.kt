@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,11 +35,20 @@ import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
+import org.prauga.assistant.entry.AssistantRoleEvent
+import org.prauga.assistant.entry.AssistantRoleViewModel
+import org.prauga.assistant.entry.rememberAssistantRoleEffects
 import org.prauga.assistant.speech.SpeakReplies
 
 @Composable
-fun VoiceSettingsScreen(onBack: () -> Unit, viewModel: VoiceSettingsViewModel = hiltViewModel()) {
+fun VoiceSettingsScreen(
+    onBack: () -> Unit,
+    viewModel: VoiceSettingsViewModel = hiltViewModel(),
+    role: AssistantRoleViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val roleState by role.state.collectAsStateWithLifecycle()
+    rememberAssistantRoleEffects(role)
     val onEvent = viewModel::onEvent
     val sample = stringResource(R.string.voice_sample)
     Column(Modifier.fillMaxSize()) {
@@ -47,6 +58,9 @@ fun VoiceSettingsScreen(onBack: () -> Unit, viewModel: VoiceSettingsViewModel = 
             contentPadding = PaddingValues(PvotSpacing.L),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
         ) {
+            if (roleState.checked) {
+                item(key = "assistant") { AssistantSection(roleState.held, role::onEvent) }
+            }
             item(key = "input") {
                 Section(stringResource(R.string.voice_input_title)) {
                     Body(
@@ -117,6 +131,30 @@ fun VoiceSettingsScreen(onBack: () -> Unit, viewModel: VoiceSettingsViewModel = 
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssistantSection(held: Boolean?, onEvent: (AssistantRoleEvent) -> Unit) {
+    Section(stringResource(R.string.assistant_role_section)) {
+        Body(
+            stringResource(
+                when (held) {
+                    true -> R.string.assistant_role_held
+                    false -> R.string.assistant_role_not_held
+                    null -> R.string.assistant_role_unknown
+                }
+            )
+        )
+        if (held == true) {
+            TextButton(onClick = { onEvent(AssistantRoleEvent.Change) }) {
+                Text(stringResource(R.string.assistant_role_change))
+            }
+        } else {
+            Button(onClick = { onEvent(AssistantRoleEvent.Make) }) {
+                Text(stringResource(R.string.assistant_role_title))
             }
         }
     }
