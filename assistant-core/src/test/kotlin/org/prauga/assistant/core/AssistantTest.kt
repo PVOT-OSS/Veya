@@ -402,4 +402,40 @@ class AssistantTest {
         assertEquals(listOf("Long text"), store.stored(id).map { it.text })
         assertEquals(MessageKind.USER, store.stored(id).single().kind)
     }
+
+    private fun screenSummary() =
+        handler(
+                "summary",
+                "summarise( this)?( about (?<text>.+))?",
+                parameters = listOf(IntentParameter("text", required = true, question = "What?")),
+            ) {
+                IntentOutcome.Reply("gist of ${it.entities["text"]}")
+            }
+            .let { summary ->
+                object : IntentHandler by summary {
+                    override fun share(text: String) =
+                        IntentMatch("summary", 0.9f, mapOf("text" to text))
+                }
+            }
+
+    @Test
+    fun aRequestOverAnAppReadsWhatItLeavesOutFromTheScreenNeverStoringIt() = runTest {
+        val assistant = assistant(screenSummary())
+        val opened = assistant.screen("Mail", "Dinner moved to Friday").toList()
+        val id = (opened[0] as AssistantEvent.TurnStarted).conversationId
+        assertEquals("summary", (opened[1] as AssistantEvent.Offer).choices.single().intentId)
+        assertEquals(emptyList<StoredMessage>(), store.stored(id))
+        val reply = assistant.submit(id, "summarise this").toList().last() as AssistantEvent.Reply
+        assertEquals("gist of Dinner moved to Friday", reply.text)
+        val said = assistant.submit(id, "summarise about lunch is off").toList().last()
+        assertEquals("gist of lunch is off", (said as AssistantEvent.Reply).text)
+    }
+
+    @Test
+    fun anotherConversationNeverSeesTheScreen() = runTest {
+        val assistant = assistant(screenSummary())
+        assistant.screen("Mail", "Dinner moved to Friday").toList()
+        val events = assistant.submit(null, "summarise this").toList()
+        assertTrue(events.last() is AssistantEvent.MissingDetail)
+    }
 }

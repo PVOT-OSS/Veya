@@ -40,6 +40,7 @@
     <string name="shortcut_torch">Flashlight</string>
     <string name="shortcut_battery">Battery</string>
     <string name="share_label">Ask Veya</string>
+    <string name="screen_title">On screen</string>
     <string name="share_question">What should Veya do with it?</string>
     <string name="missing_detail">“%1$s” needs one more detail. Ask again with it included.</string>
     <string name="permission_title">“%1$s” needs your permission</string>

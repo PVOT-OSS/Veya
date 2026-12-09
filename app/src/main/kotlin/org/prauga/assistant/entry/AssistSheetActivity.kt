@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.entry
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,8 +30,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import org.prauga.assistant.R
+import org.prauga.assistant.conversation.ConversationEvent
 import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
+import timber.log.Timber
 
 /**
  * The ask screen as a sheet over the app the user is in, for the assist gesture: Veya answers
@@ -39,14 +44,33 @@ import org.prauga.assistant.conversation.ConversationViewModel
 class AssistSheetActivity : PvotBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setPvotContent { PvotAppTheme { AskSheet(onClose = ::finish) } }
+        val screen = if (savedInstanceState == null) Entries.of(intent) as? Entry.OnScreen else null
+        val opened = screen?.let { ConversationEvent.Screen(title(it.screen.app), it.screen.text) }
+        setPvotContent { PvotAppTheme { AskSheet(opened, onClose = ::finish) } }
     }
+
+    /** The app's name where Android lets Veya see it, else a plain title. */
+    private fun title(app: String): String =
+        try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
+        } catch (e: PackageManager.NameNotFoundException) {
+            Timber.d(e, "App in front not visible to Veya")
+            getString(R.string.screen_title)
+        }
 }
 
+/** [opened] starts the conversation from the screen once; without it, a new question. */
 @Composable
-private fun AskSheet(onClose: () -> Unit) {
+private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
     val conversation: ConversationViewModel = hiltViewModel()
-    var focus by rememberSaveable { mutableStateOf(true) }
+    var focus by rememberSaveable { mutableStateOf(opened == null) }
+    var started by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(opened) {
+        if (opened != null && !started) {
+            started = true
+            conversation.onEvent(opened)
+        }
+    }
     Box(
         Modifier.fillMaxSize()
             .background(SCRIM)

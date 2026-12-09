@@ -11,6 +11,12 @@ sealed interface ConversationEvent {
     /** Text shared from another app: starts a new conversation offering what to do with it. */
     data class Share(val text: String) : ConversationEvent
 
+    /**
+     * Opened over an app titled [title] that showed [text]: offers what Veya can do with it, and
+     * requests may leave details out for the screen to fill. The text is never stored.
+     */
+    data class Screen(val title: String, val text: String) : ConversationEvent
+
     data class Choose(val choice: IntentChoice) : ConversationEvent
 
     /** List everything Veya can do, to show it what the last request meant. */

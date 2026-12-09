@@ -33,6 +33,25 @@ class Assistant(
      */
     private val corrections = ConcurrentHashMap<String, Correctable>()
 
+    /**
+     * The conversation opened over another app and what that app showed. Only the latest is kept,
+     * in memory: the screen is never stored.
+     */
+    @Volatile private var screen: Pair<String, String>? = null
+
+    /**
+     * Starts a conversation titled [title] over an app that showed [text], and offers what Veya can
+     * do with it. Details a later request leaves out are read from [text] the way shared text is.
+     */
+    fun screen(title: String, text: String): Flow<AssistantEvent> = flow {
+        val trimmed = text.trim()
+        require(trimmed.isNotEmpty()) { "Nothing on screen" }
+        val id = store.startConversation(title.take(TITLE_LENGTH), clock())
+        screen = id to trimmed
+        emit(AssistantEvent.TurnStarted(id))
+        emit(AssistantEvent.Offer(engines().offers(trimmed).map { it.toChoice() }))
+    }
+
     fun submit(conversationId: String?, text: String): Flow<AssistantEvent> = flow {
         val trimmed = text.trim()
         require(trimmed.isNotEmpty()) { "Nothing to submit" }
@@ -144,13 +163,19 @@ class Assistant(
                         AssistantEvent.NeedsUnlock(resolution.candidate.toChoice())
                     }
                 )
-            is Resolution.MissingParameter ->
-                emit(
-                    AssistantEvent.MissingDetail(
-                        resolution.candidate.toChoice(),
-                        resolution.parameter,
+            is Resolution.MissingParameter -> {
+                val filled = fromScreen(conversationId, resolution.candidate)
+                if (filled != null) {
+                    respond(conversationId, filled, started)
+                } else {
+                    emit(
+                        AssistantEvent.MissingDetail(
+                            resolution.candidate.toChoice(),
+                            resolution.parameter,
+                        )
                     )
-                )
+                }
+            }
             Resolution.NoMatch -> {
                 store.append(conversationId, StoredMessage(MessageKind.UNANSWERED, "", clock()))
                 emit(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL))
@@ -161,6 +186,25 @@ class Assistant(
                 }
             }
         }
+    }
+
+    /**
+     * [candidate] with the details it lacks read from the screen its conversation opened over, as
+     * its handler reads shared text; null when there is no screen or it doesn't help. What the
+     * request itself said wins.
+     */
+    private fun fromScreen(conversationId: String, candidate: Candidate): Resolution? {
+        val (id, text) = screen ?: return null
+        if (id != conversationId) return null
+        val shared = candidate.handler.share(text) ?: return null
+        if (shared.intentId != candidate.match.intentId) return null
+        val resolution =
+            engines()
+                .resolve(
+                    candidate.match.intentId,
+                    shared.entities + candidate.match.entities.filterValues { it.isNotBlank() },
+                )
+        return resolution.takeUnless { it is Resolution.MissingParameter }
     }
 
     private suspend fun FlowCollector<AssistantEvent>.execute(

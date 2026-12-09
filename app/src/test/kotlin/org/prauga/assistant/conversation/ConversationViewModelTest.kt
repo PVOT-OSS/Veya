@@ -225,6 +225,19 @@ class ConversationViewModelTest {
         }
 
     @Test
+    fun aScreenStartsAConversationOfferingWhatToDoAndShowsNoneOfItsText() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            vm.onEvent(ConversationEvent.Screen("Mail", "A long article"))
+            val state = vm.state.value
+            assertTrue(state.conversationId != null)
+            assertTrue(state.entries.isEmpty())
+            val offer = state.prompt as ConversationPrompt.Offer
+            assertEquals(listOf("summary"), offer.choices.map { it.intentId })
+        }
+
+    @Test
     fun newConversationClearsTheTranscript() =
         runTest(dispatcher) {
             val vm = viewModel()

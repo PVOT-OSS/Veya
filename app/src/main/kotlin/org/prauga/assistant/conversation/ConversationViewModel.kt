@@ -90,6 +90,11 @@ constructor(
                 switchTo(null)
                 run(assistant.share(null, text))
             }
+            is ConversationEvent.Screen -> {
+                if (event.text.isBlank()) return
+                switchTo(null)
+                run(assistant.screen(event.title, event.text))
+            }
             is ConversationEvent.Choose -> chooseIn(event.choice)
             ConversationEvent.ShowEverything -> showEverything()
             is ConversationEvent.Unlocked ->
