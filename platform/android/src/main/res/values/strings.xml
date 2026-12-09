@@ -24,6 +24,8 @@
     <string name="intent_talk_help">What Veya can do</string>
     <string name="intent_talk_wellbeing">How Veya is</string>
     <string name="intent_talk_goodbye">Say goodbye</string>
+    <string name="intent_talk_compliment">Take a compliment</string>
+    <string name="intent_talk_complaint">Hear what went wrong</string>
     <string name="intent_calendar_day">Your calendar for a day</string>
 
     <string name="battery_level">Battery is at %1$d%%.</string>
@@ -74,6 +76,8 @@
     <string name="talk_help">I can work with your apps: timers and alarms, maps, calls and texts, your calendar, photos and recordings. I also answer maths, unit conversions and date questions myself, and I can search your phone: apps, settings, contacts, your calendar and what connected apps share with me. The home screen shows what works on this phone.</string>
     <string name="talk_wellbeing">All good, and ready when you are.</string>
     <string name="talk_goodbye">Bye for now.</string>
+    <string name="talk_compliment">Thanks! It all runs right here on your phone, so there\'s nothing to wait for.</string>
+    <string name="talk_complaint">Sorry about that. Ask again in other words, or when I miss, pick what you meant under “Something else…” and I\'ll remember it.</string>
     <string name="intent_writer_answer">Write something for you</string>
     <string name="writer_answer">%1$s\n\nWritten on this phone by the writer model. It can be wrong.</string>
     <string name="writer_missing">That needs the writer model, which isn\'t on this phone yet. Add one under Model and I\'ll write it here, offline.</string>

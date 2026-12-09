@@ -316,6 +316,12 @@ class LexiconTest {
                 "my name is alex",
                 "call my mom",
                 "directions to my office",
+                "damn you are fast",
+                "you process so fast",
+                "good job veya",
+                "that was quick",
+                "you're useless",
+                "that's not what i meant",
             )
         val ids =
             listOf(
@@ -367,6 +373,8 @@ class LexiconTest {
                 "me.email",
                 "me.relation",
                 "me.relation.save",
+                "talk.compliment",
+                "talk.complaint",
             )
         var matched = 0
         ids.forEach { id ->

@@ -238,6 +238,30 @@ class DeviceHandlersTest {
     }
 
     @Test
+    fun takesComplimentsAndComplaints() {
+        listOf(
+                "damn you are fast",
+                "you process so fast",
+                "you're so smart",
+                "wow that was quick",
+                "good job veya",
+                "well done",
+                "i love you",
+                "you rock",
+            )
+            .forEach { assertEquals(it, "talk.compliment", intentOf(it)) }
+        listOf(
+                "you're useless",
+                "that's wrong",
+                "that's not what i meant",
+                "you don't understand me",
+            )
+            .forEach { assertEquals(it, "talk.complaint", intentOf(it)) }
+        assertEquals(Resolution.NoMatch, engine.resolve("that's a fast car"))
+        assertEquals(Resolution.NoMatch, engine.resolve("you are a teacher at my school"))
+    }
+
+    @Test
     fun findMyPhoneOpensAFinderAppOrSaysThereIsNone() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         suspend fun outcome(text: String): IntentOutcome {

@@ -208,6 +208,16 @@ says: Summarize text
 slots: text (text)
 examples: summarize {text} | tl;dr {text} | give me the gist of this: {text}
 
+action: talk.complaint
+says: Hear that Veya got it wrong
+slots: none
+examples: you're useless | that's wrong | you don't understand
+
+action: talk.compliment
+says: Take a compliment
+slots: none
+examples: you're so fast | good job | that was quick
+
 action: talk.goodbye
 says: Say goodbye
 slots: none

@@ -31,6 +31,8 @@ private constructor(
         HELP("talk.help", R.string.intent_talk_help),
         WELLBEING("talk.wellbeing", R.string.intent_talk_wellbeing),
         GOODBYE("talk.goodbye", R.string.intent_talk_goodbye),
+        COMPLIMENT("talk.compliment", R.string.intent_talk_compliment),
+        COMPLAINT("talk.complaint", R.string.intent_talk_complaint),
     }
 
     override val descriptor = IntentDescriptor(kind.id, context.getString(kind.label))
@@ -54,6 +56,8 @@ private constructor(
                 Kind.HELP -> context.getString(R.string.talk_help)
                 Kind.WELLBEING -> context.getString(R.string.talk_wellbeing)
                 Kind.GOODBYE -> context.getString(R.string.talk_goodbye)
+                Kind.COMPLIMENT -> context.getString(R.string.talk_compliment)
+                Kind.COMPLAINT -> context.getString(R.string.talk_complaint)
             }
         return IntentOutcome.Reply(text)
     }

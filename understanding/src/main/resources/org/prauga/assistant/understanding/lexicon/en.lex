@@ -726,6 +726,38 @@ veya | there | buddy | friend
 [intent talk.goodbye]
 0.95 (bye+|goodbye|good night|see you|see ya|later|cya)( <talk.name>)?
 
+[words talk.wow]
+wow | damn | dang | omg | oh wow | whoa | man | haha | lol
+
+[words talk.very]
+so | really | very | pretty | super | crazy | insanely | quite | too
+
+[words talk.you.are]
+you are | you're | youre | ur | u r | u are | you r
+
+[words talk.praise]
+fast | quick | smart | clever | awesome | amazing | great | good | cool | the best | brilliant | helpful
+fantastic | incredible | impressive | genius | a genius | nice | sweet | wonderful | perfect | lit | fire
+
+[words talk.fault]
+slow | dumb | stupid | useless | bad | wrong | annoying | broken | terrible | the worst | not helpful
+not smart | not good | confusing
+
+[intent talk.compliment]
+0.9 (<talk.wow> )*<talk.you.are>( (<talk.very>))* <talk.praise>( <talk.name>)?
+0.9 (<talk.wow> )*(you|u) (process|work|respond|answer|reply|think|are working|run)( (things|stuff|everything))?( (<talk.very>))* (fast|quick|quickly|well|great|nicely)
+0.9 (<talk.wow> )*(that was|that's|thats|this is|it's|its)( (<talk.very>))* (fast|quick|impressive|amazing|awesome|brilliant|great|cool)
+0.95 (<talk.wow> )*(good|great|nice|awesome) (job|work|one)( <talk.name>)?
+0.95 well done( <talk.name>)?
+0.9 (i )?love (you|this|it|veya)( <talk.name>)?
+0.9 (<talk.wow> )*(you rock|you're the best|best assistant ever|i like you)
+
+[intent talk.complaint]
+0.9 (<talk.wow> )*<talk.you.are>( (<talk.very>))* <talk.fault>
+0.9 (that's|that is|thats|this is|it's|its)( (<talk.very>))* (wrong|not (right|it|what i (meant|asked|wanted)))
+0.9 (you|u) (suck|got it wrong|don't understand|dont understand|never understand)( me)?
+0.9 (that's|thats|that is|you're|youre) not helpful
+
 # ---- Open-ended writing, answered by the optional writer model (the understanding model also
 # hands it requests nothing else fits). The whole request goes to the writer.
 [words writer.kind]
@@ -1175,6 +1207,18 @@ says: Say goodbye
 example: bye
 example: good night
 example: see you
+
+[card talk.compliment]
+says: Take a compliment
+example: you're so fast
+example: good job
+example: that was quick
+
+[card talk.complaint]
+says: Hear that Veya got it wrong
+example: you're useless
+example: that's wrong
+example: you don't understand
 
 [card writer.answer]
 says: Write something for you
