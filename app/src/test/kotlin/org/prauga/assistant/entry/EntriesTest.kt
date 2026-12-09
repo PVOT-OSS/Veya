@@ -58,6 +58,14 @@ class EntriesTest {
     }
 
     @Test
+    fun theSheetGetsWhatTheAppInFrontShowed() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val screen = AppScreen("org.example.mail", "Dinner on Friday at 8")
+        assertEquals(Entry.OnScreen(screen), Entries.of(Entries.assist(context, screen)))
+        assertEquals(Entry.Ask, Entries.of(Entries.assist(context)))
+    }
+
+    @Test
     fun veyasOwnWaysInOpenANewQuestionInVeya() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val intent = Entries.ask(context)

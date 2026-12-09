@@ -50,7 +50,8 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
     LaunchedEffect(entry) {
         when (entry) {
             null -> return@LaunchedEffect
-            Entry.Ask -> {
+            Entry.Ask,
+            is Entry.OnScreen -> {
                 conversation.onEvent(ConversationEvent.NewConversation)
                 focusInput = true
             }

@@ -13,4 +13,10 @@ sealed interface Entry {
 
     /** Text shared from another app, to offer what Veya can do with it. */
     data class Share(val text: String) : Entry
+
+    /** The assist gesture over another app, with what that app showed. */
+    data class OnScreen(val screen: AppScreen) : Entry
 }
+
+/** What the app [app] (a package name) showed when the user pressed assist. */
+data class AppScreen(val app: String, val text: String)

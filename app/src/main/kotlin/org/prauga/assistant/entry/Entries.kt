@@ -20,6 +20,8 @@ object Entries {
     const val EXTRA_REQUEST = "org.prauga.assistant.extra.REQUEST"
 
     private const val TEXT_TYPES = "text/"
+    private const val EXTRA_SCREEN_APP = "org.prauga.assistant.extra.SCREEN_APP"
+    private const val EXTRA_SCREEN_TEXT = "org.prauga.assistant.extra.SCREEN_TEXT"
 
     /** Opens a new question in Veya, ready to type: for Veya's own ways in. */
     fun ask(context: Context): Intent =
@@ -28,14 +30,21 @@ object Entries {
     /** The ask screen over the lock screen, where only safe commands run until unlocked. */
     fun askLocked(context: Context): Intent = Intent(context, LockScreenActivity::class.java)
 
-    /** The ask screen as a sheet over the app the user is in. */
-    fun askOver(context: Context): Intent = Intent(context, AssistSheetActivity::class.java)
+    /** The ask screen as a sheet over the app the user is in, with what that app showed. */
+    fun askOver(context: Context, screen: AppScreen? = null): Intent {
+        val intent =
+            Intent(context, AssistSheetActivity::class.java).setAction(Intent.ACTION_ASSIST)
+        if (screen == null) return intent
+        return intent
+            .putExtra(EXTRA_SCREEN_APP, screen.app)
+            .putExtra(EXTRA_SCREEN_TEXT, screen.text)
+    }
 
     /** [askLocked] while the phone is locked, else [askOver]: for the assist gesture. */
-    fun assist(context: Context): Intent =
-        if (locked(context)) askLocked(context) else askOver(context)
+    fun assist(context: Context, screen: AppScreen? = null): Intent =
+        if (locked(context)) askLocked(context) else askOver(context, screen)
 
-    private fun locked(context: Context): Boolean =
+    fun locked(context: Context): Boolean =
         context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
     fun run(context: Context, request: ShortcutRequest): Intent =
@@ -51,7 +60,7 @@ object Entries {
                 if (intent.type?.startsWith(TEXT_TYPES) == true) shared(intent, Intent.EXTRA_TEXT)
                 else null
             Intent.ACTION_PROCESS_TEXT -> shared(intent, Intent.EXTRA_PROCESS_TEXT)
-            Intent.ACTION_ASSIST,
+            Intent.ACTION_ASSIST -> screen(intent) ?: Entry.Ask
             Intent.ACTION_VOICE_COMMAND -> Entry.Ask
             ACTION_RUN ->
                 ShortcutRequest.of(extra(intent, EXTRA_REQUEST)?.toString())?.let(Entry::Run)
@@ -66,6 +75,13 @@ object Entries {
             Timber.w(e, "Unreadable extra %s", name)
             null
         }
+
+    /** Only Veya's own session puts these extras on its own, unexported sheet. */
+    private fun screen(intent: Intent): Entry? {
+        val app = intent.getStringExtra(EXTRA_SCREEN_APP) ?: return null
+        val text = extra(intent, EXTRA_SCREEN_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        return text?.let { Entry.OnScreen(AppScreen(app, cut(it))) }
+    }
 
     private fun shared(intent: Intent, name: String): Entry? {
         val text = extra(intent, name)
