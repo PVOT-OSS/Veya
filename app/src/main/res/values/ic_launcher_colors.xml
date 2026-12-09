@@ -4,5 +4,5 @@
      SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <resources>
-    <color name="ic_launcher_background">#FF1F6FEB</color>
+    <color name="ic_launcher_background">#FFFFFFFF</color>
 </resources>
