@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -68,6 +69,7 @@ import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
+import com.prauga.pvot.designsystem.navigation.PvotTopBarDefaults
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.core.IntentChoice
@@ -83,6 +85,7 @@ fun ConversationScreen(
     onShowHistory: (() -> Unit)?,
     focusInput: Boolean = false,
     onFocusTaken: () -> Unit = {},
+    sheet: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ConversationContent(
@@ -94,6 +97,7 @@ fun ConversationScreen(
         onShowHistory,
         focusInput,
         onFocusTaken,
+        sheet,
     )
 }
 
@@ -107,6 +111,7 @@ private fun ConversationContent(
     onShowHistory: (() -> Unit)?,
     focusInput: Boolean,
     onFocusTaken: () -> Unit,
+    sheet: Boolean,
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
@@ -131,10 +136,13 @@ private fun ConversationContent(
         }
     }
     Column(Modifier.fillMaxSize().imePadding()) {
+        // A sheet sits below the status bar and needs every line for the answer.
         PvotTopBar(
             title = stringResource(R.string.ask_title),
             onBack = onBack,
+            compact = sheet,
             backdrop = null,
+            windowInsets = if (sheet) WindowInsets(0) else PvotTopBarDefaults.windowInsets,
             actions = {
                 if (onShowHistory != null) {
                     PvotTopBarAction(

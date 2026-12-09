@@ -9,9 +9,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,6 +74,7 @@ class AssistSheetActivity : PvotBaseActivity() {
 }
 
 /** [opened] starts the conversation from the screen once; without it, a new question. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
     val conversation: ConversationViewModel = hiltViewModel()
@@ -92,8 +97,11 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
     ) {
         Surface(
             Modifier.align(Alignment.BottomCenter)
+                .statusBarsPadding()
                 .fillMaxWidth()
-                .fillMaxHeight(SHEET_HEIGHT)
+                // With the keyboard up the sheet takes the whole screen above it, so the answer
+                // keeps its room.
+                .fillMaxHeight(if (WindowInsets.isImeVisible) 1f else SHEET_HEIGHT)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -111,6 +119,7 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
                 onShowHistory = null,
                 focusInput = focus,
                 onFocusTaken = { focus = false },
+                sheet = true,
             )
         }
     }
