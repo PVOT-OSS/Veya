@@ -32,7 +32,27 @@ class AppCapabilityHandler(
     background: Executor = Executors.newSingleThreadExecutor(),
     clock: () -> Long = System::currentTimeMillis,
 ) : IntentHandler {
-    private class Declared(val app: AppDeclared, val capability: DeclaredCapability)
+    private class Declared(val app: AppDeclared, val capability: DeclaredCapability) {
+        val parameters = capability.intents.flatMap { it.parameters }.distinctBy { it.name }
+
+        /** The app's inventory for this capability: parameter, then each name as normalised. */
+        val inventory: Map<String, Map<String, String>> =
+            app.actions.inventory
+                .filter { it.capability == capability.name }
+                .groupBy { it.parameter }
+                .mapValues { (_, items) ->
+                    items
+                        .flatMap { item -> item.names.map { normal(it) to item.id } }
+                        .filter { it.first.isNotEmpty() }
+                        .toMap()
+                }
+
+        fun stocked(parameter: String, value: String): String =
+            inventory[parameter]?.get(normal(value)) ?: value
+
+        fun lists(parameter: String, value: String): Boolean =
+            inventory[parameter]?.containsKey(normal(value)) == true
+    }
 
     private class Kind(val name: String, val matcher: PatternMatcher, val apps: List<Declared>)
 
@@ -49,21 +69,21 @@ class AppCapabilityHandler(
             if (best != null && best.confidence >= found.confidence) continue
             val named = found.entities[APP]
             val fits = kind.apps.filter { named == null || normal(it.app.label) == named }
-            // Several apps offer it and none was named: let Veya ask rather than guess.
-            val declared = fits.singleOrNull() ?: continue
-            val values =
-                declared.capability.intents
-                    .flatMap { it.parameters }
-                    .mapNotNull { p -> found.entities[slot(p.name)]?.let { p.name to it } }
-                    .toMap()
-            best = IntentMatch(ID, found.confidence, values + keys(declared))
+            // Several apps offer it and none was named: let Veya ask rather than guess, unless
+            // only one of them lists the value asked for.
+            val declared = (fits.singleOrNull() ?: listing(fits, found.entities)) ?: continue
+            best =
+                IntentMatch(ID, found.confidence, values(declared, found.entities) + keys(declared))
         }
         return best
     }
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val declared = find(match) ?: return IntentOutcome.Failed(descriptor.displayName)
-        val values = match.entities.filterKeys { !it.startsWith(IntentEngine.ACTION_ENTITY) }
+        val values =
+            values(declared, match.entities).mapValues { (name, value) ->
+                declared.stocked(name, value)
+            }
         val chosen = CapabilityIntent.pick(declared.capability, values)
         val app = declared.app.label
         val opened = chosen != null && started { launch(CapabilityIntent.build(chosen, values)) }
@@ -93,6 +113,28 @@ class AppCapabilityHandler(
                     declared.capability.name == match.entities[CAPABILITY_ENTITY]
             }
 
+    private fun listing(fits: List<Declared>, entities: Map<String, String>): Declared? =
+        fits
+            .filter { declared ->
+                declared.parameters.any { p ->
+                    entities[slot(p.name)]?.let { declared.lists(p.name, it) } == true
+                }
+            }
+            .singleOrNull()
+
+    /**
+     * The values [entities] give for [declared]'s parameters, by parameter name; phrases and the
+     * model name them by their lexicon slot.
+     */
+    private fun values(declared: Declared, entities: Map<String, String>): Map<String, String> =
+        declared.parameters
+            .mapNotNull { p ->
+                (entities[p.name] ?: entities[slot(p.name)])
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { p.name to it }
+            }
+            .toMap()
+
     private fun keys(declared: Declared) =
         mapOf(APP_ENTITY to declared.app.packageName, CAPABILITY_ENTITY to declared.capability.name)
 
@@ -104,7 +146,19 @@ class AppCapabilityHandler(
         val builtIn = byName.mapNotNull { (name, declared) ->
             if (name !in lexicon.intentIds) return@mapNotNull null
             val labels = declared.map { normal(it.app.label) }.filter { it.isNotEmpty() }
-            val phrases = lexicon.phrases(name, mapOf(APPS to labels.distinct()))
+            val stock =
+                lexicon.slots(name).associate { wanted ->
+                    INVENTORY + wanted to
+                        declared
+                            .flatMap { d ->
+                                d.inventory
+                                    .filterKeys { slot(it) == wanted }
+                                    .values
+                                    .flatMap { it.keys }
+                            }
+                            .distinct()
+                }
+            val phrases = lexicon.phrases(name, stock + (APPS to labels.distinct()))
             Kind(name, PatternMatcher.from(ID, phrases), declared)
         }
         val custom =
@@ -147,8 +201,6 @@ class AppCapabilityHandler(
         )
     }
 
-    private fun normal(text: String): String = Utterance(text).normalized
-
     /** [text] as the request will read once normalised, keeping the spaces around a parameter. */
     private fun literal(text: String): String {
         val words = normal(text)
@@ -163,11 +215,14 @@ class AppCapabilityHandler(
         private const val APP = "app"
         private const val APPS = "capability.app"
         private const val LINKS = "capability.link"
+        private const val INVENTORY = "capability.inventory."
         private const val NAMED = 0.9f
         private const val ALONE = 0.75f
         private val PARAMETER = Regex("""\$[A-Za-z][A-Za-z0-9.]*""")
         const val APP_ENTITY = IntentEngine.ACTION_ENTITY + "app"
         const val CAPABILITY_ENTITY = IntentEngine.ACTION_ENTITY + "capability"
+
+        private fun normal(text: String): String = Utterance(text).normalized
 
         /** The lexicon's slot for a parameter: `exercise.name` is `exerciseName`. */
         fun slot(parameter: String): String =

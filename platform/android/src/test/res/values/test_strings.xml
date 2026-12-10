@@ -5,4 +5,9 @@
 -->
 <resources>
     <string name="test_shortcut_label">Log a meal</string>
+    <string name="test_run_label">Run</string>
+    <string-array name="test_run_names">
+        <item>Jog</item>
+        <item>Running</item>
+    </string-array>
 </resources>

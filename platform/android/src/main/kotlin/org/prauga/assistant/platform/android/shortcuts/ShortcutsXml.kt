@@ -28,9 +28,21 @@ data class DeclaredCapability(
     val queryPatterns: List<String> = emptyList(),
 )
 
+/**
+ * A value an app lists for a capability's parameter (inline inventory): the user says one of
+ * [names], and the app gets [id], its shortcut's id.
+ */
+data class InventoryItem(
+    val capability: String,
+    val parameter: String,
+    val id: String,
+    val names: List<String>,
+)
+
 data class DeclaredActions(
     val shortcuts: List<DeclaredShortcut>,
     val capabilities: List<DeclaredCapability>,
+    val inventory: List<InventoryItem> = emptyList(),
 )
 
 /**
@@ -44,26 +56,54 @@ class ShortcutsXml(
     fun read(parser: XmlPullParser): DeclaredActions {
         val shortcuts = ArrayList<DeclaredShortcut>()
         val capabilities = ArrayList<DeclaredCapability>()
+        val inventory = ArrayList<InventoryItem>()
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG && parser.depth == 2) {
                 when (parser.name) {
-                    SHORTCUT -> shortcut(parser)?.let(shortcuts::add)
+                    SHORTCUT -> shortcut(parser, shortcuts, inventory)
                     CAPABILITY -> capability(parser)?.let(capabilities::add)
                 }
             }
             event = parser.next()
         }
-        return DeclaredActions(shortcuts, capabilities)
+        return DeclaredActions(shortcuts, capabilities, inventory)
     }
 
-    private fun shortcut(parser: XmlPullParser): DeclaredShortcut? {
+    /**
+     * A shortcut the user can open needs an intent and to be enabled; one bound to a capability is
+     * an inventory item either way, as apps hide those from the launcher.
+     */
+    private fun shortcut(
+        parser: XmlPullParser,
+        shortcuts: MutableList<DeclaredShortcut>,
+        inventory: MutableList<InventoryItem>,
+    ) {
         val id = text(parser, "shortcutId")
         val label = text(parser, "shortcutShortLabel")
         val enabled = text(parser, "enabled") != "false"
-        val intents = children(parser) { if (it.name == INTENT) intent(it) else null }
-        if (id == null || label == null || !enabled || intents.isEmpty()) return null
-        return DeclaredShortcut(id, label, intents)
+        val intents = ArrayList<DeclaredIntent>()
+        val bindings = ArrayList<InventoryItem>()
+        children(parser) { child ->
+            when (child.name) {
+                INTENT -> intents += intent(child)
+                BINDING -> if (id != null && label != null) bindings += binding(child, id, label)
+            }
+            null
+        }
+        if (id == null || label == null) return
+        if (enabled && intents.isNotEmpty()) shortcuts += DeclaredShortcut(id, label, intents)
+        inventory += bindings
+    }
+
+    private fun binding(parser: XmlPullParser, id: String, label: String): List<InventoryItem> {
+        val capability = text(parser, "key") ?: return emptyList()
+        return children(parser) { child ->
+            val parameter = text(child, "key")
+            if (child.name != PARAMETER_BINDING || parameter == null) return@children null
+            val synonyms = texts(child, "value").ifEmpty { listOfNotNull(text(child, "value")) }
+            InventoryItem(capability, parameter, id, (listOf(label) + synonyms).distinct())
+        }
     }
 
     private fun capability(parser: XmlPullParser): DeclaredCapability? {
@@ -134,5 +174,7 @@ class ShortcutsXml(
         const val URL_TEMPLATE = "url-template"
         const val PARAMETER = "parameter"
         const val EXTRA = "extra"
+        const val BINDING = "capability-binding"
+        const val PARAMETER_BINDING = "parameter-binding"
     }
 }

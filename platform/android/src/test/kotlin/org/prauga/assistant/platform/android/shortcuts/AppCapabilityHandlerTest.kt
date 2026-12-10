@@ -116,6 +116,76 @@ class AppCapabilityHandlerTest {
     }
 
     @Test
+    fun opensAFeatureTheAppListsByItsId() = runBlocking {
+        val feature =
+            DeclaredCapability(
+                "actions.intent.OPEN_APP_FEATURE",
+                listOf(
+                    DeclaredIntent(
+                        null,
+                        null,
+                        null,
+                        null,
+                        "bank://open{?f}",
+                        listOf(DeclaredParameter("feature", "f", required = true)),
+                    ),
+                ),
+            )
+        val bank =
+            AppDeclared(
+                "org.bank",
+                "Bankly",
+                1,
+                DeclaredActions(
+                    emptyList(),
+                    listOf(feature),
+                    listOf(
+                        InventoryItem(
+                            feature.name,
+                            "feature",
+                            "BALANCE",
+                            listOf("Balance", "Funds"),
+                        ),
+                    ),
+                ),
+            )
+        val veya = handler(bank)
+        veya.execute(requireNotNull(veya.find("show my funds in bankly")))
+        assertEquals("bank://open?f=BALANCE", launched.single().dataString)
+        assertNull(veya.find("open transfers in bankly"))
+    }
+
+    @Test
+    fun anInventoryValueBecomesItsIdAndPicksTheAppThatListsIt() = runBlocking {
+        fun stocked(pkg: String, label: String, vararg items: InventoryItem) =
+            AppDeclared(
+                pkg,
+                label,
+                1,
+                DeclaredActions(emptyList(), listOf(start(pkg)), items.toList()),
+            )
+        val veya =
+            handler(
+                stocked(
+                    "org.fit",
+                    "FitRun",
+                    InventoryItem(
+                        "actions.intent.START_EXERCISE",
+                        "exercise.name",
+                        "CARDIO_RUN",
+                        listOf("Run", "Jog"),
+                    ),
+                ),
+                stocked("org.swim", "Swimmer"),
+            )
+        val found = requireNotNull(veya.find("start my jog"))
+        assertEquals("org.fit", found.entities[AppCapabilityHandler.APP_ENTITY])
+        veya.execute(found)
+        assertEquals("CARDIO_RUN", launched.single().getStringExtra("type"))
+        assertNull(veya.find("start my swim"))
+    }
+
+    @Test
     fun theLexiconSlotOfAParameter() {
         assertEquals("exerciseName", AppCapabilityHandler.slot("exercise.name"))
         assertEquals("thingName", AppCapabilityHandler.slot("thing.name"))

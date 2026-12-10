@@ -229,6 +229,10 @@ in | on | with | using
 1 (call|ring|phone|video call|voice call) {callParticipantName} <command.app.link> {app=<capability.app>}( app)?
 1 <command.app.link> {app=<capability.app>},? (call|ring|video call|voice call) {callParticipantName}
 
+[intent actions.intent.OPEN_APP_FEATURE]   # <capability.inventory.feature> holds the features apps list
+0.95 (open|show|show me|go to|take me to)( the| my)? {feature=<capability.inventory.feature>}( page| screen| tab| section)? (in|on) {app=<capability.app>}( app)?
+0.95 (open|launch) {app=<capability.app>}( app)? (to|and (open|show|go to))( the| my)? {feature=<capability.inventory.feature>}( page| screen| tab| section)?
+
 [intent actions.intent.GET_THING]   # above Veya's own "search my app for", so the app's search wins
 0.95 (search for|search|find|look up|look for) {thingName} (in|on|with|using) {app=<capability.app>}( app)?
 0.95 (search|look in|search in) {app=<capability.app>}( app)? for {thingName}
@@ -1292,6 +1296,13 @@ slot callParticipantName: person
 example: call {callParticipantName}
 example: video call {callParticipantName}
 example: ring {callParticipantName}
+
+[card actions.intent.OPEN_APP_FEATURE]
+says: Open a part of the app
+slot feature: text
+example: open {feature}
+example: show my {feature}
+example: go to the {feature} page
 
 [card actions.intent.GET_THING]
 says: Search inside the app

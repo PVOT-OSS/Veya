@@ -21,4 +21,17 @@
     <shortcut android:shortcutId="log" android:shortcutShortLabel="@string/test_shortcut_label">
         <intent android:action="android.intent.action.VIEW" android:data="fit://log" />
     </shortcut>
+    <shortcut
+        android:shortcutId="RUN"
+        android:enabled="false"
+        android:shortcutShortLabel="@string/test_run_label">
+        <capability-binding android:key="actions.intent.START_EXERCISE">
+            <parameter-binding android:key="exercise.name" android:value="@array/test_run_names" />
+        </capability-binding>
+    </shortcut>
+    <shortcut android:shortcutId="FIND" android:shortcutShortLabel="@string/test_run_label">
+        <capability-binding android:key="actions.intent.GET_THING">
+            <parameter-binding android:key="thing.name" />
+        </capability-binding>
+    </shortcut>
 </shortcuts>

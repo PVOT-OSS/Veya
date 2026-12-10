@@ -116,9 +116,13 @@ class InstalledShortcuts(
             target?.let(probe::setPackage)
             return pm.resolveActivity(probe, 0) != null
         }
+        val capabilities =
+            actions.capabilities.filter { capability -> capability.intents.any(::ok) }
+        val names = capabilities.mapTo(HashSet()) { it.name }
         return DeclaredActions(
             actions.shortcuts.filter { shortcut -> shortcut.intents.all(::ok) },
-            actions.capabilities.filter { capability -> capability.intents.any(::ok) },
+            capabilities,
+            actions.inventory.filter { it.capability in names },
         )
     }
 

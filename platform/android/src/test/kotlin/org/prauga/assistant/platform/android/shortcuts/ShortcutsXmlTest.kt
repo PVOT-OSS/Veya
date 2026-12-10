@@ -89,6 +89,48 @@ class ShortcutsXmlTest {
     }
 
     @Test
+    fun boundShortcutsAreInventoryEvenWithoutAnIntent() {
+        val actions =
+            read(
+                """
+                <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+                  <shortcut android:shortcutId="BALANCE" android:enabled="false"
+                      android:shortcutShortLabel="Balance">
+                    <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+                      <parameter-binding android:key="feature" android:value="funds|balance" />
+                    </capability-binding>
+                  </shortcut>
+                  <shortcut android:shortcutId="pay" android:shortcutShortLabel="Pay">
+                    <intent android:action="android.intent.action.VIEW" android:data="bank://pay" />
+                    <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+                      <parameter-binding android:key="feature" />
+                    </capability-binding>
+                  </shortcut>
+                  <shortcut android:shortcutId="nolabel">
+                    <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+                      <parameter-binding android:key="feature" android:value="x" />
+                    </capability-binding>
+                  </shortcut>
+                </shortcuts>
+                """
+                    .trimIndent(),
+            )
+        assertEquals(listOf("pay"), actions.shortcuts.map { it.id })
+        assertEquals(
+            listOf(
+                InventoryItem(
+                    "actions.intent.OPEN_APP_FEATURE",
+                    "feature",
+                    "BALANCE",
+                    listOf("Balance", "funds", "balance"),
+                ),
+                InventoryItem("actions.intent.OPEN_APP_FEATURE", "feature", "pay", listOf("Pay")),
+            ),
+            actions.inventory,
+        )
+    }
+
+    @Test
     fun anEmptyFileHasNothing() {
         assertEquals(DeclaredActions(emptyList(), emptyList()), read("<shortcuts />"))
     }

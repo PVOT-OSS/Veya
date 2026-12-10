@@ -28,8 +28,7 @@ import org.robolectric.annotation.Config
 class InstalledShortcutsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    @Test
-    fun keepsWhatAnotherAppMayStart() {
+    private fun installed(): AppDeclared {
         val pm = shadowOf(context.packageManager)
         val app = ApplicationInfo().apply { packageName = context.packageName }
         val launcher =
@@ -77,12 +76,32 @@ class InstalledShortcutsTest {
             },
         )
 
-        val declared = InstalledShortcuts(context) { context.resources }.read().single()
+        return InstalledShortcuts(context) { context.resources }.read().single()
+    }
+
+    @Test
+    fun keepsWhatAnotherAppMayStart() {
+        val declared = installed()
         assertEquals("org.fit", declared.packageName)
         assertEquals(listOf("Log a meal"), declared.actions.shortcuts.map { it.label })
         assertEquals(
             listOf("actions.intent.START_EXERCISE"),
             declared.actions.capabilities.map { it.name },
+        )
+    }
+
+    @Test
+    fun keepsInventoryOnlyForCapabilitiesItKeeps() {
+        assertEquals(
+            listOf(
+                InventoryItem(
+                    "actions.intent.START_EXERCISE",
+                    "exercise.name",
+                    "RUN",
+                    listOf("Run", "Jog", "Running"),
+                ),
+            ),
+            installed().actions.inventory,
         )
     }
 }
