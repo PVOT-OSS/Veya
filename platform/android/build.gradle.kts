@@ -11,6 +11,7 @@ android {
 dependencies {
     api(project(":assistant-core"))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.timber)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

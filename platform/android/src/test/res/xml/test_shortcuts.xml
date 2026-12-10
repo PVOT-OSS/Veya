@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <capability android:name="actions.intent.START_EXERCISE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.fit"
+            android:targetClass="org.fit.Start">
+            <parameter android:name="exercise.name" android:key="type" />
+        </intent>
+    </capability>
+    <capability android:name="actions.intent.GET_THING">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.fit"
+            android:targetClass="org.fit.Private" />
+    </capability>
+    <shortcut android:shortcutId="log" android:shortcutShortLabel="@string/test_shortcut_label">
+        <intent android:action="android.intent.action.VIEW" android:data="fit://log" />
+    </shortcut>
+</shortcuts>
