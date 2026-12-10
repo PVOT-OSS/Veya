@@ -244,6 +244,13 @@ in | on | with | using
 0.9 (open |use |launch )?{app=<shortcut.app>}( app)?( and| to)? {label=<shortcut.label>}
 0.7 (open )?{label=<shortcut.label>}
 
+# App functions other apps declare (Pvot OS build only); <function.label> holds each function's
+# words ("create note"), <function.app> the apps. Alone it sits below Veya's own phrases.
+[intent app.function]
+0.9 {label=<function.label>} (in|on|with|using|from) {app=<function.app>}( app)?
+0.9 (use )?{app=<function.app>}( app)?( and| to)? {label=<function.label>}
+0.7 {label=<function.label>}
+
 [intent settings.open]
 0.95 ((open|show|go to) )?(the )?(system )?settings
 0.95 ((open|show|go to) )?(the )?{page=<pages>} settings

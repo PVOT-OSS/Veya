@@ -183,6 +183,7 @@ class ActionCardsTest {
                 "context.vocabulary.messages",
                 "summary.context.messages",
                 "app.shortcut",
+                "app.function",
                 "follow.up",
             )
         val PHRASES_OF =

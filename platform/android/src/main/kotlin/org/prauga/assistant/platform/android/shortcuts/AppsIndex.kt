@@ -10,11 +10,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * What [build] makes of the apps [source] reads, built off the request path: started at once so the
  * first request finds it, and read again in the background when a minute old.
  */
-class AppsIndex<T : Any>(
-    private val source: () -> List<AppDeclared>,
+class AppsIndex<A, T : Any>(
+    private val source: () -> List<A>,
     private val background: Executor,
     private val clock: () -> Long,
-    private val build: (List<AppDeclared>) -> T,
+    private val build: (List<A>) -> T,
 ) {
     private class Built<T>(val value: T, val at: Long)
 

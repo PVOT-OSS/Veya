@@ -32,6 +32,13 @@
     <string name="shortcut_choice">%1$s (%2$s)</string>
     <string name="shortcut_opening">%1$s in %2$s.</string>
     <string name="shortcut_failed">%1$s couldn\'t open %2$s.</string>
+    <string name="intent_app_function">Run an app\'s function</string>
+    <string name="app_function_choice">%1$s (%2$s)</string>
+    <string name="app_function_done">Done in %2$s: %1$s.</string>
+    <string name="app_function_said">%1$s: %2$s</string>
+    <string name="app_function_needs_more">%1$s needs more details for that than Veya can give it yet.</string>
+    <string name="app_function_refused">%1$s doesn\'t let Veya do that.</string>
+    <string name="app_function_failed">%1$s couldn\'t do that.</string>
     <string name="intent_talk_compliment">Take a compliment</string>
     <string name="intent_talk_complaint">Hear what went wrong</string>
     <string name="intent_calendar_day">Your calendar for a day</string>
