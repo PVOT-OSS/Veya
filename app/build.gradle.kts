@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import com.android.build.api.artifact.SingleArtifact
 import java.security.MessageDigest
 
 plugins {
@@ -10,7 +11,10 @@ plugins {
     alias(libs.plugins.dependency.guard)
 }
 
-dependencyGuard { configuration("releaseRuntimeClasspath") }
+dependencyGuard {
+    configuration("standardReleaseRuntimeClasspath")
+    configuration("pvotosReleaseRuntimeClasspath")
+}
 
 android {
     namespace = "org.prauga.assistant"
@@ -26,6 +30,17 @@ android {
         applicationId = "org.prauga.assistant"
         versionCode = rootProject.extra["versionCode"] as Int
         versionName = rootProject.extra["versionName"] as String
+    }
+
+    // `standard` runs on any Android phone; `pvotos` ships inside Pvot OS as a privileged app and
+    // adds only what the OS grants such an app.
+    flavorDimensions += "os"
+    productFlavors {
+        create("standard") {
+            dimension = "os"
+            isDefault = true
+        }
+        create("pvotos") { dimension = "os" }
     }
 
     buildTypes {
@@ -131,9 +146,54 @@ val bundleUnderstandingModel =
         output.set(layout.buildDirectory.dir("generated/understanding-model"))
     }
 
+/** Fails the build when a variant's merged manifest asks for a permission it must never hold. */
+abstract class CheckPermissions : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:Input abstract val forbidden: SetProperty<String>
+
+    @get:OutputFile abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val asked =
+            Regex("""<uses-permission[^>]*android:name="([^"]+)"""")
+                .findAll(manifest.get().asFile.readText())
+                .map { it.groupValues[1] }
+                .toSet()
+        val wrong = asked.intersect(forbidden.get())
+        if (wrong.isNotEmpty()) throw GradleException("$name: never request $wrong")
+        report.get().asFile.writeText(asked.sorted().joinToString("\n"))
+    }
+}
+
+/** Veya never goes online; only the Pvot OS build may hold what a privileged app is granted. */
+val neverAnyBuild = setOf("android.permission.INTERNET")
+val onlyPvotOs =
+    setOf(
+        "android.permission.QUERY_ALL_PACKAGES",
+        "android.permission.EXECUTE_APP_FUNCTIONS",
+        "android.permission.READ_SEARCH_INDEXABLES",
+    )
+
 androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(
         bundleUnderstandingModel,
         BundleUnderstandingModel::output,
     )
+    val suffix = variant.name.replaceFirstChar { it.uppercaseChar() }
+    val check =
+        tasks.register<CheckPermissions>("check${suffix}Permissions") {
+            manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            forbidden.set(
+                if (variant.flavorName == "pvotos") neverAnyBuild else neverAnyBuild + onlyPvotOs,
+            )
+            report.set(layout.buildDirectory.file("permissions/${variant.name}.txt"))
+        }
+    tasks.matching { it.name == "assemble$suffix" }.configureEach { dependsOn(check) }
 }
+
+// Flavours leave the app without `lintDebug`; the gate's `lintDebug` checks both builds.
+tasks.register("lintDebug") { dependsOn("lintStandardDebug", "lintPvotosDebug") }

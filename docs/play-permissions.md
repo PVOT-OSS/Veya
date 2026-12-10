@@ -12,7 +12,7 @@ Veya's release APK requests only: `READ_CONTACTS`, `READ_CALENDAR`, `SET_ALARM`,
 signature permission `org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`, and the AndroidX
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. It does **not** request `INTERNET`,
 `QUERY_ALL_PACKAGES`, SMS, call log, location, microphone or storage permissions. Check this again
-on every release with `aapt2 dump badging app-release.apk | grep uses-permission`.
+on every release with `aapt2 dump badging app-standard-release.apk | grep uses-permission`.
 
 None of these permissions is on Play's restricted list that needs the Permissions Declaration Form
 (SMS, Call Log, All files access, `QUERY_ALL_PACKAGES`, background location, and so on). Contacts and
