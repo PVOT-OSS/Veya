@@ -51,6 +51,7 @@
     <string name="permission_allow">Allow</string>
     <string name="permission_denied">Permission not granted, so I didn\'t run that.</string>
     <string name="dismiss">Dismiss</string>
+    <string name="action_close">Close</string>
 
     <string name="action_apps">Apps</string>
     <string name="action_menu">Menu</string>

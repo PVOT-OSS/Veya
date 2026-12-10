@@ -18,6 +18,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.theme.PvotSpacing
@@ -85,6 +87,7 @@ fun AssistantRoleCard(onMake: () -> Unit) {
             Text(
                 stringResource(R.string.assistant_role_title),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 stringResource(R.string.assistant_role_body),

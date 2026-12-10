@@ -11,7 +11,7 @@
     <ID>LambdaParameterInRestartableEffect:ConversationScreen.kt:onEvent: (ConversationEvent) -&gt; Unit</ID>
     <ID>LambdaParameterInRestartableEffect:ConversationScreen.kt:onFocusTaken: () -&gt; Unit</ID>
     <ID>LongMethod:AppScaffold.kt:@Composable fun AppScaffold</ID>
-    <ID>LongMethod:ConversationScreen.kt:@Composable private fun ConversationContent</ID>
+    <ID>LongMethod:ConversationScreen.kt:@Composable internal fun ConversationContent</ID>
     <ID>LongMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
     <ID>LongMethod:KnowsScreen.kt:@Composable fun KnowsScreen</ID>
     <ID>LongMethod:ModelScreen.kt:@Composable fun ModelScreen</ID>

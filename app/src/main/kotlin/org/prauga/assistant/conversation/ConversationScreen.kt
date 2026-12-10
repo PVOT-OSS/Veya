@@ -62,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -107,7 +109,7 @@ fun ConversationScreen(
 }
 
 @Composable
-private fun ConversationContent(
+internal fun ConversationContent(
     state: ConversationUiState,
     onEvent: (ConversationEvent) -> Unit,
     draft: String?,
@@ -276,6 +278,7 @@ private fun Welcome(onSuggestion: (String) -> Unit) {
             stringResource(R.string.welcome_title),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.size(PvotSpacing.L))
         FlowRow(
@@ -387,6 +390,7 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
                                 else R.string.clarify_title,
                             ),
                         style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Choices(prompt.choices, onEvent, more = prompt.more)
                 }
@@ -394,6 +398,7 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
                     Text(
                         stringResource(R.string.share_question),
                         style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Choices(prompt.choices, onEvent)
                 }
@@ -450,6 +455,7 @@ private fun UnlockPrompt(choice: IntentChoice, onEvent: (ConversationEvent) -> U
     Text(
         stringResource(R.string.unlock_title, choice.displayName),
         style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
     )
     Text(stringResource(R.string.unlock_body), style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
@@ -474,6 +480,7 @@ private fun PermissionPrompt(
     Text(
         stringResource(R.string.permission_title, choice.displayName),
         style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
     )
     Text(stringResource(R.string.permission_body), style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {

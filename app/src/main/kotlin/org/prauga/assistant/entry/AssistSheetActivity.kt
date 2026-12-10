@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,9 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -161,6 +164,7 @@ private fun TypingSheet(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                onClickLabel = stringResource(R.string.action_close),
                 onClick = onClose,
             ),
     ) {
@@ -171,11 +175,9 @@ private fun TypingSheet(
                 // With the keyboard up the sheet takes the whole screen above it, so the answer
                 // keeps its room.
                 .fillMaxHeight(if (WindowInsets.isImeVisible) 1f else SHEET_HEIGHT)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
+                // Keeps taps on the sheet from reaching the scrim, without being a button to
+                // TalkBack.
+                .pointerInput(Unit) { detectTapGestures {} },
             shape = RoundedCornerShape(topStart = CORNER, topEnd = CORNER),
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
@@ -209,6 +211,7 @@ private fun VoiceOverlay(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                onClickLabel = stringResource(R.string.action_close),
                 onClick = onClose,
             ),
     ) {
@@ -277,6 +280,7 @@ private fun OrbRow(level: Float, listening: Boolean, onOrb: () -> Unit, onType: 
                                 if (listening) R.string.action_stop_listening
                                 else R.string.action_speak,
                             ),
+                        role = Role.Button,
                         onClick = onOrb,
                     ),
         )
