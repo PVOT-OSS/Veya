@@ -31,6 +31,10 @@ class PackageManagerDirectory(
             .mapNotNull { info ->
                 val service = info.serviceInfo ?: return@mapNotNull null
                 if (service.packageName == ownPackage) return@mapNotNull null
+                // What the user lets Veya read must not be open to every other app as well.
+                if (service.permission != Protocol.PERMISSION_BIND_PROVIDER) {
+                    return@mapNotNull null
+                }
                 ProviderComponent(
                     service.packageName,
                     service.name,
