@@ -21,6 +21,7 @@ import org.prauga.assistant.platform.android.handlers.SmallTalkHandler
 import org.prauga.assistant.platform.android.handlers.TimeHandler
 import org.prauga.assistant.platform.android.handlers.TorchHandler
 import org.prauga.assistant.platform.android.handlers.WriterAnswerHandler
+import org.prauga.assistant.platform.android.shortcuts.AppCapabilityHandler
 import org.prauga.assistant.platform.android.shortcuts.AppShortcutHandler
 import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.understanding.Lexicon
@@ -41,6 +42,7 @@ object DeviceHandlers {
             TorchHandler(context, lexicon, on = false),
             OpenAppHandler(context, launcher, lexicon),
             AppShortcutHandler(context, lexicon, shortcuts::read),
+            AppCapabilityHandler(context, lexicon, shortcuts::read),
             FindDeviceHandler(context, launcher, lexicon),
             OpenSettingsHandler(context, launcher, lexicon),
             TimeHandler(context, lexicon),

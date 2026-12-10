@@ -23,7 +23,8 @@ class ActionCardsTest {
     @Test
     fun everyActionVeyaResolvesHasACard() {
         val lexicon = Lexicon.english()
-        assertEquals(lexicon.intentIds - PHRASES_ONLY, lexicon.cardIds)
+        val declaredByApps = lexicon.intentIds.filter { it.startsWith("actions.intent.") }
+        assertEquals(lexicon.intentIds - PHRASES_ONLY - declaredByApps.toSet(), lexicon.cardIds)
     }
 
     @Test
@@ -183,6 +184,7 @@ class ActionCardsTest {
                 "pages" to listOf("wifi", "battery"),
                 "shortcut.label" to listOf("selfie"),
                 "shortcut.app" to listOf("camera"),
+                "capability.app" to listOf("strava"),
             )
         val SAMPLES =
             mapOf(

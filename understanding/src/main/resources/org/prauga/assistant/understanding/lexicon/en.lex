@@ -199,6 +199,28 @@ find hub | find my device | find my mobile | find my phone
 0.8 (open|launch|run)( the)?( {app})?( app)?
 0.7 start( the)?( {app})?( app)?
 
+# App Actions other apps declare, one section per built-in intent. A slot is named after the
+# intent's parameter without dots ("exercise.name" is {exerciseName}); <capability.app> holds the
+# apps that declare the intent. Without an app named, a phrase sits below Veya's own.
+[intent actions.intent.START_EXERCISE]
+0.9 (start|begin|track)( a| an| my)?( {exerciseName})? (workout|session|exercise|activity) (in|on|with|using) {app=<capability.app>}( app)?
+0.9 (start|begin|track)( a| an| my)? {exerciseName} (in|on|with|using) {app=<capability.app>}( app)?
+0.7 (start|begin)( a| an| my) {exerciseName=\S+}( workout| session)?
+
+[intent actions.intent.STOP_EXERCISE]
+0.9 (stop|end|finish)( my| the)?( {exerciseName})? (workout|session|exercise|activity) (in|on|with|using) {app=<capability.app>}( app)?
+0.9 (stop|end|finish)( my| the)? {exerciseName} (in|on|with|using) {app=<capability.app>}( app)?
+0.7 (stop|end|finish) my {exerciseName=\S+}( workout| session)?
+
+[intent actions.intent.PAUSE_EXERCISE]
+0.9 pause( my| the)?( {exerciseName})? (workout|session|exercise|activity) (in|on|with|using) {app=<capability.app>}( app)?
+0.9 pause( my| the)? {exerciseName} (in|on|with|using) {app=<capability.app>}( app)?
+0.7 pause my {exerciseName=\S+}( workout| session)?
+
+[intent actions.intent.GET_THING]   # above Veya's own "search my app for", so the app's search wins
+0.95 (search for|search|find|look up|look for) {thingName} (in|on|with|using) {app=<capability.app>}( app)?
+0.95 (search|look in|search in) {app=<capability.app>}( app)? for {thingName}
+
 # Shortcuts other apps declare; <shortcut.label> and <shortcut.app> are filled at runtime.
 # A label alone sits below Veya's own phrases, so "battery" or "wifi" keep theirs.
 [intent app.shortcut]
