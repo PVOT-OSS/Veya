@@ -190,9 +190,9 @@ class ModelUnderstandingTest {
     }
 
     @Test
-    fun abstainsBelowTheThreshold() {
+    fun abstainsWhenTheBestIsBelowTheThresholdAndNothingIsClose() {
         val encoder = FakeEncoder()
-        encoder.request = mix(0, 1)
+        encoder.request = floatArrayOf(0.52f, 0.5f, 0f, 0f, 0f)
         assertEquals(Verdict.Abstain, model(encoder).understand(Utterance("battery timer")))
     }
 
@@ -204,6 +204,17 @@ class ModelUnderstandingTest {
         assertEquals(
             listOf("command.timer", "device.battery"),
             (verdict as Verdict.Ask).options.map { it.intentId },
+        )
+    }
+
+    @Test
+    fun aTieIsAskedAboutWhenNeitherAloneClearsTheThreshold() {
+        val encoder = FakeEncoder()
+        encoder.request = mix(0, 1)
+        val verdict = model(encoder, threshold = 0.6f).understand(Utterance("battery timer"))
+        assertEquals(
+            setOf("command.timer", "device.battery"),
+            (verdict as Verdict.Ask).options.map { it.intentId }.toSet(),
         )
     }
 

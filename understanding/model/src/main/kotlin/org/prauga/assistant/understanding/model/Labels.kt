@@ -16,7 +16,7 @@ class Labels(
 ) {
     companion object {
         /** Contract versions this runtime reads (Veya-model `docs/contract.md`). */
-        val ACCEPTED_CONTRACTS = setOf("0.4")
+        val ACCEPTED_CONTRACTS = setOf("0.4", "0.5")
 
         /** A threshold no probability reaches: without one, nothing goes to the writer. */
         const val NEVER = 2f

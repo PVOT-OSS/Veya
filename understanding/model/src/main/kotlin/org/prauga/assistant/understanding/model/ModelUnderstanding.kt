@@ -188,16 +188,15 @@ private constructor(
             }
         }
         val top = scores[best] / sum
-        if (noneWeight >= scores[best] || top < calibration.abstainThreshold) {
-            return if (writes >= writerThreshold && writerReady()) write(writes, utterance)
-            else Verdict.Abstain
-        }
-        findSpans()
+        if (noneWeight >= scores[best]) return abstain(writes, utterance)
         if (second >= 0 && scores[second] > noneWeight) {
             val next = scores[second] / sum
             // Two cards that tie are always asked about, so the verdict never depends on card
-            // order.
-            if (top - next < calibration.clarifyMargin || scores[second] == scores[best]) {
+            // order. They share the probability, so together they must reach the threshold
+            // (contract 0.5): alone neither could.
+            val close = top - next < calibration.clarifyMargin || scores[second] == scores[best]
+            if (close && top + next >= calibration.abstainThreshold) {
+                findSpans()
                 return Verdict.Ask(
                     listOf(
                         act(index.actions[best], top, utterance),
@@ -206,10 +205,16 @@ private constructor(
                 )
             }
         }
+        if (top < calibration.abstainThreshold) return abstain(writes, utterance)
+        findSpans()
         val guess = act(index.actions[best], top, utterance)
         return if (guess.intentId in confirmGuesses) Verdict.Ask(listOf(guess), confirm = true)
         else guess
     }
+
+    private fun abstain(writes: Float, utterance: Utterance): Verdict =
+        if (writes >= writerThreshold && writerReady()) write(writes, utterance)
+        else Verdict.Abstain
 
     /**
      * The action the user picked for a request this close: run it, or, while it still needs their
