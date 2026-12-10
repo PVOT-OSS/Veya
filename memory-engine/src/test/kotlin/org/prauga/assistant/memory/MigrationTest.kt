@@ -80,6 +80,26 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun accessLogSurvivesTheMoveToVersionFive() {
+        helper.createDatabase(NAME, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO access_log (packageName, label, type, count, readAt) " +
+                    "VALUES ('org.notes', 'Notes', 'note', 2, 1)",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 5, true).use { db ->
+            db.query("SELECT count FROM access_log WHERE packageName = 'org.notes'").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(2, cursor.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM habit_events").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

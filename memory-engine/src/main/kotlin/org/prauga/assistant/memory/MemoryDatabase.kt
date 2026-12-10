@@ -19,14 +19,16 @@ import androidx.room.RoomDatabase
             MyCardEntity::class,
             RelationEntity::class,
             AccessLogEntity::class,
+            HabitEventEntity::class,
         ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations =
         [
             AutoMigration(from = 1, to = 2),
             AutoMigration(from = 2, to = 3),
             AutoMigration(from = 3, to = 4),
+            AutoMigration(from = 4, to = 5),
         ],
 )
 internal abstract class MemoryDatabase : RoomDatabase() {
@@ -37,6 +39,8 @@ internal abstract class MemoryDatabase : RoomDatabase() {
     abstract fun myInformation(): MyInformationDao
 
     abstract fun accessLog(): AccessLogDao
+
+    abstract fun habits(): HabitDao
 
     companion object {
         const val NAME = "memory.db"

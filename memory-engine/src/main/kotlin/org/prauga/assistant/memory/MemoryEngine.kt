@@ -31,6 +31,10 @@ private constructor(
     fun accessLog(scope: CoroutineScope): RoomAccessLog =
         RoomAccessLog(database.accessLog(), scope, clock)
 
+    /** The user's habits; [scope] runs their writes and keeps the latest in memory. */
+    fun habits(scope: CoroutineScope, moment: (Long) -> Moment = { Moment.at(it) }): RoomHabits =
+        RoomHabits(database.habits(), scope, clock, moment)
+
     internal fun databaseForTests(): MemoryDatabase = database
 
     fun close() {
