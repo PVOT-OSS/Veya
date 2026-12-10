@@ -133,10 +133,10 @@ class DeviceHandlersTest {
                 (candidate.handler.execute(candidate.match) as IntentOutcome.Reply).text
             }
         }
-        assertEquals("5 miles is 8.04672 km.", answer("5 miles in km"))
+        assertEquals("5 miles is 8.047 km.", answer("5 miles in km"))
         assertEquals("212 f is 100 celsius.", answer("Convert 212 F to Celsius"))
-        assertEquals("a liter is 4.226753 cups.", answer("how many cups in a liter?"))
-        assertEquals("100 km/h is 62.137119 mph.", answer("what's 100 km/h in mph"))
+        assertEquals("a liter is 4.227 cups.", answer("how many cups in a liter?"))
+        assertEquals("100 km/h is 62.14 mph.", answer("what's 100 km/h in mph"))
         assertEquals("app.open", intentOf("open maps in organic maps"))
     }
 

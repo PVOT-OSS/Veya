@@ -4,6 +4,7 @@
 package org.prauga.assistant.platform.android.handlers
 
 import android.content.Context
+import java.math.MathContext
 import java.text.NumberFormat
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
@@ -41,8 +42,9 @@ class ConvertHandler(private val context: Context, lexicon: Lexicon) : IntentHan
                 ?: return IntentOutcome.Failed(context.getString(R.string.convert_unclear))
         val format = NumberFormat.getInstance(context.resources.configuration.locales[0])
         format.maximumFractionDigits = MAX_FRACTION_DIGITS
+        val spoken = value.round(MathContext(SIGNIFICANT)).stripTrailingZeros()
         return IntentOutcome.Reply(
-            context.getString(R.string.convert_result, source, format.format(value), target),
+            context.getString(R.string.convert_result, source, format.format(spoken), target),
         )
     }
 
@@ -51,5 +53,8 @@ class ConvertHandler(private val context: Context, lexicon: Lexicon) : IntentHan
         private const val SOURCE = "source"
         private const val TARGET = "target"
         private const val MAX_FRACTION_DIGITS = 6
+
+        /** Enough to be exact for whole results and useful for the rest, as people say them. */
+        private const val SIGNIFICANT = 4
     }
 }
