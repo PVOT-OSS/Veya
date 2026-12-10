@@ -61,6 +61,8 @@ include(":understanding:model")
 
 include(":benchmarks")
 
+include(":quality:konsist")
+
 // The SDK lives in its own Apache-2.0 repository, checked out next to this one.
 includeBuild(providers.gradleProperty("veyaSdkDir").orElse("../Veya-sdk").get()) {
     dependencySubstitution {
