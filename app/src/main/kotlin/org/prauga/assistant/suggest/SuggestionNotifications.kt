@@ -49,10 +49,10 @@ class SuggestedSignals(context: Context) {
             emptyList()
         }
 
-    private companion object {
+    companion object {
         const val FILE = "suggested_signals"
-        const val KEYS = "keys"
-        const val MAX = 500
+        private const val KEYS = "keys"
+        private const val MAX = 500
     }
 }
 

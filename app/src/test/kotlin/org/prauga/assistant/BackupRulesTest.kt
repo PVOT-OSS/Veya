@@ -14,6 +14,7 @@ import org.prauga.assistant.memory.MemoryEngine
 import org.prauga.assistant.platform.binder.ActionStore
 import org.prauga.assistant.platform.binder.SignalStore
 import org.prauga.assistant.platform.binder.VocabularyStore
+import org.prauga.assistant.suggest.SuggestedSignals
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.xmlpull.v1.XmlPullParser
@@ -32,6 +33,7 @@ class BackupRulesTest {
             SHARED_PREFERENCES to SignalStore.FILE + XML,
             SHARED_PREFERENCES to VocabularyStore.FILE + XML,
             SHARED_PREFERENCES to ActionStore.FILE + XML,
+            SHARED_PREFERENCES to SuggestedSignals.FILE + XML,
         )
 
     private fun excluded(@XmlRes rules: Int): Map<String, Set<Pair<String, String>>> {

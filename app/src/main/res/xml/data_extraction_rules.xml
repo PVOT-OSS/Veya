@@ -5,8 +5,9 @@
 -->
 <!--
      Only the user's settings leave the phone. Conversations, My information and the access log
-     (memory.db), what apps shared (vocabulary, actions, signals), an imported model and what this
-     phone's GPU did with it stay; corrections live in noBackupFilesDir.
+     (memory.db), what apps shared (vocabulary, actions, signals and the ones suggested for), an
+     imported model and what this phone's GPU did with it stay; corrections live in
+     noBackupFilesDir.
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -17,6 +18,7 @@
         <exclude domain="database" path="memory.db-shm" />
         <exclude domain="database" path="memory.db-journal" />
         <exclude domain="sharedpref" path="signals.xml" />
+        <exclude domain="sharedpref" path="suggested_signals.xml" />
         <exclude domain="sharedpref" path="vocabulary.xml" />
         <exclude domain="sharedpref" path="actions.xml" />
     </cloud-backup>
@@ -28,6 +30,7 @@
         <exclude domain="database" path="memory.db-shm" />
         <exclude domain="database" path="memory.db-journal" />
         <exclude domain="sharedpref" path="signals.xml" />
+        <exclude domain="sharedpref" path="suggested_signals.xml" />
         <exclude domain="sharedpref" path="vocabulary.xml" />
         <exclude domain="sharedpref" path="actions.xml" />
     </device-transfer>
