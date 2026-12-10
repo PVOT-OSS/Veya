@@ -215,6 +215,13 @@ find hub | find my device | find my mobile | find my phone
 0.8 (open|launch|run)( the)?( {app})?( app)?
 0.7 start( the)?( {app})?( app)?
 
+# Shortcuts other apps declare; <shortcut.label> and <shortcut.app> are filled at runtime.
+# A label alone sits below Veya's own phrases, so "battery" or "wifi" keep theirs.
+[intent app.shortcut]
+0.9 {label=<shortcut.label>} (in|on|with|using|from) {app=<shortcut.app>}( app)?
+0.9 (open |use |launch )?{app=<shortcut.app>}( app)?( and| to)? {label=<shortcut.label>}
+0.7 (open )?{label=<shortcut.label>}
+
 # ---------------------------------------------------------------------------------------------
 # Settings pages
 # ---------------------------------------------------------------------------------------------

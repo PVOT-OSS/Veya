@@ -24,6 +24,10 @@
     <string name="intent_talk_help">What Veya can do</string>
     <string name="intent_talk_wellbeing">How Veya is</string>
     <string name="intent_talk_goodbye">Say goodbye</string>
+    <string name="intent_app_shortcut">Use an app\'s shortcut</string>
+    <string name="shortcut_choice">%1$s (%2$s)</string>
+    <string name="shortcut_opening">%1$s in %2$s.</string>
+    <string name="shortcut_failed">%1$s couldn\'t open %2$s.</string>
     <string name="intent_talk_compliment">Take a compliment</string>
     <string name="intent_talk_complaint">Hear what went wrong</string>
     <string name="intent_calendar_day">Your calendar for a day</string>

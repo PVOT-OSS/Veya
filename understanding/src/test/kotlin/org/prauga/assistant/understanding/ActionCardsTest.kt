@@ -164,7 +164,12 @@ class ActionCardsTest {
 
         /** Sections whose phrases belong to another action, or only help read one. */
         val PHRASES_ONLY =
-            setOf("command.app", "context.vocabulary.messages", "summary.context.messages")
+            setOf(
+                "command.app",
+                "context.vocabulary.messages",
+                "summary.context.messages",
+                "app.shortcut",
+            )
         val PHRASES_OF =
             mapOf(
                 "context.vocabulary" to listOf("context.vocabulary.messages"),
@@ -176,6 +181,8 @@ class ActionCardsTest {
                 "flags" to listOf("unread"),
                 "scopes" to listOf("contacts", "calendar"),
                 "pages" to listOf("wifi", "battery"),
+                "shortcut.label" to listOf("selfie"),
+                "shortcut.app" to listOf("camera"),
             )
         val SAMPLES =
             mapOf(
