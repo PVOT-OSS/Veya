@@ -4,36 +4,40 @@
 package org.prauga.assistant.history
 
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.PvotErrorContent
 import com.prauga.pvot.coreui.PvotLoadingContent
 import com.prauga.pvot.coreui.UiState
-import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.list.PvotListRow
+import com.prauga.pvot.designsystem.components.list.PvotSwipeRow
+import com.prauga.pvot.designsystem.components.list.PvotSwipeRowDefaults
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import org.prauga.assistant.R
 import org.prauga.assistant.core.ConversationSummary
 
@@ -74,43 +78,76 @@ private fun ConversationList(
     onOpen: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
+    val today = LocalDate.now()
+    val groups = conversations.groupBy { period(it.updatedAt, today) }.toSortedMap()
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
         contentPadding = PaddingValues(PvotSpacing.L),
         verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
     ) {
-        items(conversations, key = { it.id }) { conversation ->
-            PvotCard(Modifier.fillMaxWidth().animateItem(), onClick = { onOpen(conversation.id) }) {
-                Row(
-                    Modifier.padding(
-                        start = PvotSpacing.L,
-                        top = PvotSpacing.S,
-                        bottom = PvotSpacing.S,
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
+        groups.forEach { (period, items) ->
+            item(key = period.name) {
+                Text(
+                    stringResource(period.title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier.padding(top = PvotSpacing.M, start = PvotSpacing.S).semantics {
+                            heading()
+                        },
+                )
+            }
+            items(items, key = { it.id }) { conversation ->
+                PvotSwipeRow(
+                    modifier = Modifier.animateItem(),
+                    endAction =
+                        PvotSwipeRowDefaults.destructiveAction(
+                            label = stringResource(R.string.action_delete_conversation),
+                            icon = painterResource(R.drawable.ic_delete),
+                            onSwipe = { onDelete(conversation.id) },
+                        ),
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            conversation.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            DateUtils.getRelativeTimeSpanString(conversation.updatedAt).toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = { onDelete(conversation.id) }) {
-                        Icon(
-                            painterResource(R.drawable.ic_delete),
-                            contentDescription =
-                                stringResource(R.string.action_delete_conversation),
-                        )
-                    }
+                    PvotListRow(
+                        title = conversation.title,
+                        supportingText = whenSaid(conversation.updatedAt, period),
+                        onClick = { onOpen(conversation.id) },
+                    )
                 }
             }
         }
     }
 }
+
+/** Groups conversations the way people think of them, newest first. */
+private enum class Period(@StringRes val title: Int) {
+    TODAY(R.string.history_today),
+    YESTERDAY(R.string.history_yesterday),
+    WEEK(R.string.history_week),
+    EARLIER(R.string.history_earlier),
+}
+
+private fun period(at: Long, today: LocalDate): Period {
+    val day = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
+    val days = ChronoUnit.DAYS.between(day, today)
+    return when {
+        days <= 0 -> Period.TODAY
+        days == 1L -> Period.YESTERDAY
+        days < WEEK_DAYS -> Period.WEEK
+        else -> Period.EARLIER
+    }
+}
+
+@Composable
+private fun whenSaid(at: Long, period: Period): String {
+    val context = LocalContext.current
+    val flags =
+        when (period) {
+            Period.TODAY,
+            Period.YESTERDAY -> DateUtils.FORMAT_SHOW_TIME
+            Period.WEEK -> DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_TIME
+            Period.EARLIER -> DateUtils.FORMAT_SHOW_DATE
+        }
+    return DateUtils.formatDateTime(context, at, flags)
+}
+
+private const val WEEK_DAYS = 7L

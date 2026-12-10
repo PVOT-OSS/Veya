@@ -9,6 +9,10 @@
     <string name="action_history">Conversations</string>
     <string name="action_new_conversation">New conversation</string>
     <string name="action_send">Send</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_week">This week</string>
+    <string name="history_earlier">Earlier</string>
     <string name="action_delete_conversation">Delete conversation</string>
 
     <string name="on_device_badge">On device</string>
