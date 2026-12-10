@@ -62,7 +62,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -307,20 +309,20 @@ private fun Transcript(state: ConversationUiState, onEvent: (ConversationEvent) 
         verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
     ) {
         items(state.entries, key = { it.key }) { entry ->
-            val latency = if (entry.key == lastKey) state.lastReplyLatencyMillis else null
-            EntryRow(entry, latency)
+            val latest = entry.key == lastKey
+            EntryRow(entry, if (latest) state.lastReplyLatencyMillis else null, latest)
         }
         state.prompt?.let { prompt -> item(key = "prompt") { PromptCard(prompt, onEvent) } }
     }
 }
 
 @Composable
-private fun EntryRow(entry: ConversationEntry, latencyMillis: Long?) {
+private fun EntryRow(entry: ConversationEntry, latencyMillis: Long?, latest: Boolean) {
     when (entry) {
         is ConversationEntry.User -> UserLine(entry.text)
-        is ConversationEntry.Reply -> Answer(entry.text, latencyMillis)
-        is ConversationEntry.Failure -> Answer(entry.text, null, error = true)
-        is ConversationEntry.Unanswered -> Answer(stringResource(entry.text), null)
+        is ConversationEntry.Reply -> Answer(entry.text, latencyMillis, latest)
+        is ConversationEntry.Failure -> Answer(entry.text, null, latest, error = true)
+        is ConversationEntry.Unanswered -> Answer(stringResource(entry.text), null, latest)
     }
 }
 
@@ -336,9 +338,12 @@ private fun UserLine(text: String) {
     )
 }
 
-/** Veya's answer, large when it is short, with where and how fast it was made under it. */
+/**
+ * Veya's answer, large when it is short, with where and how fast it was made under it. Only the
+ * [latest] answer is a live region, so TalkBack reads a new answer once and not older ones again.
+ */
 @Composable
-private fun Answer(text: String, latencyMillis: Long?, error: Boolean = false) {
+private fun Answer(text: String, latencyMillis: Long?, latest: Boolean, error: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth()) {
         VeyaMark(Modifier.padding(top = MARK_TOP).size(MARK_SIZE))
@@ -350,6 +355,9 @@ private fun Answer(text: String, latencyMillis: Long?, error: Boolean = false) {
                     if (text.length <= SHORT_ANSWER) MaterialTheme.typography.titleLarge
                     else MaterialTheme.typography.bodyLarge,
                 color = if (error) colors.error else colors.onSurface,
+                modifier =
+                    if (latest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    else Modifier,
             )
             Text(
                 if (latencyMillis != null)
