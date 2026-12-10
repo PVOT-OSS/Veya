@@ -30,6 +30,16 @@ sealed interface FunctionResult {
     data object Gone : FunctionResult
 
     data object Failed : FunctionResult
+
+    companion object {
+        /** Long enough for a sentence Veya can say; an app's reply is its words, not a document. */
+        const val MAX_REPLY = 280
+        private val SPACE = Regex("\\s+")
+
+        /** The app's reply on one line, cut to [MAX_REPLY], or null when it said nothing. */
+        fun tidy(said: String): String? =
+            said.replace(SPACE, " ").trim().take(MAX_REPLY).takeIf { it.isNotEmpty() }
+    }
 }
 
 /** The app functions on the phone, as only a privileged build of Veya can list and run them. */

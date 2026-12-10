@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 /**
@@ -73,6 +74,14 @@ class PlatformAppFunctions(private val context: Context) : AppFunctions {
 
     override suspend fun run(function: DeclaredFunction): FunctionResult {
         val manager = manager ?: return FunctionResult.Gone
+        return withTimeoutOrNull(RUN_TIMEOUT_MILLIS) { execute(manager, function) }
+            ?: FunctionResult.Failed.also { Timber.d("App function %s took too long", function.id) }
+    }
+
+    private suspend fun execute(
+        manager: AppFunctionManager,
+        function: DeclaredFunction,
+    ): FunctionResult {
         val request = ExecuteAppFunctionRequest.Builder(function.packageName, function.id).build()
         val signal = CancellationSignal()
         return suspendCancellableCoroutine { continuation ->
@@ -87,7 +96,7 @@ class PlatformAppFunctions(private val context: Context) : AppFunctions {
                             result.resultDocument.getPropertyString(
                                 ExecuteAppFunctionResponse.PROPERTY_RETURN_VALUE,
                             )
-                        continuation.resume(FunctionResult.Done(said?.takeIf { it.isNotBlank() }))
+                        continuation.resume(FunctionResult.Done(said?.let(FunctionResult::tidy)))
                     }
 
                     override fun onError(error: AppFunctionException) {
@@ -133,12 +142,17 @@ class PlatformAppFunctions(private val context: Context) : AppFunctions {
         } catch (e: TimeoutException) {
             Timber.d(e, "App functions took too long")
             null
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            Timber.d(e, "Reading app functions interrupted")
+            null
         }
     }
 
     companion object {
         private const val DESCRIPTION = "description"
         private const val TIMEOUT_MILLIS = 2_000L
+        private const val RUN_TIMEOUT_MILLIS = 10_000L
 
         fun resultOf(code: Int): FunctionResult =
             when (code) {
