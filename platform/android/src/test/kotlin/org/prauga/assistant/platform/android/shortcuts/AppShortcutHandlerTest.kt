@@ -72,6 +72,7 @@ class AppShortcutHandlerTest {
         assertEquals(0.9f, match("camera selfie")?.confidence)
         assertNull(match("selfie in phone"))
         assertNull(match("take a selfie of the sea"))
+        assertEquals(0f, handler.closeness(Utterance("selfie in")))
     }
 
     @Test

@@ -64,9 +64,6 @@ class AppShortcutHandler(
         return IntentMatch(ID, found.confidence, entities(entry))
     }
 
-    override fun closeness(utterance: Utterance): Float =
-        current()?.matcher?.closeness(utterance) ?: 0f
-
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val entry = find(match) ?: return IntentOutcome.Failed(descriptor.displayName)
         val intents = entry.shortcut.intents.map(::intentOf)
