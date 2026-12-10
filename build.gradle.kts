@@ -9,6 +9,39 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
+    alias(libs.plugins.spotless)
+}
+
+val generated = listOf("**/build/**", ".gradle/**", ".kotlin/**", ".claude/**", ".idea/**")
+
+spotless {
+    kotlin {
+        target("**/*.kt")
+        targetExclude(generated)
+        ktfmt().kotlinlangStyle()
+    }
+    kotlinGradle {
+        target("**/*.gradle.kts")
+        targetExclude(generated)
+        ktfmt().kotlinlangStyle()
+    }
+    format("text") {
+        target(
+            "**/*.md",
+            "**/*.xml",
+            "**/*.yml",
+            "**/*.toml",
+            "**/*.lex",
+            "**/*.json",
+            "**/*.jsonl",
+            "**/*.txt",
+            "**/*.properties",
+            "**/*.pro",
+        )
+        targetExclude(generated + "local.properties")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }
 
 extra.apply {
