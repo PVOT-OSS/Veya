@@ -85,7 +85,7 @@ A change to the app's dependencies updates the list with `./gradlew :app:depende
 The debug build installs as `org.prauga.assistant.dev` next to a release build.
 
 The app has two flavours: `standard`, for any Android phone, and `pvotos`, the privileged build
-Pvot OS ships as a system app. `assembleDebug`,
+Pvot OS ships as a system app (see [pvotos/README.md](pvotos/README.md)). `assembleDebug`,
 `assembleRelease`, `testDebugUnitTest` and `lintDebug` cover both; a single one is, for example,
 `assembleStandardRelease` (`app-standard-release.apk`) or `assemblePvotosRelease`. Every assemble
 checks the merged manifest: no build may request `INTERNET`, and only `pvotos` may request

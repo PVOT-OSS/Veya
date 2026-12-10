@@ -48,6 +48,16 @@ publish in their own package (the same public metadata your launcher reads), and
 apps supporting Veya declare. This lists what an app offers, not anything you did in it. These lists
 stay on the phone, and Veya reads an app's again only when the app is updated.
 
+### Veya built into Pvot OS
+
+Pvot OS ships its own build of Veya as part of the system. That build can also run the app
+functions other apps offer to the system (such as "create note" in a notes app) and open any
+setting by its name from the index the phone keeps for Settings search. It reads only which
+functions and settings exist and their names, never what you did in an app; the lists stay on the
+phone. A function runs only when you ask for it, the app's answer is saved in that conversation like
+any other answer, and the app itself decides what the function may do. This build has no internet
+permission either.
+
 ### Follow-ups
 
 So you can change what Veya just did ("make it 15", "no, dad"), it remembers the last action it ran
@@ -121,6 +131,9 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 | Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, text-to-speech engines, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
 | Connect to apps that support Veya (`org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`) | Veya's own permission, granted only to apps signed by the same developer, so that only Veya can connect to the sharing service inside apps that use the Veya SDK. Apps that support Veya stay off until you turn each one on, and you set the most sensitive kind of data each may share. |
 | Notifications (`POST_NOTIFICATIONS`) | Only to show a quiet notification when a connected app says something is worth telling you, or to suggest what you usually do when it does, and only for apps you turned these on for; they are all off at first. |
+| Run other apps' functions (`EXECUTE_APP_FUNCTIONS`), Pvot OS build only | Granted only to apps that are part of the system. To list the functions other apps offer and run the one you ask for. |
+| Settings search index (`READ_SEARCH_INDEXABLES`), Pvot OS build only | Granted only to apps that are part of the system. To find a setting by its name and open its page. |
+| See all apps (`QUERY_ALL_PACKAGES`), Pvot OS build only | To show the name of the app whose function Veya runs. It does not keep a list of your apps or send it anywhere. |
 | `org.prauga.assistant.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by an Android support library to keep the app's internal broadcasts private to the app. |
 
 Contacts, calendar and the microphone are optional: if you deny them, everything else keeps working and Veya tells

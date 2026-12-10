@@ -1,0 +1,25 @@
+//
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// For vendor/partner_pvot/apps/Veya: the APK is Veya's `pvotos` release build
+// (app/build/outputs/apk/pvotos/release/app-pvotos-release.apk), renamed per release.
+android_app_import {
+    name: "Veya",
+    presigned: true,
+    product_specific: true,
+    privileged: true,
+    apk: "Veya-pvotos-release.apk",
+    required: [
+        "privapp_permissions_org.prauga.assistant",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp_permissions_org.prauga.assistant",
+    product_specific: true,
+    src: "privapp-permissions-org.prauga.assistant.xml",
+    sub_dir: "permissions",
+    filename_from_src: true,
+}

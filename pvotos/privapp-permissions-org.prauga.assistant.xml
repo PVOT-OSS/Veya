@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: Apache-2.0
+-->
+<permissions>
+    <privapp-permissions package="org.prauga.assistant">
+        <permission name="android.permission.EXECUTE_APP_FUNCTIONS" />
+        <permission name="android.permission.READ_SEARCH_INDEXABLES" />
+    </privapp-permissions>
+</permissions>
