@@ -517,6 +517,30 @@ class PhoneSearchTest {
     }
 
     @Test
+    fun ignoresSpacesHyphensAndAccents() {
+        assertEquals(SearchRank.EXACT, SearchRank.kind("whats app", "WhatsApp"))
+        assertEquals(SearchRank.EXACT, SearchRank.kind("you tube", "YouTube"))
+        assertEquals(SearchRank.EXACT, SearchRank.kind("wifi", "Wi-Fi"))
+        assertEquals(SearchRank.EXACT, SearchRank.kind("cafe", "Café"))
+        assertEquals(SearchRank.PREFIX, SearchRank.kind("whats app", "WhatsApp Business"))
+        assertEquals(SearchRank.PREFIX, SearchRank.kind("wifi", "Wi-Fi calling"))
+        assertEquals(SearchRank.WORD, SearchRank.kind("wifi", "Turn on Wi-Fi"))
+        assertEquals(SearchRank.NONE, SearchRank.kind("- ", "Wi-Fi"))
+        assertEquals(SearchRank.NONE, SearchRank.kind("whats up", "WhatsApp"))
+    }
+
+    @Test
+    fun findsEveryWordInAnyOrder() {
+        assertEquals(SearchRank.WORDS, SearchRank.kind("calling wifi", "Wi-Fi calling"))
+        assertEquals(SearchRank.WORDS, SearchRank.kind("call wi", "Wi-Fi calling"))
+        assertEquals(SearchRank.WORDS, SearchRank.kind("tracker milk", "Milk Tracker"))
+        assertEquals(SearchRank.NONE, SearchRank.kind("calling wifo", "Wi-Fi calling"))
+        assertEquals(SearchRank.NONE, SearchRank.kind("alling wifi", "Wi-Fi calling"))
+        assertTrue(SearchRank.kind("calling wifi", "Wi-Fi calling") > SearchRank.CONTAINS)
+        assertTrue(SearchRank.kind("calling wifi", "Wi-Fi calling") < SearchRank.WORD)
+    }
+
+    @Test
     fun aMatchInTheNameBeatsOneInADetail() {
         assertTrue(SearchRank.of("milk", "Buttermilk") > SearchRank.ofDetail("milk", "Milk"))
         assertEquals(SearchRank.NONE, SearchRank.of("milk", "Eggs"))
@@ -535,9 +559,10 @@ class PhoneSearchTest {
 
     @Test
     fun ofEqualRanksTheCloserLengthComesFirst() = runBlocking {
-        val apps = listOf("Wi-Fi calling", "Wi-Fi")
+        val apps = listOf("Wi-Fi calling", "Wi-Fi", "WhatsApp", "Whats New")
         val source = AppsSource(context) { apps.map { LaunchableApp(it, it.lowercase()) } }
         assertEquals(listOf("Wi-Fi", "Wi-Fi calling"), source.search("wi").map { it.title })
+        assertEquals(listOf("WhatsApp"), source.search("whats app").map { it.title })
         val grouped =
             SearchResults.group(
                 listOf(
