@@ -59,7 +59,6 @@ class SettingsSearchHandlerTest {
                 launched += it
             },
             background = { it.run() },
-            clock = { 0L },
         )
 
     private fun find(text: String) = handler.match(Utterance(text, Utterance.Fillers.of(lexicon)))

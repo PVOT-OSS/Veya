@@ -32,7 +32,6 @@ class AppCapabilityHandler(
     source: () -> List<AppDeclared>,
     private val launch: (Intent) -> Unit = context::startActivity,
     background: Executor = Executors.newSingleThreadExecutor(),
-    clock: () -> Long = System::currentTimeMillis,
     private val numbers: ContactNumbers = ContactNumbers.NONE,
 ) : IntentHandler {
     private class Declared(val app: AppDeclared, val capability: DeclaredCapability) {
@@ -77,7 +76,7 @@ class AppCapabilityHandler(
 
     private class Kind(val name: String, val matcher: PatternMatcher, val apps: List<Declared>)
 
-    private val index = AppsIndex(source, background, clock, ::build)
+    private val index = AppsIndex(source, background, ::build)
 
     override val descriptor =
         IntentDescriptor(ID, context.getString(R.string.intent_app_action_declared))

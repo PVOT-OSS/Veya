@@ -7,45 +7,48 @@ import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * What [build] makes of the apps [source] reads, built off the request path: started at once so the
- * first request finds it, and read again in the background when a minute old.
+ * What [build] makes of the list [source] gives, built off the request path: started at once so the
+ * first request finds it, and again only when [source] hands over another list. [source] must be
+ * cheap, as every request asks it; nothing is read or built while the list stays the same.
  */
 class AppsIndex<A, T : Any>(
     private val source: () -> List<A>,
     private val background: Executor,
-    private val clock: () -> Long,
     private val build: (List<A>) -> T,
 ) {
-    private class Built<T>(val value: T, val at: Long)
+    private class Built<A, T>(val value: T, val from: List<A>)
 
-    @Volatile private var built: Built<T>? = null
+    @Volatile private var built: Built<A, T>? = null
     private val refreshing = AtomicBoolean(false)
 
     init {
-        refresh(clock())
+        refresh()
     }
 
-    /** Null until the first read finishes. */
+    /** Null until the first build finishes; the last build while a newer one is made. */
     fun current(): T? {
-        val now = clock()
         val known = built
-        if (known == null || now - known.at > REFRESH_MILLIS) refresh(now)
+        if (known == null || known.from !== source()) refresh()
         return built?.value
     }
 
-    private fun refresh(now: Long) {
+    private fun refresh() {
         if (!refreshing.compareAndSet(false, true)) return
         background.execute {
             try {
-                built = Built(build(source()), now)
+                val apps = source()
+                built = Built(build(apps), apps)
             } finally {
                 refreshing.set(false)
             }
         }
     }
 
-    private companion object {
-        /** Apps change rarely; this keeps a new app's shortcuts at most a minute away. */
-        const val REFRESH_MILLIS = 60_000L
+    companion object {
+        /** What [read] gives the first time it is asked, for callers that don't follow changes. */
+        fun <A> once(read: () -> List<A>): () -> List<A> {
+            val list by lazy(read)
+            return { list }
+        }
     }
 }

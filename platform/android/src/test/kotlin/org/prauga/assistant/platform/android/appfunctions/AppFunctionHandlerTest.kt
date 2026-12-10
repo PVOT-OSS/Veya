@@ -43,8 +43,7 @@ class AppFunctionHandlerTest {
             }
         }
 
-    private val handler =
-        AppFunctionHandler(context, lexicon, functions, background = { it.run() }, clock = { 0L })
+    private val handler = AppFunctionHandler(context, lexicon, functions, background = { it.run() })
 
     private fun find(text: String) = handler.match(Utterance(text, Utterance.Fillers.of(lexicon)))
 

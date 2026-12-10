@@ -18,21 +18,21 @@ import org.prauga.assistant.platform.android.shortcuts.AppsIndex
 import org.prauga.assistant.understanding.Lexicon
 
 /**
- * Runs the app functions other apps declare ("create note in Notes") without opening them. The
- * functions are read off the request path, like apps' shortcuts.
+ * Runs the app functions other apps declare ("create note in Notes") without opening them, from
+ * those [listed] gives; see [AppsIndex].
  */
 class AppFunctionHandler(
     private val context: Context,
     private val lexicon: Lexicon,
     private val functions: AppFunctions,
+    listed: () -> List<DeclaredFunction> = AppsIndex.once(functions::read),
     background: Executor = Executors.newSingleThreadExecutor(),
-    clock: () -> Long = System::currentTimeMillis,
 ) : IntentHandler {
     private class Entry(val function: DeclaredFunction, val label: String, val app: String)
 
     private class Index(val entries: List<Entry>, val matcher: PatternMatcher)
 
-    private val index = AppsIndex(functions::read, background, clock, ::build)
+    private val index = AppsIndex(listed, background, ::build)
 
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_app_function))
 

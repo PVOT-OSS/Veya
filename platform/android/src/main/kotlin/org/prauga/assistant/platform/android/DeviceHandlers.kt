@@ -22,6 +22,7 @@ import org.prauga.assistant.platform.android.handlers.TimeHandler
 import org.prauga.assistant.platform.android.handlers.TorchHandler
 import org.prauga.assistant.platform.android.handlers.WriterAnswerHandler
 import org.prauga.assistant.platform.android.shortcuts.AppCapabilityHandler
+import org.prauga.assistant.platform.android.shortcuts.AppDeclared
 import org.prauga.assistant.platform.android.shortcuts.AppShortcutHandler
 import org.prauga.assistant.platform.android.shortcuts.ContactNumbers
 import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
@@ -34,7 +35,7 @@ object DeviceHandlers {
         lexicon: Lexicon,
         calendar: CalendarEvents = AndroidCalendarEvents(context),
         writer: Writer = Writer.None,
-        shortcuts: InstalledShortcuts = InstalledShortcuts(context),
+        installed: () -> List<AppDeclared> = InstalledShortcuts(context).readOnce(),
         numbers: ContactNumbers = ContactNumbers.NONE,
     ): List<IntentHandler> {
         val launcher = ActivityLauncher(context)
@@ -43,8 +44,8 @@ object DeviceHandlers {
             TorchHandler(context, lexicon, on = true),
             TorchHandler(context, lexicon, on = false),
             OpenAppHandler(context, launcher, lexicon),
-            AppShortcutHandler(context, lexicon, shortcuts::read),
-            AppCapabilityHandler(context, lexicon, shortcuts::read, numbers = numbers),
+            AppShortcutHandler(context, lexicon, installed),
+            AppCapabilityHandler(context, lexicon, installed, numbers = numbers),
             FindDeviceHandler(context, launcher, lexicon),
             OpenSettingsHandler(context, launcher, lexicon),
             TimeHandler(context, lexicon),

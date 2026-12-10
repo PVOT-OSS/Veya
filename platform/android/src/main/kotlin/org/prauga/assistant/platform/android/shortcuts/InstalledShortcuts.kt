@@ -36,6 +36,9 @@ class InstalledShortcuts(
 ) {
     private val cache = HashMap<String, AppDeclared>()
 
+    /** What [read] finds the first time it is asked, for callers that don't follow app changes. */
+    fun readOnce(): () -> List<AppDeclared> = AppsIndex.once(::read)
+
     @Synchronized
     fun read(): List<AppDeclared> {
         val pm = context.packageManager

@@ -22,8 +22,8 @@ import org.prauga.assistant.understanding.Lexicon
 import timber.log.Timber
 
 /**
- * Runs the static shortcuts other apps declare ("selfie" in Camera, "new tab" in Chrome). The apps
- * are read off the request path and read again when Veya hasn't looked for a while.
+ * Runs the static shortcuts other apps declare ("selfie" in Camera, "new tab" in Chrome), from the
+ * apps [source] gives; see [AppsIndex].
  */
 class AppShortcutHandler(
     private val context: Context,
@@ -34,13 +34,12 @@ class AppShortcutHandler(
         true
     },
     private val background: Executor = Executors.newSingleThreadExecutor(),
-    private val clock: () -> Long = System::currentTimeMillis,
 ) : IntentHandler {
     private class Entry(val app: AppDeclared, val shortcut: DeclaredShortcut, val label: String)
 
     private class Index(val entries: List<Entry>, val matcher: PatternMatcher)
 
-    private val index = AppsIndex(source, background, clock, ::build)
+    private val index = AppsIndex(source, background, ::build)
 
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_app_shortcut))
 

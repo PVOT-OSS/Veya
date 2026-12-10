@@ -31,7 +31,6 @@ class SettingsSearchHandler(
     index: SettingsIndex,
     private val launch: (Intent) -> Unit = { context.startActivity(it) },
     background: Executor = Executors.newSingleThreadExecutor(),
-    clock: () -> Long = System::currentTimeMillis,
 ) : IntentHandler {
     private class Built(
         val byTitle: Map<String, List<SettingEntry>>,
@@ -40,7 +39,7 @@ class SettingsSearchHandler(
         val matcher: PatternMatcher,
     )
 
-    private val settings = AppsIndex(index::read, background, clock, ::build)
+    private val settings = AppsIndex(AppsIndex.once(index::read), background, ::build)
 
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_settings_find))
 

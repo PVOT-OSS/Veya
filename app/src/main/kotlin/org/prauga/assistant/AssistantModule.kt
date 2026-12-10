@@ -121,7 +121,8 @@ object AssistantModule {
         performer: ActionPerformer,
         understanding: LoadedUnderstanding,
         myInformation: MyInformationStore,
-        shortcuts: InstalledShortcuts,
+        installed: InstalledActions,
+        installedFunctions: InstalledFunctions,
         functions: AppFunctions,
         settingsIndex: SettingsIndex,
     ): LanguageEngines =
@@ -137,7 +138,7 @@ object AssistantModule {
                     context,
                     lexicon,
                     writer = writer,
-                    shortcuts = shortcuts,
+                    installed = { installed.apps.value },
                     numbers = ContactPhoneNumbers(context),
                 ) +
                     CapabilityCommands.create(
@@ -166,7 +167,7 @@ object AssistantModule {
                         ContactCommand::textOption,
                     ) +
                     AppActionHandler(context, lexicon, actions, grants, performer) +
-                    functionHandlers(context, lexicon, functions) +
+                    functionHandlers(context, lexicon, functions, installedFunctions) +
                     settingsHandlers(context, lexicon, settingsIndex),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
@@ -267,9 +268,10 @@ object AssistantModule {
         context: Context,
         lexicon: Lexicon,
         functions: AppFunctions,
+        installed: InstalledFunctions,
     ): List<AppFunctionHandler> =
         if (functions === AppFunctions.NONE) emptyList()
-        else listOf(AppFunctionHandler(context, lexicon, functions))
+        else listOf(AppFunctionHandler(context, lexicon, functions, { installed.functions.value }))
 
     /** Only a build that can read the phone's settings index searches it. */
     private fun settingsHandlers(
