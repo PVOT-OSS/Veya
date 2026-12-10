@@ -17,8 +17,7 @@
     <string name="reply_on_device">On device</string>
 
     <string name="input_hint">Ask Veya or give a command</string>
-    <string name="welcome_title">What can I do?</string>
-    <string name="welcome_body">I handle device commands right here on your phone, without a network connection.</string>
+    <string name="welcome_title">What can I help with?</string>
     <string name="suggestion_battery">What\'s my battery?</string>
     <string name="suggestion_torch">Turn on the flashlight</string>
     <string name="suggestion_wifi">Open Wi‑Fi settings</string>

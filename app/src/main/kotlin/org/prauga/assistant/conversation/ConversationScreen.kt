@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,18 +23,18 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -60,6 +63,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -73,6 +77,7 @@ import com.prauga.pvot.designsystem.navigation.PvotTopBarDefaults
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.core.IntentChoice
+import org.prauga.assistant.entry.VeyaOrb
 import org.prauga.assistant.lockscreen.requestUnlock
 import org.prauga.assistant.speech.VoiceFailure
 
@@ -140,7 +145,7 @@ private fun ConversationContent(
         PvotTopBar(
             title = stringResource(R.string.ask_title),
             onBack = onBack,
-            compact = sheet,
+            compact = true,
             backdrop = null,
             windowInsets = if (sheet) WindowInsets(0) else PvotTopBarDefaults.windowInsets,
             actions = {
@@ -263,19 +268,20 @@ private fun Welcome(onSuggestion: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(PvotSpacing.L),
         verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        VeyaOrb(level = 0f, active = false, modifier = Modifier.size(WELCOME_ORB))
+        Spacer(Modifier.size(PvotSpacing.L))
         Text(
             stringResource(R.string.welcome_title),
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Spacer(Modifier.size(PvotSpacing.S))
-        Text(
-            stringResource(R.string.welcome_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.size(PvotSpacing.L))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        FlowRow(
+            horizontalArrangement =
+                Arrangement.spacedBy(PvotSpacing.S, Alignment.CenterHorizontally),
+        ) {
             suggestions.forEach { suggestion ->
                 SuggestionChip(onClick = { onSuggestion(suggestion) }, label = { Text(suggestion) })
             }
@@ -308,71 +314,62 @@ private fun Transcript(state: ConversationUiState, onEvent: (ConversationEvent) 
 @Composable
 private fun EntryRow(entry: ConversationEntry, latencyMillis: Long?) {
     when (entry) {
-        is ConversationEntry.User -> Bubble(entry.text, fromUser = true)
-        is ConversationEntry.Reply -> AssistantBubble(entry.text, latencyMillis)
-        is ConversationEntry.Failure -> AssistantBubble(entry.text, null, error = true)
-        is ConversationEntry.Unanswered ->
-            AssistantBubble(stringResource(R.string.unanswered), null)
+        is ConversationEntry.User -> UserLine(entry.text)
+        is ConversationEntry.Reply -> Answer(entry.text, latencyMillis)
+        is ConversationEntry.Failure -> Answer(entry.text, null, error = true)
+        is ConversationEntry.Unanswered -> Answer(stringResource(R.string.unanswered), null)
     }
 }
 
+/** What the user said: quiet, so the answer leads. */
 @Composable
-private fun AssistantBubble(text: String, latencyMillis: Long?, error: Boolean = false) {
-    Column {
-        Bubble(text, fromUser = false, error = error)
-        Text(
-            if (latencyMillis != null)
-                stringResource(R.string.reply_on_device_latency, latencyMillis)
-            else stringResource(R.string.reply_on_device),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = PvotSpacing.S, top = PvotSpacing.XS),
-        )
-    }
+private fun UserLine(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.End,
+        modifier = Modifier.fillMaxWidth().padding(start = USER_INDENT),
+    )
 }
 
+/** Veya's answer, large when it is short, with where and how fast it was made under it. */
 @Composable
-private fun Bubble(text: String, fromUser: Boolean, error: Boolean = false) {
+private fun Answer(text: String, latencyMillis: Long?, error: Boolean = false) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier.fillMaxWidth(),
-        contentAlignment = if (fromUser) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Surface(
-            shape =
-                RoundedCornerShape(
-                    topStart = BUBBLE_RADIUS,
-                    topEnd = BUBBLE_RADIUS,
-                    bottomStart = if (fromUser) BUBBLE_RADIUS else BUBBLE_TAIL,
-                    bottomEnd = if (fromUser) BUBBLE_TAIL else BUBBLE_RADIUS,
-                ),
-            color =
-                when {
-                    fromUser -> colors.primary
-                    error -> colors.errorContainer
-                    else -> colors.surfaceContainerHigh
-                },
-            contentColor =
-                when {
-                    fromUser -> colors.onPrimary
-                    error -> colors.onErrorContainer
-                    else -> colors.onSurface
-                },
-            modifier = Modifier.widthIn(max = BUBBLE_MAX_WIDTH),
-        ) {
+    Row(Modifier.fillMaxWidth()) {
+        VeyaMark(Modifier.padding(top = MARK_TOP).size(MARK_SIZE))
+        Spacer(Modifier.size(PvotSpacing.M))
+        Column(Modifier.weight(1f)) {
             Text(
                 text,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M),
+                style =
+                    if (text.length <= SHORT_ANSWER) MaterialTheme.typography.titleLarge
+                    else MaterialTheme.typography.bodyLarge,
+                color = if (error) colors.error else colors.onSurface,
+            )
+            Text(
+                if (latencyMillis != null)
+                    stringResource(R.string.reply_on_device_latency, latencyMillis)
+                else stringResource(R.string.reply_on_device),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = PvotSpacing.XS),
             )
         }
     }
 }
 
+/** A still dot in the orb's colours that marks what Veya said. */
+@Composable
+private fun VeyaMark(modifier: Modifier = Modifier) {
+    Box(modifier.background(MARK_BRUSH, CircleShape))
+}
+
 @Composable
 private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) -> Unit) {
     Surface(
-        shape = RoundedCornerShape(BUBBLE_RADIUS),
+        shape = RoundedCornerShape(CARD_RADIUS),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.fillMaxWidth(),
@@ -527,32 +524,51 @@ private fun InputBar(
             },
             maxLines = 4,
             shape = RoundedCornerShape(INPUT_RADIUS),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { onSend() }),
         )
-        if (onMic != null) {
-            FilledTonalIconButton(onClick = onMic, modifier = Modifier.size(SEND_SIZE)) {
-                Icon(
-                    painterResource(if (voice.listening) R.drawable.ic_stop else R.drawable.ic_mic),
-                    contentDescription =
-                        stringResource(
-                            if (voice.listening) R.string.action_stop_listening
-                            else R.string.action_speak,
-                        ),
-                )
-            }
-        }
-        FilledIconButton(onClick = onSend, enabled = canSend, modifier = Modifier.size(SEND_SIZE)) {
-            Icon(
-                painterResource(R.drawable.ic_send),
-                contentDescription = stringResource(R.string.action_send),
-            )
-        }
+        ActionButton(voice.listening, canSend, onMic, onSend)
     }
 }
 
-private val BUBBLE_RADIUS = 20.dp
-private val BUBBLE_TAIL = 6.dp
-private val BUBBLE_MAX_WIDTH = 520.dp
+/** One button: the mic until there is text to send, so the bar never shows two. */
+@Composable
+private fun ActionButton(
+    listening: Boolean,
+    canSend: Boolean,
+    onMic: (() -> Unit)?,
+    onSend: () -> Unit,
+) {
+    val speak = onMic != null && (!canSend || listening)
+    val (icon, label) =
+        when {
+            listening -> R.drawable.ic_stop to R.string.action_stop_listening
+            speak -> R.drawable.ic_mic to R.string.action_speak
+            else -> R.drawable.ic_send to R.string.action_send
+        }
+    FilledIconButton(
+        onClick = if (speak && onMic != null) onMic else onSend,
+        enabled = speak || canSend,
+        modifier = Modifier.size(SEND_SIZE),
+    ) {
+        Icon(painterResource(icon), contentDescription = stringResource(label))
+    }
+}
+
+private val USER_INDENT = 48.dp
+private val WELCOME_ORB = 96.dp
+private val MARK_SIZE = 12.dp
+private val MARK_TOP = 8.dp
+private const val SHORT_ANSWER = 120
+private val MARK_BRUSH =
+    Brush.linearGradient(listOf(Color(0xFFC9C3FF), Color(0xFFE58CFF), Color(0xFF5A4BFF)))
+private val CARD_RADIUS = 20.dp
 private val INPUT_RADIUS = 28.dp
 private val SEND_SIZE = 56.dp
