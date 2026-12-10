@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Privacy Policy — Veya
 
-_Effective 27 November 2026, from version 0.3.0_
+_Effective from version 1.0.0 (first published 27 November 2026 with version 0.3.0)_
 
 Veya (package `org.prauga.assistant`) is an on-device assistant published by Saalim Quadri for
 PVOT-OSS. This policy explains what the app does with your data.
@@ -13,16 +13,42 @@ PVOT-OSS. This policy explains what the app does with your data.
 **In short: Veya has no accounts, no ads, no analytics and no tracking. It does not have the
 internet permission, so Android does not let it open a network connection. Veya never sends what
 you type or what it reads anywhere. The only way its data can leave the phone is Android's own
-device backup, if you have turned that on (see [Backups](#backups)).**
+device backup, and then only your settings (see [Backups](#backups)).**
 
 ## How Veya works
 
-Everything you ask is understood on the phone, by rules built into the app. Veya then either answers
-itself (time, battery, sums, conversions, dates, your calendar) or opens another app you have with
-your request filled in (a timer in your clock app, directions in your maps app, a text in your
+Everything you ask is understood on the phone, by rules and a small understanding model built into
+the app. Veya then either answers itself (time, battery, sums, conversions, dates, your calendar) or
+opens another app you have with your request filled in (a timer in your clock app, directions in your maps app, a text in your
 messaging app). When it opens another app, that app's own privacy policy applies to what you do
 there. Veya never places a call, sends a message or sends an email by itself: you confirm in the
 app it opens.
+
+### What's on screen
+
+If Veya is your phone's digital assistant and you press the assist gesture (or hold the power
+button) over another app, Android hands Veya the text that app is showing; Veya never sees password
+fields. Veya reads it only at that moment, to offer what it can do with it and to know what "this"
+means in your request. The text is kept in memory for that one conversation and never written to
+storage; what you then ask and what Veya answers are saved like any other conversation. Veya notes
+under "What Veya knows" that it read the screen of that app, and when, but not what it said. Nothing
+is read on the lock screen. You can turn this off with "Use what's on screen" in Veya's settings.
+
+### Voice
+
+When you tap the microphone, or open Veya with the assist gesture, Veya listens through your phone's
+on-device speech recognizer, never one that needs the internet. Nothing is recorded: Veya keeps only
+the text you said, in that conversation, like a typed question. Spoken replies use the text-to-speech
+engine installed on your phone.
+
+### Other apps' shortcuts and actions
+
+To know what your other apps can do, Veya reads the shortcuts and App Actions that launchable apps
+publish in their own package (the same public metadata your launcher reads), and the actions that
+apps supporting Veya declare. This lists what an app offers, not anything you did in it. These lists
+stay on the phone, and Veya reads an app's again only when the app is updated.
+
+### Lock screen
 
 When Veya is opened over the lock screen, it only does things that reveal nothing about you (the
 time and date, timers and alarms, the torch, the battery, sums and conversions, and small talk);
@@ -49,15 +75,20 @@ All of it is kept in the app's private storage on your phone:
   chooses to share (for example message snippets) are kept in a local index so Veya can answer
   quickly. Items expire when the sharing app says so, are removed when that app withdraws them, and
   are never passed to any other app.
+- **What you taught Veya**: when Veya didn't understand a request and you picked what you meant,
+  it remembers that request and your choice (and, when the understanding model is present, a list
+  of numbers the model computed from the request), at most 500 of them, so it understands you next
+  time. You can forget them all on the On-device model screen, or under "What Veya knows".
 - **What Veya read from connected apps**: for each app, which kinds of data Veya used to answer
   you (such as "messages") and how many items, with the time. Never what the items said. These
   notes are kept for 30 days, and the "What Veya knows" screen on the Privacy screen lists them
   next to everything else Veya keeps, with a delete button for each.
 - **Words connected apps teach Veya** (such as the names of the kinds of items they hold), so their
   questions are understood while the app is closed.
-- **News from connected apps**: an app you turned on may tell Veya that something just happened
+- **Signals from connected apps**: an app you turned on may tell Veya that something just happened
   ("a new message from Sam"). Veya keeps the last 50 of these per app, 500 in all, for at most 7
-  days, so it can answer "what's new". They are dropped when you turn the app off or uninstall it.
+  days (a week), so it can answer "what's new". They are dropped when you turn the app off or
+  uninstall it.
 - **An optional model file**: if you import an on-device language model, Veya copies the file you
   pick into its private storage. Veya never downloads one. The copy is left out of backups and
   transfers to a new phone; import it again there.
@@ -70,7 +101,7 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 | --- | --- |
 | Contacts (`READ_CONTACTS`) | To find the number when you ask Veya to call or text someone by name. Asked the first time you do so. Veya looks up only the name you said and does not copy your contacts. When you search the phone ("search my phone for Sam") and have already allowed contacts, Veya also lists the contact names that match what you searched for; a search never asks for the permission. Its answer (the name and number it found) is saved in that conversation like any other answer. On the My information screen, "Use my profile" and "Choose a contact" read only that one card's name, number and email address, and only when you tap them. |
 | Calendar (`READ_CALENDAR`) | To answer "what's my next meeting" and "what's on my calendar tomorrow". Asked the first time you ask. Veya reads only the events for the time you asked about and does not copy your calendar. When you search the phone and have already allowed the calendar, Veya also looks through the next 30 days of events for titles that match what you searched for; a search never asks for the permission. Its answer (the event titles and times) is saved in that conversation like any other answer. Veya cannot change your calendar; new events are added in your calendar app. |
-| Microphone (`RECORD_AUDIO`) | To hear what you ask when you tap the microphone on the ask screen. Asked the first time you tap it. Veya listens only while the microphone button shows it is listening, uses only your phone's on-device speech recognizer (never one that needs the internet), and keeps no recording: only the text you said is saved, in that conversation, like a typed question. |
+| Microphone (`RECORD_AUDIO`) | To hear what you ask when you tap the microphone, or when you open Veya with the assist gesture. Asked the first time you tap it. Veya listens only while the microphone button shows it is listening, uses only your phone's on-device speech recognizer (never one that needs the internet), and keeps no recording: only the text you said is saved, in that conversation, like a typed question. |
 | Set alarms (`SET_ALARM`) | To hand alarms and timers to your clock app. It does not reveal any data. |
 | Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, text-to-speech engines, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
 | Connect to apps that support Veya (`org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`) | Veya's own permission, granted only to apps signed by the same developer, so that only Veya can connect to the sharing service inside apps that use the Veya SDK. Apps that support Veya stay off until you turn each one on, and you set the most sensitive kind of data each may share. |
@@ -82,11 +113,15 @@ you why it could not answer.
 
 ## Backups
 
-Veya lets Android include its data (conversations, your settings, data and words from connected
-apps) in your device backup and in a transfer to a new device, following your device's backup
-settings. A cloud backup is made and stored by Android and your backup provider, not by Veya. To
-keep Veya's data out of it, turn off backup for the device or delete the conversations you do not
-want kept.
+Veya leaves what it knows about you out of Android's cloud backup and out of a transfer to a new
+phone: conversations, My information, the data, words, actions and signals connected apps shared,
+the notes of what Veya read, and what you taught Veya never leave the phone that way, and neither
+does an imported model.
+
+What Android may back up or transfer, following your device's backup settings, is your settings:
+your preferred apps, which connected apps you turned on and what they may share, and Veya's own
+switches (screen, voice, lock screen, how long conversations are kept). A cloud backup is made and
+stored by Android and your backup provider, not by Veya.
 
 ## Children
 
