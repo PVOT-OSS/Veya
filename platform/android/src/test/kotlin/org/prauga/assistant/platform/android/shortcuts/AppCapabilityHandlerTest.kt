@@ -327,4 +327,31 @@ class AppCapabilityHandlerTest {
         veya.execute(answered.candidate.match)
         assertEquals("+15550602", launched.last().getStringExtra("tel"))
     }
+
+    @Test
+    fun runsWhatTheModelPickedByItsSlotNamesAndNamesEachAppsAction() = runBlocking {
+        val veya =
+            handler(
+                app("org.fit", "FitRun", start("org.fit")),
+                app("org.jog", "Jogger", start("org.jog")),
+            )
+        val picked =
+            IntentMatch(
+                AppCapabilityHandler.ID,
+                0.8f,
+                mapOf(
+                    AppCapabilityHandler.APP_ENTITY to "org.jog",
+                    AppCapabilityHandler.CAPABILITY_ENTITY to "actions.intent.START_EXERCISE",
+                    "exerciseName" to "swim",
+                ),
+            )
+        veya.execute(picked)
+        assertEquals("swim", launched.single().getStringExtra("type"))
+        assertEquals("org.jog.Start", launched.single().component?.className)
+        assertEquals("Start a workout (Jogger)", veya.label(picked))
+        assertEquals(
+            setOf("org.fit", "org.jog"),
+            veya.teachable().map { it.entities[AppCapabilityHandler.APP_ENTITY] }.toSet(),
+        )
+    }
 }

@@ -17,6 +17,7 @@ import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.R
+import org.prauga.assistant.understanding.ActionCards
 import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Phrase
 import timber.log.Timber
@@ -117,6 +118,25 @@ class AppCapabilityHandler(
         return if (opened) IntentOutcome.Reply(context.getString(R.string.app_action_opening, app))
         else IntentOutcome.Failed(context.getString(R.string.app_action_failed, app))
     }
+
+    override fun label(match: IntentMatch): String {
+        val declared = find(match) ?: return descriptor.displayName
+        val says = ActionCards.ofLexicon(lexicon, declared.capability.name)?.says
+        return context.getString(
+            R.string.shortcut_choice,
+            says ?: descriptor.displayName,
+            declared.app.label,
+        )
+    }
+
+    /** The App Actions the lexicon names, so each can be told apart when offered. */
+    override fun teachable(): List<IntentMatch> =
+        index
+            .current()
+            .orEmpty()
+            .flatMap { it.apps }
+            .filter { it.capability.name in lexicon.cardIds }
+            .map { IntentMatch(ID, 1f, it.keys) }
 
     /** Asks which number to use when the person named has several that fit; never guesses. */
     override fun missing(match: IntentMatch): IntentParameter? {

@@ -16,6 +16,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.capabilities.CapabilityScanner
 import org.prauga.assistant.capabilities.PreferredApps
@@ -51,6 +53,7 @@ import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.QuickReplyHandler
 import org.prauga.assistant.platform.binder.VocabularyStore
+import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Writer
 import org.prauga.assistant.understanding.model.CorrectionFile
 import org.prauga.assistant.understanding.model.CorrectionMemory
@@ -159,18 +162,30 @@ object AssistantModule {
         actions: ActionStore,
         grants: IntegrationGrants,
         writer: Writer,
-    ): LoadedUnderstanding =
-        LoadedUnderstanding(
+        installed: InstalledActions,
+    ): LoadedUnderstanding {
+        val lexicon by lazy {
+            val locales = context.resources.configuration.locales
+            Lexicon.load((0 until locales.size()).map { locales[it] })
+        }
+        val installedCards = installed.apps.map { InstalledActions.cards(it, lexicon) }
+        return LoadedUnderstanding(
             scope,
             load = {
                 UnderstandingModels.fromAssets(context.assets)?.also { model ->
                     model.writerReady = { writer.ready }
                 }
             },
-            cards = LoadedUnderstanding.cards(actions.apps, grants.all),
+            cards =
+                combine(LoadedUnderstanding.cards(actions.apps, grants.all), installedCards) {
+                    connected,
+                    declared ->
+                    connected + declared
+                },
             corrections = CorrectionMemory(CorrectionMemory.needsConfirmation()),
             storage = CorrectionFile(File(context.noBackupFilesDir, CORRECTIONS_FILE)),
         )
+    }
 
     @Provides
     fun learnedCorrections(understanding: LoadedUnderstanding): LearnedCorrections = understanding
@@ -187,6 +202,14 @@ object AssistantModule {
     @Singleton
     fun installedShortcuts(@ApplicationContext context: Context): InstalledShortcuts =
         InstalledShortcuts(context)
+
+    @Provides
+    @Singleton
+    fun installedActions(
+        shortcuts: InstalledShortcuts,
+        @ApplicationScope scope: CoroutineScope,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): InstalledActions = InstalledActions(shortcuts::read, scope, io)
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
