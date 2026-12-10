@@ -64,9 +64,9 @@ import org.prauga.assistant.platform.binder.VocabularyStore
 import org.prauga.assistant.suggest.AndroidSuggestionNotifier
 import org.prauga.assistant.suggest.SignalSuggestions
 import org.prauga.assistant.suggest.SuggestedForNow
-import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.suggest.SuggestedSignals
 import org.prauga.assistant.suggest.SuggestionInbox
+import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Writer
 import org.prauga.assistant.understanding.model.CorrectionFile
 import org.prauga.assistant.understanding.model.CorrectionMemory
