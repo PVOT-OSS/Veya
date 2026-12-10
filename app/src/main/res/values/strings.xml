@@ -208,6 +208,9 @@
     <string name="me_relation_name">What they are to you, like Mom or office</string>
     <string name="me_relation_value">Who or where: a contact\'s name, a number or an address</string>
     <string name="me_relation_add">Add</string>
+    <string name="me_relation_add_row">Add someone or somewhere</string>
+    <string name="me_not_set">Not set</string>
+    <string name="me_no_name">Add your name</string>
     <string name="me_relation_incomplete">Fill in both fields to add someone.</string>
     <string name="me_relation_remove">Remove %1$s</string>
     <string name="me_clear">Delete my information</string>

@@ -10,21 +10,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,64 +36,74 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
+import com.prauga.pvot.designsystem.components.list.PvotLetterTile
+import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotListRow
+import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.context.MyCard
-import org.prauga.assistant.context.Relation
+import org.prauga.assistant.context.MyInformation
+import org.prauga.assistant.ui.GroupNote
+import org.prauga.assistant.ui.destructiveRowColors
+
+/** Which part of the user's information a sheet is editing. */
+private enum class Editing {
+    NAME,
+    PHONE,
+    EMAIL,
+    RELATION,
+}
 
 @Composable
-fun MyInformationScreen(onBack: () -> Unit, viewModel: MyInformationViewModel = hiltViewModel()) {
+fun MyInformationScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MyInformationViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var notice by rememberSaveable { mutableStateOf<MyInformationNotice?>(null) }
     var clearing by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
+    val onEvent = viewModel::onEvent
     LaunchedEffect(viewModel) { viewModel.notice.collect { notice = it } }
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         PvotTopBar(title = stringResource(R.string.me_title), onBack = onBack, backdrop = null)
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
         ) {
-            item { Note(stringResource(R.string.me_body)) }
-            item { CardEditor(state.card, viewModel::onEvent) }
-            item { Title(stringResource(R.string.me_relations_title)) }
-            item { Note(stringResource(R.string.me_relations_hint)) }
-            items(state.relations, key = { it.name }) { relation ->
-                RelationRow(relation) {
-                    viewModel.onEvent(MyInformationEvent.RemoveRelation(relation.name))
-                }
-            }
-            item { RelationEditor(viewModel::onEvent) }
+            item(key = "header") { Header(state.card.name) }
+            item(key = "card") { Card(state.card, onEvent) { editing = it } }
+            item(key = "relations") { Relations(state, onEvent) { editing = Editing.RELATION } }
             if (!state.isEmpty) {
-                item {
-                    TextButton(onClick = { clearing = true }) {
-                        Text(stringResource(R.string.me_clear))
+                item(key = "clear") {
+                    PvotListGroup {
+                        item {
+                            PvotListRow(
+                                title = stringResource(R.string.me_clear),
+                                onClick = { clearing = true },
+                                colors = destructiveRowColors(),
+                            )
+                        }
                     }
                 }
             }
         }
     }
-    PvotDialog(
-        visible = notice != null,
-        onDismissRequest = { notice = null },
-        title =
-            when (notice) {
-                MyInformationNotice.NO_CARD -> stringResource(R.string.me_no_card)
-                MyInformationNotice.RELATION_INCOMPLETE ->
-                    stringResource(R.string.me_relation_incomplete)
-                null -> null
-            },
-    ) {
-        PvotDialogAction(stringResource(R.string.dismiss), { notice = null })
-    }
+    Editor(editing, state.card, onEvent) { editing = null }
+    Notice(notice) { notice = null }
     PvotDialog(
         visible = clearing,
         onDismissRequest = { clearing = false },
@@ -107,7 +114,7 @@ fun MyInformationScreen(onBack: () -> Unit, viewModel: MyInformationViewModel = 
         PvotDialogAction(
             stringResource(R.string.me_clear),
             {
-                viewModel.onEvent(MyInformationEvent.Clear)
+                onEvent(MyInformationEvent.Clear)
                 clearing = false
             },
             style = PvotDialogActionStyle.Destructive,
@@ -117,11 +124,73 @@ fun MyInformationScreen(onBack: () -> Unit, viewModel: MyInformationViewModel = 
 }
 
 @Composable
-private fun CardEditor(card: MyCard, onEvent: (MyInformationEvent) -> Unit) {
+private fun Header(name: String) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
+    ) {
+        PvotLetterTile(name.ifBlank { "?" }, size = TILE)
+        Text(
+            name.ifBlank { stringResource(R.string.me_no_name) },
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.me_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun Card(card: MyCard, onEvent: (MyInformationEvent) -> Unit, onEdit: (Editing) -> Unit) {
+    val fromContacts = rememberContactsFill(onEvent)
+    val notSet = stringResource(R.string.me_not_set)
+    PvotListGroup(title = stringResource(R.string.me_card_title)) {
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.me_field_name),
+                value = card.name.ifBlank { notSet },
+                onClick = { onEdit(Editing.NAME) },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.me_field_phone),
+                value = card.phone.ifBlank { notSet },
+                onClick = { onEdit(Editing.PHONE) },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.me_field_email),
+                value = card.email.ifBlank { notSet },
+                onClick = { onEdit(Editing.EMAIL) },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.me_use_profile),
+                onClick = { fromContacts(PROFILE) },
+            )
+        }
+        item {
+            PvotPreferenceRow(
+                title = stringResource(R.string.me_use_contact),
+                onClick = { fromContacts(CONTACT) },
+            )
+        }
+    }
+}
+
+/** Fills the card from the user's profile or a contact, asking to read contacts first. */
+@Composable
+private fun rememberContactsFill(onEvent: (MyInformationEvent) -> Unit): (String) -> Unit {
     val context = LocalContext.current
-    var name by rememberSaveable(card) { mutableStateOf(card.name) }
-    var phone by rememberSaveable(card) { mutableStateOf(card.phone) }
-    var email by rememberSaveable(card) { mutableStateOf(card.email) }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
@@ -137,7 +206,7 @@ private fun CardEditor(card: MyCard, onEvent: (MyInformationEvent) -> Unit) {
             }
             pending = null
         }
-    val withContacts: (String) -> Unit = { action ->
+    return { action ->
         val granted =
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
                 PackageManager.PERMISSION_GRANTED
@@ -150,97 +219,163 @@ private fun CardEditor(card: MyCard, onEvent: (MyInformationEvent) -> Unit) {
             else -> picker.launch(null)
         }
     }
-    PvotCard(Modifier.fillMaxWidth()) {
+}
+
+@Composable
+private fun Relations(
+    state: MyInformation,
+    onEvent: (MyInformationEvent) -> Unit,
+    onAdd: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        PvotListGroup(title = stringResource(R.string.me_relations_title)) {
+            state.relations.forEach { relation ->
+                item {
+                    PvotListRow(
+                        title = relation.name,
+                        supportingText = relation.value,
+                        leading = { PvotLetterTile(relation.name) },
+                        trailing = {
+                            IconButton(
+                                onClick = {
+                                    onEvent(MyInformationEvent.RemoveRelation(relation.name))
+                                },
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_delete),
+                                    stringResource(R.string.me_relation_remove, relation.name),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+            item {
+                PvotPreferenceRow(
+                    title = stringResource(R.string.me_relation_add_row),
+                    onClick = onAdd,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    showChevron = false,
+                )
+            }
+        }
+        GroupNote(stringResource(R.string.me_relations_hint))
+    }
+}
+
+@Composable
+private fun Editor(
+    editing: Editing?,
+    card: MyCard,
+    onEvent: (MyInformationEvent) -> Unit,
+    onDone: () -> Unit,
+) {
+    val title =
+        when (editing) {
+            Editing.NAME -> stringResource(R.string.me_field_name)
+            Editing.PHONE -> stringResource(R.string.me_field_phone)
+            Editing.EMAIL -> stringResource(R.string.me_field_email)
+            Editing.RELATION -> stringResource(R.string.me_relation_add_row)
+            null -> null
+        }
+    PvotBottomSheet(visible = editing != null, onDismissRequest = onDone, title = title) {
         Column(
-            Modifier.padding(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+            Modifier.fillMaxWidth().padding(PvotSpacing.L),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
         ) {
-            Title(stringResource(R.string.me_card_title))
-            Field(name, { name = it }, stringResource(R.string.me_field_name), KeyboardType.Text)
-            Field(
-                phone,
-                { phone = it },
-                stringResource(R.string.me_field_phone),
-                KeyboardType.Phone,
-            )
-            Field(
-                email,
-                { email = it },
-                stringResource(R.string.me_field_email),
-                KeyboardType.Email,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
-                OutlinedButton(onClick = { withContacts(PROFILE) }) {
-                    Text(stringResource(R.string.me_use_profile))
-                }
-                OutlinedButton(onClick = { withContacts(CONTACT) }) {
-                    Text(stringResource(R.string.me_use_contact))
-                }
-            }
-            val changed = MyCard(name, phone, email) != card
-            TextButton(
-                enabled = changed,
-                onClick = { onEvent(MyInformationEvent.SaveCard(MyCard(name, phone, email))) },
-            ) {
-                Text(stringResource(R.string.me_save))
+            when (editing) {
+                Editing.RELATION -> RelationFields(onEvent, onDone)
+                null -> Unit
+                else -> CardField(editing, card, onEvent, onDone)
             }
         }
     }
 }
 
 @Composable
-private fun RelationRow(relation: Relation, onRemove: () -> Unit) {
-    PvotCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(start = PvotSpacing.L),
-            verticalAlignment = Alignment.CenterVertically,
+private fun CardField(
+    editing: Editing,
+    card: MyCard,
+    onEvent: (MyInformationEvent) -> Unit,
+    onDone: () -> Unit,
+) {
+    val initial =
+        when (editing) {
+            Editing.PHONE -> card.phone
+            Editing.EMAIL -> card.email
+            else -> card.name
+        }
+    var value by rememberSaveable(editing) { mutableStateOf(initial) }
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
+        Field(
+            value,
+            { value = it },
+            stringResource(
+                when (editing) {
+                    Editing.PHONE -> R.string.me_field_phone
+                    Editing.EMAIL -> R.string.me_field_email
+                    else -> R.string.me_field_name
+                },
+            ),
+            when (editing) {
+                Editing.PHONE -> KeyboardType.Phone
+                Editing.EMAIL -> KeyboardType.Email
+                else -> KeyboardType.Text
+            },
+        )
+        Button(
+            onClick = {
+                val updated =
+                    when (editing) {
+                        Editing.PHONE -> card.copy(phone = value.trim())
+                        Editing.EMAIL -> card.copy(email = value.trim())
+                        else -> card.copy(name = value.trim())
+                    }
+                onEvent(MyInformationEvent.SaveCard(updated))
+                onDone()
+            },
+            enabled = value != initial,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.weight(1f).padding(vertical = PvotSpacing.M)) {
-                Text(relation.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    relation.value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = onRemove) {
-                Icon(
-                    painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.me_relation_remove, relation.name),
-                )
-            }
+            Text(stringResource(R.string.me_save))
         }
     }
 }
 
 @Composable
-private fun RelationEditor(onEvent: (MyInformationEvent) -> Unit) {
+private fun RelationFields(onEvent: (MyInformationEvent) -> Unit, onDone: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var value by rememberSaveable { mutableStateOf("") }
-    PvotCard(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.padding(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
+        Field(name, { name = it }, stringResource(R.string.me_relation_name), KeyboardType.Text)
+        Field(value, { value = it }, stringResource(R.string.me_relation_value), KeyboardType.Text)
+        Button(
+            onClick = {
+                onEvent(MyInformationEvent.SaveRelation(name, value))
+                onDone()
+            },
+            enabled = name.isNotBlank() && value.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Field(name, { name = it }, stringResource(R.string.me_relation_name), KeyboardType.Text)
-            Field(
-                value,
-                { value = it },
-                stringResource(R.string.me_relation_value),
-                KeyboardType.Text,
-            )
-            TextButton(
-                onClick = {
-                    onEvent(MyInformationEvent.SaveRelation(name, value))
-                    if (name.isNotBlank() && value.isNotBlank()) {
-                        name = ""
-                        value = ""
-                    }
-                },
-            ) {
-                Text(stringResource(R.string.me_relation_add))
-            }
+            Text(stringResource(R.string.me_relation_add))
         }
+    }
+}
+
+@Composable
+private fun Notice(notice: MyInformationNotice?, onDismiss: () -> Unit) {
+    PvotDialog(
+        visible = notice != null,
+        onDismissRequest = onDismiss,
+        title =
+            when (notice) {
+                MyInformationNotice.NO_CARD -> stringResource(R.string.me_no_card)
+                MyInformationNotice.RELATION_INCOMPLETE ->
+                    stringResource(R.string.me_relation_incomplete)
+                null -> null
+            },
+    ) {
+        PvotDialogAction(stringResource(R.string.dismiss), onDismiss)
     }
 }
 
@@ -261,23 +396,6 @@ private fun Field(
     )
 }
 
-@Composable
-private fun Title(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
 private const val PROFILE = "profile"
 private const val CONTACT = "contact"
+private val TILE = 72.dp
