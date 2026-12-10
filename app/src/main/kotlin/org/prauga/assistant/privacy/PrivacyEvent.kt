@@ -9,4 +9,6 @@ sealed interface PrivacyEvent {
     data class SetRetention(val retention: Retention) : PrivacyEvent
 
     data object DeleteHistory : PrivacyEvent
+
+    data object ForgetHabits : PrivacyEvent
 }

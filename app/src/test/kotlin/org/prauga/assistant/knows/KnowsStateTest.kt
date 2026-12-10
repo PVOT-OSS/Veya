@@ -8,12 +8,28 @@ import org.junit.Test
 import org.prauga.assistant.context.ContextTypeInfo
 import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.memory.AccessSummary
+import org.prauga.assistant.memory.Habit
+import org.prauga.assistant.memory.PartOfDay
 import org.prauga.assistant.memory.StoredSummary
 import org.prauga.assistant.platform.binder.AppVocabulary
 import org.prauga.assistant.platform.binder.Signal
 import org.prauga.assistant.platform.binder.SignalStore
 
 class KnowsStateTest {
+    @Test
+    fun habitsShowTheirHandlersNameHowOftenAndWhenMostly() {
+        val habits =
+            listOf(
+                Habit("torch.on", emptyMap(), 5, 0, mapOf(PartOfDay.EVENING to 4), 0),
+                Habit("app.action", mapOf("@app" to "gone"), 1, 0, emptyMap(), 0),
+            )
+        val shown = habitsShown(habits) { if (it.intentId == "torch.on") "Torch" else null }
+        assertEquals(listOf("Torch", null), shown.map { it.label })
+        assertEquals(listOf(5, 1), shown.map { it.count })
+        assertEquals(PartOfDay.EVENING, shown.first().usual)
+        assertEquals(2, shown.map { it.key }.toSet().size)
+    }
+
     @Test
     fun groupsReadsAndStoredItemsByAppWithTheAppsOwnTypeNames() {
         val apps =

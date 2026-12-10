@@ -290,4 +290,21 @@
     <string name="assistant_role_veya">Veya</string>
     <string name="assistant_role_other">Not Veya</string>
     <string name="voice_input_row">Speech recognition</string>
+    <string name="knows_habits_title">Your habits</string>
+    <string name="knows_habits_body">Veya counts which actions you run and at what time of day, to order its choices and suggest what you usually do. It keeps 90 days, and never what your requests said.</string>
+    <string name="knows_habits_none">No habits yet.</string>
+    <string name="knows_habit_line">%1$s, mostly %2$s</string>
+    <string name="knows_habit_unknown">An action Veya can no longer run</string>
+    <string name="knows_habits">Habits</string>
+    <plurals name="knows_habits_summary">
+        <item quantity="one">%d action</item>
+        <item quantity="other">%d actions</item>
+    </plurals>
+    <string name="habit_part_morning">in the morning</string>
+    <string name="habit_part_afternoon">in the afternoon</string>
+    <string name="habit_part_evening">in the evening</string>
+    <string name="habit_part_night">at night</string>
+    <string name="privacy_habits_forget">Forget habits</string>
+    <string name="privacy_habits_forget_title">Forget your habits?</string>
+    <string name="privacy_habits_forget_body">Veya forgets which actions you ran and when. Suggestions go back to examples until you use Veya again.</string>
 </resources>

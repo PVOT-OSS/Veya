@@ -5,6 +5,8 @@ package org.prauga.assistant.knows
 
 import org.prauga.assistant.context.MyInformation
 import org.prauga.assistant.memory.AccessSummary
+import org.prauga.assistant.memory.Habit
+import org.prauga.assistant.memory.PartOfDay
 import org.prauga.assistant.memory.StoredSummary
 import org.prauga.assistant.platform.binder.AppVocabulary
 import org.prauga.assistant.platform.binder.Signal
@@ -17,7 +19,21 @@ data class KnowsUiState(
     val preferredApps: Int = 0,
     /** Requests the user taught Veya by picking the right action after a miss. */
     val learned: Int = 0,
+    val habits: List<HabitShown> = emptyList(),
 )
+
+/** One habit as its handler names it; [label] is null when Veya can no longer run it. */
+data class HabitShown(val key: String, val label: String?, val count: Int, val usual: PartOfDay)
+
+internal fun habitsShown(habits: List<Habit>, label: (Habit) -> String?): List<HabitShown> =
+    habits.map { habit ->
+        HabitShown(
+            habit.intentId + habit.action.toSortedMap(),
+            label(habit),
+            habit.count,
+            habit.usualPartOfDay,
+        )
+    }
 
 /** What Veya read from one app and what it keeps that the app shared. */
 data class AppKnowledge(

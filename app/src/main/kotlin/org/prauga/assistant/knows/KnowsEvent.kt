@@ -13,4 +13,6 @@ sealed interface KnowsEvent {
     data object ResetPreferredApps : KnowsEvent
 
     data object ForgetLearned : KnowsEvent
+
+    data object ForgetHabits : KnowsEvent
 }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -19,9 +20,11 @@ import org.prauga.assistant.IoDispatcher
 import org.prauga.assistant.LearnedCorrections
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.context.MyInformationStore
+import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.RoomAccessLog
+import org.prauga.assistant.memory.RoomHabits
 import org.prauga.assistant.platform.binder.SignalStore
 import org.prauga.assistant.platform.binder.VocabularyStore
 
@@ -36,6 +39,8 @@ constructor(
     private val preferredApps: PreferredApps,
     private val signals: SignalStore,
     private val learned: LearnedCorrections,
+    private val habits: RoomHabits,
+    engines: LanguageEngines,
     vocabulary: VocabularyStore,
     @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
@@ -52,6 +57,13 @@ constructor(
                 learned.learned,
             ) { apps, conversations, me, preferred, taught ->
                 KnowsUiState(apps, conversations, me, preferred.size, taught)
+            }
+            .combine(
+                habits.habits
+                    .map { list -> habitsShown(list) { engines().label(it.intentId, it.action) } }
+                    .flowOn(io),
+            ) { state, shown ->
+                state.copy(habits = shown)
             }
             .stateIn(
                 viewModelScope,
@@ -76,6 +88,7 @@ constructor(
             KnowsEvent.ResetPreferredApps -> preferredApps.clear()
             KnowsEvent.ForgetLearned ->
                 viewModelScope.launch { withContext(io) { learned.forget() } }
+            KnowsEvent.ForgetHabits -> viewModelScope.launch { withContext(io) { habits.clear() } }
         }
     }
 

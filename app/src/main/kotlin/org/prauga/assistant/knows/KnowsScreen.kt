@@ -4,6 +4,7 @@
 package org.prauga.assistant.knows
 
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.entry.ScreenSettings
+import org.prauga.assistant.memory.PartOfDay
 
 @Composable
 fun KnowsScreen(onBack: () -> Unit, viewModel: KnowsViewModel = hiltViewModel()) {
@@ -56,6 +58,10 @@ fun KnowsScreen(onBack: () -> Unit, viewModel: KnowsViewModel = hiltViewModel())
             items(state.apps, key = { it.packageName }) { app ->
                 AppCard(app) { forgetting = app.packageName }
             }
+            item { Section(stringResource(R.string.knows_habits_title)) }
+            item { Note(stringResource(R.string.knows_habits_body)) }
+            if (state.habits.isEmpty()) item { Note(stringResource(R.string.knows_habits_none)) }
+            items(state.habits, key = { it.key }) { HabitCard(it) }
             item { Section(stringResource(R.string.knows_stored_title)) }
             item {
                 StoredRow(
@@ -100,6 +106,21 @@ fun KnowsScreen(onBack: () -> Unit, viewModel: KnowsViewModel = hiltViewModel())
                     enabled = state.preferredApps > 0,
                 ) {
                     viewModel.onEvent(KnowsEvent.ResetPreferredApps)
+                }
+            }
+            item {
+                StoredRow(
+                    stringResource(R.string.knows_habits),
+                    if (state.habits.isEmpty()) stringResource(R.string.knows_nothing)
+                    else
+                        pluralStringResource(
+                            R.plurals.knows_habits_summary,
+                            state.habits.size,
+                            state.habits.size,
+                        ),
+                    enabled = state.habits.isNotEmpty(),
+                ) {
+                    viewModel.onEvent(KnowsEvent.ForgetHabits)
                 }
             }
             item {
@@ -182,6 +203,37 @@ private fun AppCard(app: AppKnowledge, onForget: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun HabitCard(habit: HabitShown) {
+    PvotCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+        ) {
+            Text(
+                habit.label ?: stringResource(R.string.knows_habit_unknown),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Note(
+                stringResource(
+                    R.string.knows_habit_line,
+                    pluralStringResource(R.plurals.knows_times, habit.count, habit.count),
+                    stringResource(partOfDayLabel(habit.usual)),
+                ),
+            )
+        }
+    }
+}
+
+@StringRes
+internal fun partOfDayLabel(part: PartOfDay): Int =
+    when (part) {
+        PartOfDay.MORNING -> R.string.habit_part_morning
+        PartOfDay.AFTERNOON -> R.string.habit_part_afternoon
+        PartOfDay.EVENING -> R.string.habit_part_evening
+        PartOfDay.NIGHT -> R.string.habit_part_night
+    }
 
 @Composable
 private fun StoredRow(title: String, summary: String, enabled: Boolean, onDelete: () -> Unit) {

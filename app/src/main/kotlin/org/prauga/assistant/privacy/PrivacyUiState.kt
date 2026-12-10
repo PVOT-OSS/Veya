@@ -5,4 +5,8 @@ package org.prauga.assistant.privacy
 
 import org.prauga.assistant.memory.Retention
 
-data class PrivacyUiState(val retention: Retention = Retention.FOREVER, val conversations: Int = 0)
+data class PrivacyUiState(
+    val retention: Retention = Retention.FOREVER,
+    val conversations: Int = 0,
+    val habits: Int = 0,
+)

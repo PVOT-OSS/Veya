@@ -12,21 +12,29 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.prauga.assistant.IoDispatcher
 import org.prauga.assistant.memory.HistoryRetention
+import org.prauga.assistant.memory.RoomHabits
 
 @HiltViewModel
 class PrivacyViewModel
 @Inject
 constructor(
     private val retention: HistoryRetention,
+    private val habits: RoomHabits,
     @param:IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
     val state: StateFlow<PrivacyUiState> =
-        combine(retention.period, retention.count.flowOn(io), ::PrivacyUiState)
+        combine(
+                retention.period,
+                retention.count.flowOn(io),
+                habits.habits.map { it.size }.flowOn(io),
+                ::PrivacyUiState,
+            )
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -41,6 +49,8 @@ constructor(
             }
             PrivacyEvent.DeleteHistory ->
                 viewModelScope.launch { withContext(io) { retention.deleteEverything() } }
+            PrivacyEvent.ForgetHabits ->
+                viewModelScope.launch { withContext(io) { habits.clear() } }
         }
     }
 

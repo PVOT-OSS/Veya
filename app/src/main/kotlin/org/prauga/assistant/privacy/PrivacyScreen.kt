@@ -80,6 +80,7 @@ fun PrivacyScreen(
                     onDelete = { deleting = true },
                 )
             }
+            item { HabitsCard(state.habits) { viewModel.onEvent(PrivacyEvent.ForgetHabits) } }
         }
     }
     PvotDialog(
@@ -150,6 +151,53 @@ private fun HistoryCard(
                 Text(stringResource(R.string.privacy_history_delete))
             }
         }
+    }
+}
+
+@Composable
+private fun HabitsCard(habits: Int, onForget: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    PvotCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(PvotSpacing.L),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        ) {
+            Text(
+                stringResource(R.string.knows_habits),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.knows_habits_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                if (habits == 0) stringResource(R.string.knows_nothing)
+                else pluralStringResource(R.plurals.knows_habits_summary, habits, habits),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { confirming = true }, enabled = habits > 0) {
+                Text(stringResource(R.string.privacy_habits_forget))
+            }
+        }
+    }
+    PvotDialog(
+        visible = confirming,
+        onDismissRequest = { confirming = false },
+        title = stringResource(R.string.privacy_habits_forget_title),
+        message = stringResource(R.string.privacy_habits_forget_body),
+        destructive = true,
+    ) {
+        PvotDialogAction(
+            stringResource(R.string.privacy_habits_forget),
+            {
+                onForget()
+                confirming = false
+            },
+            style = PvotDialogActionStyle.Destructive,
+        )
+        PvotDialogAction(stringResource(R.string.model_cancel), { confirming = false })
     }
 }
 
