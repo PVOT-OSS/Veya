@@ -16,6 +16,10 @@ import org.prauga.assistant.context.ContextGrant
 import org.prauga.assistant.context.ContextProviderDescriptor
 import org.prauga.assistant.context.ContextTypeInfo
 import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.platform.android.shortcuts.AppDeclared
+import org.prauga.assistant.platform.android.shortcuts.DeclaredActions
+import org.prauga.assistant.platform.android.shortcuts.DeclaredIntent
+import org.prauga.assistant.platform.android.shortcuts.DeclaredShortcut
 import org.prauga.assistant.platform.binder.AppAction
 import org.prauga.assistant.platform.binder.AppActions
 import org.prauga.assistant.platform.binder.AppVocabulary
@@ -131,5 +135,31 @@ class AppsStateTest {
         assertTrue(
             appsState(CapabilityMap.Empty, sdk, emptyMap(), emptyMap(), DeclaredByApps()).scanning
         )
+    }
+
+    @Test
+    fun listsTheShortcutsAnAppDeclaresEvenWithoutTheSdk() {
+        val camera =
+            AppDeclared(
+                "org.cam",
+                "Camera",
+                1,
+                DeclaredActions(
+                    listOf(
+                        DeclaredShortcut(
+                            "selfie",
+                            "Selfie",
+                            listOf(DeclaredIntent(null, null, null, "cam://selfie")),
+                        )
+                    ),
+                    emptyList(),
+                ),
+            )
+        val state =
+            appsState(map, sdk, emptyMap(), emptyMap(), DeclaredByApps(shortcuts = listOf(camera)))
+        val row = state.apps.single { it.packageName == "org.cam" }
+        assertEquals("Camera", row.label)
+        assertEquals(listOf("Selfie"), row.shortcuts)
+        assertFalse(row.supportsVeya)
     }
 }

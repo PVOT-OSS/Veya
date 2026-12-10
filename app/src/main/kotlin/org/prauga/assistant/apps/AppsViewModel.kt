@@ -7,14 +7,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.assistant.IoDispatcher
 import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.platform.binder.ActionStore
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
@@ -33,14 +39,22 @@ constructor(
     actions: ActionStore,
     vocabulary: VocabularyStore,
     engine: ContextEngine,
+    shortcuts: InstalledShortcuts,
+    @param:IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel() {
+    private val installed = flow { emit(shortcuts.read()) }.flowOn(io).onStart { emit(emptyList()) }
+
     private val declared =
-        combine(actions.apps, vocabulary.apps, engine.providers) { declaredActions, types, providers
-            ->
+        combine(actions.apps, vocabulary.apps, engine.providers, installed) {
+            declaredActions,
+            types,
+            providers,
+            declaredShortcuts ->
             DeclaredByApps(
                 declaredActions,
                 types,
                 providers.values.map { it.descriptor }.filter(live::isLive),
+                declaredShortcuts,
             )
         }
 

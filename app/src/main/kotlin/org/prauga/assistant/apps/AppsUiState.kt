@@ -8,6 +8,7 @@ import org.prauga.assistant.capabilities.CapabilityMap
 import org.prauga.assistant.context.ContextGrant
 import org.prauga.assistant.context.ContextProviderDescriptor
 import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.platform.android.shortcuts.AppDeclared
 import org.prauga.assistant.platform.binder.AppActions
 import org.prauga.assistant.platform.binder.AppVocabulary
 import org.prauga.assistant.platform.binder.ProviderComponent
@@ -32,6 +33,8 @@ data class AppRow(
     val jobs: List<AppJob> = emptyList(),
     val actions: List<String> = emptyList(),
     val dataTypes: List<String> = emptyList(),
+    /** The shortcuts this app declares that Veya can run by name. */
+    val shortcuts: List<String> = emptyList(),
 )
 
 data class AppJob(val capability: Capability, val preferred: Boolean, val phoneDefault: Boolean)
@@ -40,6 +43,7 @@ data class DeclaredByApps(
     val actions: Map<String, AppActions> = emptyMap(),
     val vocabulary: Map<String, AppVocabulary> = emptyMap(),
     val connected: Collection<ContextProviderDescriptor> = emptyList(),
+    val shortcuts: List<AppDeclared> = emptyList(),
 )
 
 internal fun appsState(
@@ -52,6 +56,11 @@ internal fun appsState(
     val labels = LinkedHashMap<String, String>()
     sdk.forEach { labels[it.packageName] = it.label }
     map.apps.forEach { labels.putIfAbsent(it.packageName, it.label) }
+    declared.shortcuts.forEach { labels.putIfAbsent(it.packageName, it.label) }
+    val shortcuts =
+        declared.shortcuts.associate { app ->
+            app.packageName to app.actions.shortcuts.map { it.label }
+        }
     val supported = sdk.mapTo(HashSet()) { it.packageName }
     val rows =
         labels.map { (packageName, label) ->
@@ -81,6 +90,7 @@ internal fun appsState(
                         },
                 actions = declared.actions[packageName]?.actions?.map { it.name }.orEmpty(),
                 dataTypes = declared.vocabulary[packageName]?.types?.map { it.label }.orEmpty(),
+                shortcuts = shortcuts[packageName].orEmpty(),
             )
         }
     return AppsUiState(
