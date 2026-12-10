@@ -3,7 +3,9 @@
 
 package org.prauga.assistant.capabilities.commands
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Email
@@ -12,6 +14,7 @@ import org.prauga.assistant.context.ContextSource
 import org.prauga.assistant.context.ValueCandidate
 import org.prauga.assistant.context.ValueChoice
 import org.prauga.assistant.context.ValueResolver
+import org.prauga.assistant.platform.android.shortcuts.ContactNumbers
 
 data class ContactPhone(
     val contactId: Long,
@@ -93,6 +96,35 @@ class AndroidContacts(private val context: Context) : ContactDirectory, EmailDir
                 Email.IS_SUPER_PRIMARY,
             )
     }
+}
+
+/**
+ * The numbers to give another app's call or message for the person named: the best one, or every
+ * equally good one so Veya asks. Two people of that name bring each one's.
+ */
+class ContactPhoneNumbers(
+    private val context: Context,
+    private val directory: ContactDirectory = AndroidContacts(context),
+) : ContactNumbers {
+    override fun of(name: String): List<String> {
+        val granted =
+            context.checkSelfPermission(Manifest.permission.READ_CONTACTS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!granted) return emptyList()
+        return when (val found = ContactMatch.find(name, directory)) {
+            is ContactMatch.Found.Several ->
+                found.names.flatMap { numbers(ContactMatch.find(it, directory)) }.distinct()
+            else -> numbers(found)
+        }
+    }
+
+    private fun numbers(found: ContactMatch.Found): List<String> =
+        when (found) {
+            is ContactMatch.Found.One ->
+                if (found.rest.isEmpty()) listOf(found.value) else emptyList()
+            is ContactMatch.Found.Values -> if (found.rest.isEmpty()) found.values else emptyList()
+            else -> emptyList()
+        }
 }
 
 /** Finds who the user means by a name, and which of their numbers or addresses to use. */

@@ -21,6 +21,7 @@ import org.prauga.assistant.capabilities.CapabilityScanner
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.capabilities.commands.CapabilityCommands
 import org.prauga.assistant.capabilities.commands.ContactCommand
+import org.prauga.assistant.capabilities.commands.ContactPhoneNumbers
 import org.prauga.assistant.capabilities.search.PhoneSearch
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.context.MyInformationStore
@@ -110,7 +111,13 @@ object AssistantModule {
         ) { lexicon ->
             val lookup = ContextLookup(contextEngine, live)
             IntentEngine(
-                DeviceHandlers.create(context, lexicon, writer = writer, shortcuts = shortcuts) +
+                DeviceHandlers.create(
+                    context,
+                    lexicon,
+                    writer = writer,
+                    shortcuts = shortcuts,
+                    numbers = ContactPhoneNumbers(context),
+                ) +
                     CapabilityCommands.create(
                         context,
                         lexicon,

@@ -65,13 +65,14 @@ class AppCapabilityHandlerTest {
             ),
         )
 
-    private fun handler(vararg apps: AppDeclared) =
+    private fun handler(vararg apps: AppDeclared, numbers: ContactNumbers = ContactNumbers.NONE) =
         AppCapabilityHandler(
             context,
             lexicon,
             source = { apps.toList() },
             launch = { launched += it },
             background = { it.run() },
+            numbers = numbers,
         )
 
     private fun AppCapabilityHandler.find(text: String) =
@@ -275,5 +276,55 @@ class AppCapabilityHandlerTest {
         assertEquals(AppCapabilityHandler.ID, chosen.candidate.match.intentId)
         val plain = engine.resolve("text sam saying hi") as Resolution.Matched
         assertEquals("command.text.contact", plain.candidate.match.intentId)
+    }
+
+    @Test
+    fun fillsTheNumberFromContactsAndAsksWhenSeveralFit() = runBlocking {
+        val call =
+            DeclaredCapability(
+                "actions.intent.CREATE_CALL",
+                listOf(
+                    DeclaredIntent(
+                        null,
+                        "org.chat",
+                        "org.chat.Call",
+                        null,
+                        parameters =
+                            listOf(
+                                DeclaredParameter("call.participant.name", "who", false),
+                                DeclaredParameter("call.participant.telephone", "tel", true),
+                            ),
+                    ),
+                ),
+            )
+        val book = mapOf("mom" to listOf("+15550200"), "jo" to listOf("+15550601", "+15550602"))
+        val veya =
+            handler(
+                app("org.chat", "Chatty", call),
+                numbers = { book[it.lowercase()].orEmpty() },
+            )
+        val gate =
+            object : PlatformGate {
+                override val sdkInt = 35
+
+                override fun isGranted(permission: String) = true
+            }
+        val engine = IntentEngine(listOf(veya), gate, Utterance.Fillers.of(lexicon))
+
+        val mom = engine.resolve("call mom on chatty") as Resolution.Matched
+        veya.execute(mom.candidate.match)
+        assertEquals("+15550200", launched.last().getStringExtra("tel"))
+        assertEquals("mom", launched.last().getStringExtra("who"))
+
+        val jo = engine.resolve("call jo on chatty") as Resolution.MissingParameter
+        assertEquals("call.participant.telephone", jo.parameter.name)
+        assertEquals("Which number for jo: +15550601, +15550602?", jo.parameter.question)
+        val answered =
+            engine.resolve(
+                AppCapabilityHandler.ID,
+                jo.candidate.match.entities + ("call.participant.telephone" to "+15550602"),
+            ) as Resolution.Matched
+        veya.execute(answered.candidate.match)
+        assertEquals("+15550602", launched.last().getStringExtra("tel"))
     }
 }

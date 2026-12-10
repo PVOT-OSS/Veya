@@ -13,6 +13,7 @@ import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.R
@@ -31,6 +32,7 @@ class AppCapabilityHandler(
     private val launch: (Intent) -> Unit = context::startActivity,
     background: Executor = Executors.newSingleThreadExecutor(),
     clock: () -> Long = System::currentTimeMillis,
+    private val numbers: ContactNumbers = ContactNumbers.NONE,
 ) : IntentHandler {
     private class Declared(val app: AppDeclared, val capability: DeclaredCapability) {
         val parameters = capability.intents.flatMap { it.parameters }.distinctBy { it.name }
@@ -50,8 +52,26 @@ class AppCapabilityHandler(
         fun stocked(parameter: String, value: String): String =
             inventory[parameter]?.get(normal(value)) ?: value
 
-        fun lists(parameter: String, value: String): Boolean =
-            inventory[parameter]?.containsKey(normal(value)) == true
+        fun lists(entities: Map<String, String>): Boolean = parameters.any { p ->
+            val value = entities[slot(p.name)] ?: return@any false
+            inventory[p.name]?.containsKey(normal(value)) == true
+        }
+
+        /**
+         * The values [entities] give for the parameters, by parameter name; phrases and the model
+         * name them by their lexicon slot.
+         */
+        fun values(entities: Map<String, String>): Map<String, String> =
+            parameters
+                .mapNotNull { p ->
+                    (entities[p.name] ?: entities[slot(p.name)])
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { p.name to it }
+                }
+                .toMap()
+
+        val keys: Map<String, String>
+            get() = mapOf(APP_ENTITY to app.packageName, CAPABILITY_ENTITY to capability.name)
     }
 
     private class Kind(val name: String, val matcher: PatternMatcher, val apps: List<Declared>)
@@ -71,25 +91,61 @@ class AppCapabilityHandler(
             val fits = kind.apps.filter { named == null || normal(it.app.label) == named }
             // Several apps offer it and none was named: let Veya ask rather than guess, unless
             // only one of them lists the value asked for.
-            val declared = (fits.singleOrNull() ?: listing(fits, found.entities)) ?: continue
+            val declared =
+                fits.singleOrNull() ?: fits.filter { it.lists(found.entities) }.singleOrNull()
+            if (declared == null) continue
             best =
-                IntentMatch(ID, found.confidence, values(declared, found.entities) + keys(declared))
+                IntentMatch(ID, found.confidence, declared.values(found.entities) + declared.keys)
         }
         return best
     }
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val declared = find(match) ?: return IntentOutcome.Failed(descriptor.displayName)
-        val values =
-            values(declared, match.entities).mapValues { (name, value) ->
+        val given =
+            declared.values(match.entities).mapValues { (name, value) ->
                 declared.stocked(name, value)
             }
+        val values =
+            given +
+                calling(declared, given).mapNotNull { (telephone, found) ->
+                    found.singleOrNull()?.let { telephone to it }
+                }
         val chosen = CapabilityIntent.pick(declared.capability, values)
         val app = declared.app.label
         val opened = chosen != null && started { launch(CapabilityIntent.build(chosen, values)) }
         return if (opened) IntentOutcome.Reply(context.getString(R.string.app_action_opening, app))
         else IntentOutcome.Failed(context.getString(R.string.app_action_failed, app))
     }
+
+    /** Asks which number to use when the person named has several that fit; never guesses. */
+    override fun missing(match: IntentMatch): IntentParameter? {
+        val declared = find(match) ?: return null
+        val values = declared.values(match.entities)
+        val (telephone, found) =
+            calling(declared, values).firstOrNull { it.second.size > 1 } ?: return null
+        val name = values.getValue(telephone.removeSuffix(TELEPHONE) + NAME)
+        return IntentParameter(
+            telephone,
+            required = true,
+            question =
+                context.getString(R.string.app_action_which_number, name, found.joinToString(", ")),
+        )
+    }
+
+    /**
+     * For each `….telephone` parameter the request left empty while naming the person (`….name`),
+     * the numbers in the contacts that fit them.
+     */
+    private fun calling(
+        declared: Declared,
+        values: Map<String, String>,
+    ): List<Pair<String, List<String>>> =
+        declared.parameters.mapNotNull { p ->
+            if (!p.name.endsWith(TELEPHONE) || values[p.name] != null) return@mapNotNull null
+            val name = values[p.name.removeSuffix(TELEPHONE) + NAME] ?: return@mapNotNull null
+            p.name to numbers.of(name)
+        }
 
     private fun started(start: () -> Unit): Boolean =
         try {
@@ -112,31 +168,6 @@ class AppCapabilityHandler(
                 declared.app.packageName == match.entities[APP_ENTITY] &&
                     declared.capability.name == match.entities[CAPABILITY_ENTITY]
             }
-
-    private fun listing(fits: List<Declared>, entities: Map<String, String>): Declared? =
-        fits
-            .filter { declared ->
-                declared.parameters.any { p ->
-                    entities[slot(p.name)]?.let { declared.lists(p.name, it) } == true
-                }
-            }
-            .singleOrNull()
-
-    /**
-     * The values [entities] give for [declared]'s parameters, by parameter name; phrases and the
-     * model name them by their lexicon slot.
-     */
-    private fun values(declared: Declared, entities: Map<String, String>): Map<String, String> =
-        declared.parameters
-            .mapNotNull { p ->
-                (entities[p.name] ?: entities[slot(p.name)])
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { p.name to it }
-            }
-            .toMap()
-
-    private fun keys(declared: Declared) =
-        mapOf(APP_ENTITY to declared.app.packageName, CAPABILITY_ENTITY to declared.capability.name)
 
     private fun build(apps: List<AppDeclared>): List<Kind> {
         val byName =
@@ -216,6 +247,10 @@ class AppCapabilityHandler(
         private const val APPS = "capability.app"
         private const val LINKS = "capability.link"
         private const val INVENTORY = "capability.inventory."
+
+        /** Schema.org's properties of a person, which App Actions parameters end with. */
+        private const val TELEPHONE = ".telephone"
+        private const val NAME = ".name"
         private const val NAMED = 0.9f
         private const val ALONE = 0.75f
         private val PARAMETER = Regex("""\$[A-Za-z][A-Za-z0-9.]*""")
