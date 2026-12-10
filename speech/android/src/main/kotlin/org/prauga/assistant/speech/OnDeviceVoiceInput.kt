@@ -74,7 +74,9 @@ internal constructor(
 
                 override fun onBeginningOfSpeech() = Unit
 
-                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onRmsChanged(rmsdB: Float) {
+                    trySend(VoiceEvent.Level(level(rmsdB)))
+                }
 
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
 
@@ -92,6 +94,10 @@ internal constructor(
     override fun finish() {
         current?.stop()
     }
+
+    /** Recognizers report roughly -2 dB in a quiet room and 10 dB for clear speech. */
+    private fun level(rmsdB: Float): Float =
+        ((rmsdB - QUIET_DB) / (LOUD_DB - QUIET_DB)).coerceIn(0f, 1f)
 
     private fun request(): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -121,4 +127,9 @@ internal constructor(
             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> VoiceFailure.LANGUAGE_MISSING
             else -> VoiceFailure.FAILED
         }
+
+    private companion object {
+        const val QUIET_DB = -2f
+        const val LOUD_DB = 10f
+    }
 }
