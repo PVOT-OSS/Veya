@@ -143,6 +143,9 @@
     <string name="model_title">On-device model</string>
     <string name="model_body">Veya works without a model. If you already have a LiteRT-LM model file (.litertlm), import it and Veya can summarize and draft text with it, here on the phone. Veya never downloads anything: the file is copied into Veya\'s own storage.</string>
     <string name="model_empty">No model imported</string>
+    <string name="model_section">Models</string>
+    <string name="model_learned_title">What you taught Veya</string>
+    <string name="model_remove_what">Remove %1$s</string>
     <string name="model_import">Import a model file</string>
     <string name="model_importing">Copying the model… Large files take a minute.</string>
     <string name="model_size_status">%1$s · %2$s</string>
