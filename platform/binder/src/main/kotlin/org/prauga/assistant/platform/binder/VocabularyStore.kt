@@ -113,13 +113,13 @@ class VocabularyStore(context: Context) : VocabularySource {
 
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
 
-    private companion object {
+    companion object {
         const val FILE = "vocabulary"
-        const val LABEL = "label"
-        const val TYPES = "types"
-        const val ID = "id"
-        const val SYNONYMS = "synonyms"
-        const val FLAGS = "flags"
-        const val KEY = "key"
+        private const val LABEL = "label"
+        private const val TYPES = "types"
+        private const val ID = "id"
+        private const val SYNONYMS = "synonyms"
+        private const val FLAGS = "flags"
+        private const val KEY = "key"
     }
 }

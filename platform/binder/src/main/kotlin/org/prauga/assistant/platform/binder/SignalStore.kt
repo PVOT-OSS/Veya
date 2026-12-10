@@ -242,7 +242,7 @@ class SignalStore(
         const val DEFAULT_MAX_PER_APP = 50
         const val DEFAULT_MAX_TOTAL = 500
         const val DEFAULT_RETENTION_MILLIS = 7 * 24 * 60 * 60 * 1000L
-        private const val FILE = "signals"
+        const val FILE = "signals"
         private const val LABEL = "label"
         private const val TYPE = "type"
         private const val ITEM = "item"

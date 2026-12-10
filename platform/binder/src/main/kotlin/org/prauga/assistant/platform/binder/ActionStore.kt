@@ -132,15 +132,15 @@ class ActionStore(context: Context) : ActionSource {
             null
         }
 
-    private companion object {
+    companion object {
         const val FILE = "actions"
-        const val LABEL = "label"
-        const val ACTIONS = "actions"
-        const val ID = "id"
-        const val NAME = "name"
-        const val DESCRIPTION = "description"
-        const val SLOTS = "slots"
-        const val KIND = "kind"
-        const val EXAMPLES = "examples"
+        private const val LABEL = "label"
+        private const val ACTIONS = "actions"
+        private const val ID = "id"
+        private const val NAME = "name"
+        private const val DESCRIPTION = "description"
+        private const val SLOTS = "slots"
+        private const val KIND = "kind"
+        private const val EXAMPLES = "examples"
     }
 }

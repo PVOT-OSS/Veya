@@ -38,6 +38,9 @@ private constructor(
     }
 
     companion object {
+        /** The database of conversations, My information, shared items and the access log. */
+        const val DATABASE = MemoryDatabase.NAME
+
         fun create(context: Context): MemoryEngine =
             MemoryEngine(MemoryDatabase.build(context), preferences(context))
 
