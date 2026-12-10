@@ -20,6 +20,8 @@ data class VoiceUiState(
     val listening: Boolean = false,
     val heard: String = "",
     val failure: VoiceFailure? = null,
+    /** How loud the user is while listening, 0 to 1. */
+    val level: Float = 0f,
 )
 
 sealed interface ConversationEntry {

@@ -141,6 +141,7 @@ constructor(
             voiceInput.listen().collect { event ->
                 when (event) {
                     is VoiceEvent.Partial -> updateVoice { it.copy(heard = event.text) }
+                    is VoiceEvent.Level -> updateVoice { it.copy(level = event.level) }
                     is VoiceEvent.Heard -> {
                         stopListening(failure = null)
                         submit(event.text, byVoice = true)
@@ -154,7 +155,7 @@ constructor(
     private fun stopListening(failure: VoiceFailure?) {
         val job = listening
         listening = null
-        updateVoice { it.copy(listening = false, heard = "", failure = failure) }
+        updateVoice { it.copy(listening = false, heard = "", failure = failure, level = 0f) }
         job?.cancel()
     }
 

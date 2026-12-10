@@ -128,8 +128,9 @@ class ConversationViewModelTest {
             assertTrue(vm.state.value.voice.available)
             vm.onEvent(ConversationEvent.StartListening)
             voice.events.emit(VoiceEvent.Partial("batt"))
+            voice.events.emit(VoiceEvent.Level(0.5f))
             assertEquals(
-                VoiceUiState(available = true, listening = true, heard = "batt"),
+                VoiceUiState(available = true, listening = true, heard = "batt", level = 0.5f),
                 vm.state.value.voice,
             )
 
@@ -275,7 +276,7 @@ class ConversationViewModelTest {
             listens++
             return events.transformWhile {
                 emit(it)
-                it is VoiceEvent.Partial
+                it is VoiceEvent.Partial || it is VoiceEvent.Level
             }
         }
 
