@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,22 +17,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
+import org.prauga.assistant.ui.GroupHeading
+import org.prauga.assistant.ui.GroupNote
 
 @Composable
-fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun AppsScreen(
+    viewModel: AppsViewModel,
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val connected = state.apps.filter { it.supportsVeya }
     val others = state.apps.filterNot { it.supportsVeya }
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         PvotTopBar(title = stringResource(R.string.apps_title), onBack = onBack, backdrop = null)
         when {
             state.apps.isEmpty() && state.scanning ->
@@ -44,26 +47,33 @@ fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit, onOpen: (String) ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     contentPadding = PaddingValues(PvotSpacing.L),
-                    verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+                    verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
                 ) {
-                    item {
+                    item(key = "intro") {
                         Text(
                             stringResource(R.string.apps_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = PvotSpacing.L),
                         )
                     }
-                    item { Section(stringResource(R.string.apps_section_connected)) }
-                    if (connected.isEmpty()) {
-                        item { Hint(stringResource(R.string.apps_connected_none)) }
-                    }
-                    items(connected, key = { it.packageName }) { row ->
-                        AppCard(row) { onOpen(row.packageName) }
+                    item(key = "connected") {
+                        if (connected.isEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+                                GroupHeading(stringResource(R.string.apps_section_connected))
+                                GroupNote(stringResource(R.string.apps_connected_none))
+                            }
+                        } else {
+                            AppGroup(
+                                stringResource(R.string.apps_section_connected),
+                                connected,
+                                onOpen,
+                            )
+                        }
                     }
                     if (others.isNotEmpty()) {
-                        item { Section(stringResource(R.string.apps_section_other)) }
-                        items(others, key = { it.packageName }) { row ->
-                            AppCard(row) { onOpen(row.packageName) }
+                        item(key = "others") {
+                            AppGroup(stringResource(R.string.apps_section_other), others, onOpen)
                         }
                     }
                 }
@@ -72,43 +82,17 @@ fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit, onOpen: (String) ->
 }
 
 @Composable
-private fun Section(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = PvotSpacing.M).semantics { heading() },
-    )
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun AppCard(row: AppRow, onClick: () -> Unit) {
-    PvotCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Column(
-            Modifier.padding(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
-        ) {
-            Text(
-                row.label,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                summary(row),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+private fun AppGroup(title: String, apps: List<AppRow>, onOpen: (String) -> Unit) {
+    PvotListGroup(title = title) {
+        apps.forEach { row ->
+            item {
+                PvotListRow(
+                    title = row.label,
+                    supportingText = summary(row),
+                    leading = { AppIcon(row.packageName) },
+                    onClick = { onOpen(row.packageName) },
+                )
+            }
         }
     }
 }

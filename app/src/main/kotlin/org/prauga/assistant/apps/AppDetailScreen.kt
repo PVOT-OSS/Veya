@@ -11,17 +11,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,28 +27,37 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
+import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotListRow
+import com.prauga.pvot.designsystem.components.list.PvotSwitchRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.ui.GroupHeading
+import org.prauga.assistant.ui.GroupNote
 
 @Composable
-fun AppDetailScreen(viewModel: AppsViewModel, packageName: String, onBack: () -> Unit) {
+fun AppDetailScreen(
+    viewModel: AppsViewModel,
+    packageName: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val row = state.apps.firstOrNull { it.packageName == packageName }
-    Column(Modifier.fillMaxSize()) {
-        PvotTopBar(
-            title = row?.label ?: stringResource(R.string.apps_title),
-            onBack = onBack,
-            backdrop = null,
-        )
+    Column(modifier.fillMaxSize()) {
+        PvotTopBar(title = "", onBack = onBack, backdrop = null, compact = true)
         if (row == null) {
             PvotEmptyContent(stringResource(R.string.apps_gone))
             return@Column
@@ -60,76 +65,114 @@ fun AppDetailScreen(viewModel: AppsViewModel, packageName: String, onBack: () ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
         ) {
-            item { AccessCard(row, viewModel::onEvent) }
-            item { JobsCard(row, viewModel::onEvent) }
+            item(key = "header") { Header(row) }
+            item(key = "access") { Access(row, viewModel::onEvent) }
+            item(key = "jobs") { Jobs(row, viewModel::onEvent) }
             if (row.appActions.isNotEmpty()) {
-                item {
-                    ListCard(stringResource(R.string.apps_detail_app_actions_title), row.appActions)
+                item(key = "appActions") {
+                    Lines(stringResource(R.string.apps_detail_app_actions_title), row.appActions)
                 }
             }
             if (row.shortcuts.isNotEmpty()) {
-                item {
-                    ListCard(stringResource(R.string.apps_detail_shortcuts_title), row.shortcuts)
+                item(key = "shortcuts") {
+                    Lines(stringResource(R.string.apps_detail_shortcuts_title), row.shortcuts)
                 }
             }
             if (row.supportsVeya) {
-                item { ListCard(stringResource(R.string.apps_detail_types_title), row.dataTypes) }
-                item { ListCard(stringResource(R.string.apps_detail_actions_title), row.actions) }
+                item(key = "types") {
+                    Lines(stringResource(R.string.apps_detail_types_title), row.dataTypes)
+                }
+                item(key = "actions") {
+                    Lines(stringResource(R.string.apps_detail_actions_title), row.actions)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AccessCard(row: AppRow, onEvent: (AppsEvent) -> Unit) {
-    DetailCard {
-        if (!row.supportsVeya) {
-            Note(stringResource(R.string.apps_detail_not_sdk))
-            return@DetailCard
-        }
-        SwitchRow(
-            stringResource(R.string.apps_detail_data),
-            stringResource(R.string.apps_detail_data_hint),
-            row.enabled,
-        ) {
-            onEvent(AppsEvent.SetEnabled(row.packageName, it))
-        }
-        if (!row.enabled) return@DetailCard
-        SwitchRow(
-            stringResource(R.string.apps_detail_actions),
-            stringResource(R.string.apps_detail_actions_hint),
-            row.runsActions,
-        ) {
-            onEvent(AppsEvent.SetActions(row.packageName, it))
-        }
-        NotifyingSwitch(
-            stringResource(R.string.apps_detail_notify),
-            stringResource(R.string.apps_detail_notify_hint),
-            row.notify,
-        ) {
-            onEvent(AppsEvent.SetNotify(row.packageName, it))
-        }
-        NotifyingSwitch(
-            stringResource(R.string.apps_detail_suggest),
-            stringResource(R.string.apps_detail_suggest_hint),
-            row.suggest,
-        ) {
-            onEvent(AppsEvent.SetSuggest(row.packageName, it))
-        }
+private fun Header(row: AppRow) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
+    ) {
+        AppIcon(row.packageName, size = HEADER_ICON)
         Text(
+            row.label,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun Access(row: AppRow, onEvent: (AppsEvent) -> Unit) {
+    if (!row.supportsVeya) {
+        GroupNote(stringResource(R.string.apps_detail_not_sdk))
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        PvotListGroup {
+            item {
+                PvotSwitchRow(
+                    title = stringResource(R.string.apps_detail_data),
+                    summary = stringResource(R.string.apps_detail_data_hint),
+                    checked = row.enabled,
+                    onCheckedChange = { onEvent(AppsEvent.SetEnabled(row.packageName, it)) },
+                )
+            }
+            if (row.enabled) {
+                item {
+                    PvotSwitchRow(
+                        title = stringResource(R.string.apps_detail_actions),
+                        summary = stringResource(R.string.apps_detail_actions_hint),
+                        checked = row.runsActions,
+                        onCheckedChange = { onEvent(AppsEvent.SetActions(row.packageName, it)) },
+                    )
+                }
+                item {
+                    NotifyingSwitch(
+                        stringResource(R.string.apps_detail_notify),
+                        stringResource(R.string.apps_detail_notify_hint),
+                        row.notify,
+                    ) {
+                        onEvent(AppsEvent.SetNotify(row.packageName, it))
+                    }
+                }
+                item {
+                    NotifyingSwitch(
+                        stringResource(R.string.apps_detail_suggest),
+                        stringResource(R.string.apps_detail_suggest_hint),
+                        row.suggest,
+                    ) {
+                        onEvent(AppsEvent.SetSuggest(row.packageName, it))
+                    }
+                }
+            }
+        }
+        if (row.enabled) Limit(row, onEvent)
+    }
+}
+
+@Composable
+private fun Limit(row: AppRow, onEvent: (AppsEvent) -> Unit) {
+    val levels = Sensitivity.entries
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        GroupHeading(
             stringResource(R.string.apps_detail_limit),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Modifier.padding(top = PvotSpacing.S),
         )
-        val levels = Sensitivity.entries
         PvotSegmentedControl(
-            levels.map { sensitivityLabel(it) },
-            levels.indexOf(row.limit),
-            { index -> onEvent(AppsEvent.SetLimit(row.packageName, levels[index])) },
+            options = levels.map { sensitivityLabel(it) },
+            selectedIndex = levels.indexOf(row.limit),
+            onSelect = { onEvent(AppsEvent.SetLimit(row.packageName, levels[it])) },
+            modifier = Modifier.fillMaxWidth(),
         )
-        Note(
+        GroupNote(
             row.declaredCeiling?.let {
                 stringResource(R.string.apps_detail_declared_ceiling, sensitivityLabel(it))
             } ?: stringResource(R.string.apps_detail_ceiling_unknown),
@@ -150,110 +193,76 @@ private fun NotifyingSwitch(
             if (granted) onChange(true)
         }
     val context = LocalContext.current
-    SwitchRow(title, hint, checked) { on ->
-        val needsPermission =
-            on &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
-        if (needsPermission) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else onChange(on)
-    }
+    PvotSwitchRow(
+        title = title,
+        summary = hint,
+        checked = checked,
+        onCheckedChange = { on ->
+            val needsPermission =
+                on &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+            if (needsPermission) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else onChange(on)
+        },
+    )
 }
 
 @Composable
-private fun JobsCard(row: AppRow, onEvent: (AppsEvent) -> Unit) {
-    DetailCard {
-        Title(stringResource(R.string.apps_detail_jobs_title))
+private fun Jobs(row: AppRow, onEvent: (AppsEvent) -> Unit) {
+    val title = stringResource(R.string.apps_detail_jobs_title)
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
         if (row.jobs.isEmpty()) {
-            Note(stringResource(R.string.apps_detail_jobs_none))
-            return@DetailCard
+            GroupHeading(title)
+            GroupNote(stringResource(R.string.apps_detail_jobs_none))
+            return@Column
         }
-        Note(stringResource(R.string.apps_detail_jobs_hint))
-        row.jobs.forEach { job ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = ROW_MIN_HEIGHT)
-                    .toggleable(
-                        value = job.preferred,
-                        role = Role.Checkbox,
-                        onValueChange = {
-                            onEvent(AppsEvent.SetPreferred(row.packageName, job.capability, it))
+        PvotListGroup(title = title) {
+            row.jobs.forEach { job ->
+                item {
+                    PvotListRow(
+                        title = stringResource(job.capability.label),
+                        supportingText =
+                            if (job.phoneDefault) stringResource(R.string.apps_detail_job_default)
+                            else null,
+                        trailing = { Checkbox(checked = job.preferred, onCheckedChange = null) },
+                        modifier =
+                            Modifier.semantics {
+                                role = Role.Checkbox
+                                toggleableState = ToggleableState(job.preferred)
+                            },
+                        onClick = {
+                            onEvent(
+                                AppsEvent.SetPreferred(
+                                    row.packageName,
+                                    job.capability,
+                                    !job.preferred,
+                                ),
+                            )
                         },
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(job.capability.label),
-                        style = MaterialTheme.typography.bodyLarge,
                     )
-                    if (job.phoneDefault) Note(stringResource(R.string.apps_detail_job_default))
                 }
-                Checkbox(checked = job.preferred, onCheckedChange = null)
             }
         }
+        GroupNote(stringResource(R.string.apps_detail_jobs_hint))
     }
 }
 
 @Composable
-private fun ListCard(title: String, lines: List<String>) {
-    DetailCard {
-        Title(title)
+private fun Lines(title: String, lines: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
         if (lines.isEmpty()) {
-            Note(stringResource(R.string.apps_detail_nothing_declared))
-        } else {
-            lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            GroupHeading(title)
+            GroupNote(stringResource(R.string.apps_detail_nothing_declared))
+            return@Column
+        }
+        PvotListGroup(title = title) {
+            lines.forEach { line -> item { PvotListRow(title = line) } }
         }
     }
-}
-
-@Composable
-private fun DetailCard(content: @Composable () -> Unit) {
-    PvotCard(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.padding(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SwitchRow(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .heightIn(min = ROW_MIN_HEIGHT)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Note(hint)
-        }
-        Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun Title(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
@@ -266,4 +275,4 @@ internal fun sensitivityLabel(sensitivity: Sensitivity): String =
         },
     )
 
-private val ROW_MIN_HEIGHT = 48.dp
+private val HEADER_ICON = 72.dp
