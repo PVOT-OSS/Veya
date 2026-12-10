@@ -54,6 +54,7 @@ import org.prauga.assistant.R
 import org.prauga.assistant.context.ContextRead
 import org.prauga.assistant.conversation.ConversationEntry
 import org.prauga.assistant.conversation.ConversationEvent
+import org.prauga.assistant.conversation.ConversationPrompt
 import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationUiState
 import org.prauga.assistant.conversation.ConversationViewModel
@@ -99,16 +100,18 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
     }
-    // Screen offers and questions need choices and typing; everything else starts by listening.
-    var typing by rememberSaveable { mutableStateOf(opened != null) }
-    if (!micAllowed || !state.voice.available || state.prompt != null) typing = true
+    var typed by rememberSaveable { mutableStateOf(false) }
+    val voice = micAllowed && state.voice.available
+    // A question with choices needs the sheet; offers for the screen wait behind the keyboard.
+    val typing =
+        typed || !voice || (state.prompt != null && state.prompt !is ConversationPrompt.Offer)
     var focus by rememberSaveable { mutableStateOf(false) }
     var started by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(opened) {
+    LaunchedEffect(Unit) {
         if (started) return@LaunchedEffect
         started = true
         if (opened != null) conversation.onEvent(opened)
-        else if (!typing) conversation.onEvent(ConversationEvent.StartListening)
+        if (voice) conversation.onEvent(ConversationEvent.StartListening)
     }
     if (!typing) {
         VoiceOverlay(
@@ -121,7 +124,7 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
             },
             onType = {
                 conversation.onEvent(ConversationEvent.CancelListening)
-                typing = true
+                typed = true
                 focus = true
             },
             onClose = onClose,
