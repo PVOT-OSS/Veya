@@ -67,6 +67,11 @@ object ActionCards {
     val KINDS = setOf(TEXT, "number", "duration", "time", "date", "person", "place")
     const val MAX_EXAMPLES = 10
 
+    /**
+     * How Android names the built-in intents of App Actions, such as `actions.intent.GET_THING`.
+     */
+    const val APP_ACTIONS = "actions.intent."
+
     private val WHITESPACE = Regex("[ \\t\\n\\u000B\\f\\r]+")
 
     fun card(id: String, says: String, slots: List<CardSlot>, examples: List<String>): ActionCard =
@@ -84,17 +89,28 @@ object ActionCards {
                     .toList(),
         )
 
-    /** A card for every action [lexicon] has a `[card]` section for, sorted by id. */
+    /**
+     * A card for every action [lexicon] has a `[card]` section for, sorted by id; App Actions other
+     * apps declare are left out, since only installed apps bring them.
+     */
     fun builtIn(lexicon: Lexicon): List<ActionCard> =
-        lexicon.cardIds.sorted().mapNotNull { id ->
-            val text = lexicon.card(id) ?: return@mapNotNull null
-            card(
-                id,
-                text.says,
-                lexicon.slots(id).map { CardSlot(it, text.kinds[it] ?: TEXT) },
-                text.examples,
-            )
-        }
+        lexicon.cardIds
+            .filterNot { it.startsWith(APP_ACTIONS) }
+            .sorted()
+            .mapNotNull {
+                ofLexicon(lexicon, it)
+            }
+
+    /** The card [lexicon] has for [id], such as an App Action's built-in intent; null without. */
+    fun ofLexicon(lexicon: Lexicon, id: String): ActionCard? {
+        val text = lexicon.card(id) ?: return null
+        return card(
+            id,
+            text.says,
+            lexicon.slots(id).map { CardSlot(it, text.kinds[it] ?: TEXT) },
+            text.examples,
+        )
+    }
 
     /** Cards separated by a blank line, ending with a line break: the golden files' format. */
     fun join(cards: List<ActionCard>): String =

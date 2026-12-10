@@ -23,8 +23,21 @@ class ActionCardsTest {
     @Test
     fun everyActionVeyaResolvesHasACard() {
         val lexicon = Lexicon.english()
-        val declaredByApps = lexicon.intentIds.filter { it.startsWith("actions.intent.") }
-        assertEquals(lexicon.intentIds - PHRASES_ONLY - declaredByApps.toSet(), lexicon.cardIds)
+        assertEquals(lexicon.intentIds - PHRASES_ONLY, lexicon.cardIds)
+    }
+
+    @Test
+    fun appActionCardsComeOnlyFromInstalledAppsAndAreWellFormed() {
+        val lexicon = Lexicon.english()
+        val builtIn = ActionCards.builtIn(lexicon).map { it.id }
+        val declared = lexicon.cardIds.filter { it.startsWith(ActionCards.APP_ACTIONS) }
+        assertTrue(declared.isNotEmpty())
+        declared.forEach { id ->
+            assertTrue(id, id !in builtIn)
+            val card = requireNotNull(ActionCards.ofLexicon(lexicon, id))
+            assertTrue(id, card.slots.all { it.kind in ActionCards.KINDS })
+            assertTrue(id, card.examples.size >= MIN_EXAMPLES)
+        }
     }
 
     @Test

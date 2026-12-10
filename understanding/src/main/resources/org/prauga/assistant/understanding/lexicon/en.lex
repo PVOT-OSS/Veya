@@ -1225,6 +1225,34 @@ example: you're useless
 example: that's wrong
 example: you don't understand
 
+[card actions.intent.START_EXERCISE]
+says: Start a workout
+slot exerciseName: text
+example: start a {exerciseName} workout
+example: track my {exerciseName}
+example: start a workout
+
+[card actions.intent.STOP_EXERCISE]
+says: Stop a workout
+slot exerciseName: text
+example: stop my {exerciseName}
+example: end my workout
+example: finish my {exerciseName} session
+
+[card actions.intent.PAUSE_EXERCISE]
+says: Pause a workout
+slot exerciseName: text
+example: pause my {exerciseName}
+example: pause my workout
+example: pause the {exerciseName} session
+
+[card actions.intent.GET_THING]
+says: Search inside the app
+slot thingName: text
+example: search for {thingName}
+example: find {thingName}
+example: look up {thingName}
+
 [card writer.answer]
 says: Write something for you
 slot subject: text
