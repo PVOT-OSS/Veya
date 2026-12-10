@@ -86,7 +86,7 @@ class InstalledShortcuts(
                 activity.packageName,
                 activity.applicationInfo.loadLabel(pm).toString(),
                 version,
-                startable(pm, actions),
+                startable(pm, actions.ownedBy(activity.packageName)),
             )
         } catch (e: PackageManager.NameNotFoundException) {
             Timber.d(e, "App gone while reading its shortcuts")

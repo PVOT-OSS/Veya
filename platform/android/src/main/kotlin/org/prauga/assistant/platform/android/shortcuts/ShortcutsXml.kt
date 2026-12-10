@@ -43,11 +43,31 @@ data class DeclaredActions(
     val shortcuts: List<DeclaredShortcut>,
     val capabilities: List<DeclaredCapability>,
     val inventory: List<InventoryItem> = emptyList(),
-)
+) {
+    /**
+     * Only what opens [packageName] itself. Veya starts these intents as Veya, so one naming
+     * another package could open Veya's own private screens, or another app with Veya's
+     * permissions, for whichever app declared it.
+     */
+    fun ownedBy(packageName: String): DeclaredActions {
+        fun own(intent: DeclaredIntent) =
+            intent.targetPackage == null || intent.targetPackage == packageName
+        val owned = capabilities.mapNotNull { capability ->
+            val intents = capability.intents.filter(::own)
+            if (intents.isEmpty()) null else capability.copy(intents = intents)
+        }
+        val names = owned.mapTo(HashSet()) { it.name }
+        return DeclaredActions(
+            shortcuts.filter { shortcut -> shortcut.intents.all(::own) },
+            owned,
+            inventory.filter { it.capability in names },
+        )
+    }
+}
 
 /**
  * Reads an app's `shortcuts.xml`; [text] resolves a string attribute and [texts] a string array
- * one.
+ * one. Any app writes these files, so what is kept of each is capped.
  */
 class ShortcutsXml(
     private val text: (XmlPullParser, String) -> String?,
@@ -61,8 +81,12 @@ class ShortcutsXml(
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.START_TAG && parser.depth == 2) {
                 when (parser.name) {
-                    SHORTCUT -> shortcut(parser, shortcuts, inventory)
-                    CAPABILITY -> capability(parser)?.let(capabilities::add)
+                    SHORTCUT ->
+                        if (shortcuts.size < MAX_SHORTCUTS) shortcut(parser, shortcuts, inventory)
+                    CAPABILITY ->
+                        if (capabilities.size < MAX_CAPABILITIES) {
+                            capability(parser)?.let(capabilities::add)
+                        }
                 }
             }
             event = parser.next()
@@ -79,21 +103,21 @@ class ShortcutsXml(
         shortcuts: MutableList<DeclaredShortcut>,
         inventory: MutableList<InventoryItem>,
     ) {
-        val id = text(parser, "shortcutId")
-        val label = text(parser, "shortcutShortLabel")
+        val id = text(parser, "shortcutId")?.take(MAX_TEXT_CHARS)
+        val label = text(parser, "shortcutShortLabel")?.take(MAX_TEXT_CHARS)
         val enabled = text(parser, "enabled") != "false"
         val intents = ArrayList<DeclaredIntent>()
         val bindings = ArrayList<InventoryItem>()
         children(parser) { child ->
             when (child.name) {
-                INTENT -> intents += intent(child)
+                INTENT -> if (intents.size < MAX_INTENTS) intents += intent(child)
                 BINDING -> if (id != null && label != null) bindings += binding(child, id, label)
             }
             null
         }
         if (id == null || label == null) return
         if (enabled && intents.isNotEmpty()) shortcuts += DeclaredShortcut(id, label, intents)
-        inventory += bindings
+        inventory += bindings.take(MAX_INVENTORY - inventory.size)
     }
 
     private fun binding(parser: XmlPullParser, id: String, label: String): List<InventoryItem> {
@@ -102,14 +126,16 @@ class ShortcutsXml(
             val parameter = text(child, "key")
             if (child.name != PARAMETER_BINDING || parameter == null) return@children null
             val synonyms = texts(child, "value").ifEmpty { listOfNotNull(text(child, "value")) }
-            InventoryItem(capability, parameter, id, (listOf(label) + synonyms).distinct())
+            val names = (listOf(label) + synonyms).map { it.take(MAX_TEXT_CHARS) }.distinct()
+            InventoryItem(capability, parameter, id, names.take(MAX_NAMES))
         }
     }
 
     private fun capability(parser: XmlPullParser): DeclaredCapability? {
         val name = text(parser, "name") ?: return null
-        val patterns = texts(parser, "queryPatterns")
-        val intents = children(parser) { if (it.name == INTENT) intent(it) else null }
+        val patterns = texts(parser, "queryPatterns").take(MAX_NAMES)
+        val intents =
+            children(parser) { if (it.name == INTENT) intent(it) else null }.take(MAX_INTENTS)
         if (intents.isEmpty()) return null
         return DeclaredCapability(name, intents, patterns)
     }
@@ -128,7 +154,7 @@ class ShortcutsXml(
                 PARAMETER -> {
                     val name = text(child, "name")
                     val key = text(child, "key")
-                    if (name != null && key != null) {
+                    if (name != null && key != null && parameters.size < MAX_PARAMETERS) {
                         parameters +=
                             DeclaredParameter(name, key, text(child, "required") == "true")
                     }
@@ -136,7 +162,9 @@ class ShortcutsXml(
                 EXTRA -> {
                     val key = text(child, "key")
                     val value = text(child, "value")
-                    if (key != null && value != null) extras[key] = value
+                    if (key != null && value != null && extras.size < MAX_PARAMETERS) {
+                        extras[key] = value
+                    }
                 }
             }
             null
@@ -167,14 +195,22 @@ class ShortcutsXml(
         return out
     }
 
-    private companion object {
-        const val SHORTCUT = "shortcut"
-        const val CAPABILITY = "capability"
-        const val INTENT = "intent"
-        const val URL_TEMPLATE = "url-template"
-        const val PARAMETER = "parameter"
-        const val EXTRA = "extra"
-        const val BINDING = "capability-binding"
-        const val PARAMETER_BINDING = "parameter-binding"
+    companion object {
+        const val MAX_SHORTCUTS = 64
+        const val MAX_CAPABILITIES = 64
+        const val MAX_INVENTORY = 512
+        const val MAX_INTENTS = 8
+        const val MAX_PARAMETERS = 16
+        const val MAX_NAMES = 32
+        const val MAX_TEXT_CHARS = 100
+
+        private const val SHORTCUT = "shortcut"
+        private const val CAPABILITY = "capability"
+        private const val INTENT = "intent"
+        private const val URL_TEMPLATE = "url-template"
+        private const val PARAMETER = "parameter"
+        private const val EXTRA = "extra"
+        private const val BINDING = "capability-binding"
+        private const val PARAMETER_BINDING = "parameter-binding"
     }
 }

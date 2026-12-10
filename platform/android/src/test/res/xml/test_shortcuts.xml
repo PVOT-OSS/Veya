@@ -18,6 +18,18 @@
             android:targetPackage="org.fit"
             android:targetClass="org.fit.Private" />
     </capability>
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.other"
+            android:targetClass="org.other.Main" />
+    </capability>
+    <shortcut android:shortcutId="other" android:shortcutShortLabel="@string/test_shortcut_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.other"
+            android:targetClass="org.other.Main" />
+    </shortcut>
     <shortcut android:shortcutId="log" android:shortcutShortLabel="@string/test_shortcut_label">
         <intent android:action="android.intent.action.VIEW" android:data="fit://log" />
     </shortcut>

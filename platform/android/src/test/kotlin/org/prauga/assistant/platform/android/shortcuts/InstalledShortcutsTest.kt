@@ -64,6 +64,14 @@ class InstalledShortcutsTest {
                 exported = false
             },
         )
+        // Another app's open screen: Veya must not start it for org.fit.
+        pm.addOrUpdateActivity(
+            ActivityInfo().apply {
+                packageName = "org.other"
+                name = "org.other.Main"
+                exported = true
+            },
+        )
         pm.addResolveInfoForIntent(
             Intent(Intent.ACTION_VIEW, Uri.parse("fit://log")),
             ResolveInfo().apply {
