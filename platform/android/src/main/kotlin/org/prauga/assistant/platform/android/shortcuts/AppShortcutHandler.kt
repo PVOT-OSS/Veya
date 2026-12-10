@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.platform.android.shortcuts
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -63,8 +64,11 @@ class AppShortcutHandler(
         val opened =
             try {
                 launch(intents)
-            } catch (e: RuntimeException) {
-                Timber.d(e, "Shortcut didn't start")
+            } catch (e: ActivityNotFoundException) {
+                Timber.d(e, "Shortcut target gone")
+                false
+            } catch (e: SecurityException) {
+                Timber.d(e, "Shortcut refused")
                 false
             }
         val app = entry.app.label
