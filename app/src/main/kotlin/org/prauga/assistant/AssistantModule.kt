@@ -39,6 +39,7 @@ import org.prauga.assistant.memory.RoomAccessLog
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
+import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.platform.binder.ActionPerformer
 import org.prauga.assistant.platform.binder.ActionStore
 import org.prauga.assistant.platform.binder.AppActionHandler
@@ -98,6 +99,7 @@ object AssistantModule {
         performer: ActionPerformer,
         understanding: LoadedUnderstanding,
         myInformation: MyInformationStore,
+        shortcuts: InstalledShortcuts,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -107,7 +109,7 @@ object AssistantModule {
         ) { lexicon ->
             val lookup = ContextLookup(contextEngine, live)
             IntentEngine(
-                DeviceHandlers.create(context, lexicon, writer = writer) +
+                DeviceHandlers.create(context, lexicon, writer = writer, shortcuts = shortcuts) +
                     CapabilityCommands.create(
                         context,
                         lexicon,
@@ -171,6 +173,11 @@ object AssistantModule {
         store: ConversationStore,
         lockScreen: LockScreenPolicy,
     ): Assistant = Assistant(engines, store, allows = lockScreen::allows)
+
+    @Provides
+    @Singleton
+    fun installedShortcuts(@ApplicationContext context: Context): InstalledShortcuts =
+        InstalledShortcuts(context)
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
