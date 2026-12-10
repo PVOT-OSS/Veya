@@ -26,10 +26,10 @@ internal fun Int.toSensitivity(): Sensitivity =
 
 internal fun ContextItemParcel.toContextItem(source: ContextSource): ContextItem =
     ContextItem(
-        id = id,
-        type = type,
-        title = title,
-        content = content,
+        id = id.take(Protocol.MAX_ID_CHARS),
+        type = type.take(Protocol.MAX_TYPE_CHARS),
+        title = title.trim().take(Protocol.MAX_TITLE_CHARS),
+        content = content.trim().take(Protocol.MAX_CONTENT_CHARS),
         source = source,
         timestamp = timestamp,
         expiresAt = expiresAt.takeIf { it != Protocol.NO_EXPIRY },
@@ -37,9 +37,16 @@ internal fun ContextItemParcel.toContextItem(source: ContextSource): ContextItem
         metadata = metadata(),
     )
 
+/** Arrays read off a parcel can hold nulls and differ in length whatever their Kotlin type says. */
 private fun ContextItemParcel.metadata(): Map<String, String> {
-    val count = minOf(metadataKeys.size, Protocol.MAX_METADATA_ENTRIES)
-    return buildMap(count) { for (i in 0 until count) put(metadataKeys[i], metadataValues[i]) }
+    val count = minOf(metadataKeys.size, metadataValues.size, Protocol.MAX_METADATA_ENTRIES)
+    return buildMap(count) {
+        for (i in 0 until count) {
+            val key = metadataKeys.getOrNull(i) ?: continue
+            val value = metadataValues.getOrNull(i) ?: continue
+            put(key.take(Protocol.MAX_METADATA_CHARS), value.take(Protocol.MAX_METADATA_CHARS))
+        }
+    }
 }
 
 internal fun ContextItemParcel.toDonation(): Donation =
@@ -57,16 +64,19 @@ internal fun ContextItemParcel.toDonation(): Donation =
 internal fun ContextTypeParcel.toTypeInfo(): ContextTypeInfo? {
     val typeId = id.trim().take(Protocol.MAX_TYPE_CHARS)
     if (typeId.isEmpty()) return null
-    val count = minOf(flagKeys.size, Protocol.MAX_FLAGS)
+    val count = minOf(flagKeys.size, flagSynonyms.size, Protocol.MAX_FLAGS)
     return ContextTypeInfo(
         id = typeId,
         label = label.trim().take(Protocol.MAX_TITLE_CHARS).ifEmpty { typeId },
-        synonyms = (synonyms.asList() + typeId).cleanWords(),
+        synonyms = (synonyms.filterIsInstance<String>() + typeId).cleanWords(),
         flags =
             (0 until count).mapNotNull { i ->
-                val key = flagKeys[i].trim().take(Protocol.MAX_TYPE_CHARS)
-                if (key.isEmpty()) null
-                else ContextFlagInfo(key, (flagSynonyms[i].asList() + key).cleanWords())
+                val key = flagKeys.getOrNull(i)?.trim()?.take(Protocol.MAX_TYPE_CHARS)
+                if (key.isNullOrEmpty()) null
+                else {
+                    val words = flagSynonyms.getOrNull(i)?.filterIsInstance<String>().orEmpty()
+                    ContextFlagInfo(key, (words + key).cleanWords())
+                }
             },
     )
 }
@@ -93,7 +103,11 @@ internal fun ActionParcel.toAppAction(): AppAction? {
     val slots =
         slotNames.indices
             .asSequence()
-            .map { CardSlot(slotNames[it].trim(), slotKinds[it].trim()) }
+            .mapNotNull { i ->
+                val slot = slotNames.getOrNull(i) ?: return@mapNotNull null
+                val kind = slotKinds.getOrNull(i) ?: return@mapNotNull null
+                CardSlot(slot.trim(), kind.trim())
+            }
             .filter { it.name.length <= Protocol.MAX_SLOT_NAME_CHARS && SLOT_NAME.matches(it.name) }
             .distinctBy { it.name }
             .take(Protocol.MAX_SLOTS)
@@ -103,6 +117,7 @@ internal fun ActionParcel.toAppAction(): AppAction? {
     val usable =
         examples
             .asSequence()
+            .filterIsInstance<String>()
             .map { it.trim() }
             .filter { it.isNotEmpty() && it.length <= Protocol.MAX_EXAMPLE_CHARS }
             .filter { '|' !in it && '\n' !in it && '\r' !in it }

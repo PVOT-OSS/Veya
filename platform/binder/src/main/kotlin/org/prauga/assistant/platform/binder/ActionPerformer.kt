@@ -61,7 +61,7 @@ internal suspend fun IContextProvider.performAction(
             }
         }
     try {
-        perform(actionId, names, values, callback)
+        remoteCall { perform(actionId, names, values, callback) }
     } catch (e: RemoteException) {
         answer(ActionRun.Unreachable)
     }
@@ -70,7 +70,10 @@ internal suspend fun IContextProvider.performAction(
 private val WHITESPACE = Regex("\\s+")
 
 private fun runOf(status: Int, text: String): ActionRun {
-    val report = WHITESPACE.replace(text, " ").trim().take(Protocol.MAX_RESULT_CHARS)
+    val report =
+        WHITESPACE.replace(text.take(Protocol.MAX_RESULT_CHARS * 2), " ")
+            .trim()
+            .take(Protocol.MAX_RESULT_CHARS)
     return when (status) {
         Protocol.ACTION_DONE -> ActionRun.Done(report)
         Protocol.ACTION_UNKNOWN -> ActionRun.Unknown

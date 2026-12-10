@@ -182,29 +182,31 @@ class LiveProviders(
         var version = 0
         val descriptor =
             try {
-                version = remote.protocolVersion()
-                val vocabulary =
-                    if (version >= Protocol.VERSION_DESCRIBE) {
-                        remote.describe().orEmpty().take(Protocol.MAX_TYPES).mapNotNull {
-                            it?.toTypeInfo()
+                remoteCall {
+                    version = remote.protocolVersion()
+                    val vocabulary =
+                        if (version >= Protocol.VERSION_DESCRIBE) {
+                            remote.describe().orEmpty().take(Protocol.MAX_TYPES).mapNotNull {
+                                it?.toTypeInfo()
+                            }
+                        } else {
+                            remote.types().orEmpty().take(Protocol.MAX_TYPES).mapNotNull {
+                                it?.let(::bareTypeInfo)
+                            }
                         }
-                    } else {
-                        remote.types().orEmpty().take(Protocol.MAX_TYPES).mapNotNull {
-                            it?.let(::bareTypeInfo)
-                        }
+                    // Apps older than the signals protocol would ignore it; don't send it at all.
+                    if (version >= Protocol.VERSION_SIGNALS && signalSinks != null) {
+                        remote.attachSignalSink(signalSinks.sinkFor(component.packageName))
                     }
-                // Apps older than the signals protocol would ignore it; don't send it at all.
-                if (version >= Protocol.VERSION_SIGNALS && signalSinks != null) {
-                    remote.attachSignalSink(signalSinks.sinkFor(component.packageName))
+                    ContextProviderDescriptor(
+                        id = RemoteContextProvider.idFor(component.packageName),
+                        packageName = component.packageName,
+                        label = component.label,
+                        types = vocabulary.mapTo(HashSet()) { it.id },
+                        maxSensitivity = remote.maxSensitivity().toSensitivity(),
+                        vocabulary = vocabulary,
+                    )
                 }
-                ContextProviderDescriptor(
-                    id = RemoteContextProvider.idFor(component.packageName),
-                    packageName = component.packageName,
-                    label = component.label,
-                    types = vocabulary.mapTo(HashSet()) { it.id },
-                    maxSensitivity = remote.maxSensitivity().toSensitivity(),
-                    vocabulary = vocabulary,
-                )
             } catch (e: RemoteException) {
                 Timber.d(e, "Provider left while being described")
                 disconnect(component.packageName)

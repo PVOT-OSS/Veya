@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
 import org.prauga.assistant.sdk.protocol.IContextProvider
+import timber.log.Timber
 
 fun interface ProviderBinding {
     fun unbind()
@@ -49,7 +50,14 @@ class ContextProviderBinder(private val context: Context) : ProviderBinder {
                 }
             }
         val intent = Intent().setClassName(component.packageName, component.className)
-        if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
+        val bound =
+            try {
+                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            } catch (e: SecurityException) {
+                Timber.w(e, "Provider %s refused binding", component.packageName)
+                return null
+            }
+        if (!bound) {
             context.unbindService(connection)
             return null
         }

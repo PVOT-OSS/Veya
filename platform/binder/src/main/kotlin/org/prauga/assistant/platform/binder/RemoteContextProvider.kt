@@ -15,6 +15,7 @@ import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.context.ContextSource
 import org.prauga.assistant.sdk.protocol.ContextQueryParcel
 import org.prauga.assistant.sdk.protocol.IContextProvider
+import org.prauga.assistant.sdk.protocol.Protocol
 
 internal class RemoteContextProvider(
     override val descriptor: ContextProviderDescriptor,
@@ -36,14 +37,16 @@ internal class RemoteContextProvider(
             )
         val parcels =
             withContext(io) {
-                try {
-                    remote.query(request)
-                } catch (e: RemoteException) {
-                    throw ContextProviderException(e.message, e)
+                    try {
+                        remoteCall { remote.query(request) }
+                    } catch (e: RemoteException) {
+                        throw ContextProviderException(e.message, e)
+                    }
                 }
-            }
-        val items = ArrayList<ContextItem>(parcels?.size ?: 0)
-        parcels?.forEach { parcel -> parcel?.let { items += it.toContextItem(source) } }
+                .orEmpty()
+        val count = minOf(parcels.size, Protocol.MAX_ITEMS_PER_CALL)
+        val items = ArrayList<ContextItem>(count)
+        for (i in 0 until count) parcels.getOrNull(i)?.let { items += it.toContextItem(source) }
         return items
     }
 

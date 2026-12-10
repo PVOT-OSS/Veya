@@ -145,6 +145,58 @@ class LiveProvidersTest {
     }
 
     @Test
+    fun anAppThatThrowsFromItsQueryIsSkippedNotFatal() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        remote.crash = IllegalArgumentException("Parcel frame runs past the data")
+        assertEquals(
+            listOf(SkippedProvider("live:org.prauga.messages", SkipReason.FAILED)),
+            engine.query(ContextQuery()).skipped,
+        )
+    }
+
+    @Test
+    fun anAppThatThrowsWhileDescribedIsDroppedNotFatal() = runTest {
+        enable()
+        remote.crash = IllegalStateException("bad")
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        assertTrue(engine.providers.value.isEmpty())
+        assertEquals(1, binder.unbound)
+    }
+
+    @Test
+    fun nullsAndOversizedTextFromAnAppAreSkipped() = runTest {
+        enable()
+        remote.malformed = true
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        val type = engine.providers.value.values.single().descriptor.vocabulary.single()
+        assertEquals(listOf("chats", "conversation"), type.synonyms)
+        assertEquals(listOf("unread"), type.flags.single().synonyms)
+        val item = engine.query(ContextQuery()).items.single()
+        assertEquals(mapOf("a" to "1"), item.metadata)
+        assertEquals(Protocol.MAX_TITLE_CHARS, item.title.length)
+    }
+
+    @Test
+    fun anAppThatThrowsWhenAskedToActIsUnreachable() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        remote.crash = SecurityException("no")
+        assertEquals(
+            ActionRun.Unreachable,
+            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+        )
+    }
+
+    @Test
     fun idleConnectionsAreClosed() = runTest {
         enable()
         val live = live()
@@ -430,6 +482,8 @@ class LiveProvidersTest {
         }
         var lastQuery: ContextQueryParcel? = null
         var sink: ISignalSink? = null
+        var crash: RuntimeException? = null
+        var malformed = false
 
         override fun protocolVersion(): Int = version
 
@@ -437,7 +491,9 @@ class LiveProvidersTest {
 
         override fun query(query: ContextQueryParcel?): Array<ContextItemParcel> {
             if (fail) throw RemoteException("gone")
+            crash?.let { throw it }
             lastQuery = query
+            if (malformed) return malformedItems()
             return arrayOf(
                 ContextItemParcel(
                     "c1",
@@ -457,7 +513,12 @@ class LiveProvidersTest {
 
         override fun maxSensitivity(): Int = Protocol.SENSITIVITY_PERSONAL
 
-        override fun describe(): Array<ContextTypeParcel> =
+        override fun describe(): Array<ContextTypeParcel> {
+            crash?.let { throw it }
+            return if (malformed) malformedTypes() else describeWell()
+        }
+
+        private fun describeWell(): Array<ContextTypeParcel> =
             arrayOf(
                 ContextTypeParcel(
                     "conversation",
@@ -490,6 +551,7 @@ class LiveProvidersTest {
             slotValues: Array<String>?,
             callback: IActionCallback?,
         ) {
+            crash?.let { throw it }
             val names = slotNames.orEmpty()
             val values = slotValues.orEmpty()
             performed = actionId to names.indices.associate { names[it] to values[it] }
@@ -503,5 +565,37 @@ class LiveProvidersTest {
 
     private companion object {
         val SAM_HI = mapOf("to" to "sam", "body" to "hi")
+
+        /** What a parcel read in Veya can hold although Kotlin's types say it can't. */
+        @Suppress("UNCHECKED_CAST")
+        fun <T> withNull(vararg values: T?): Array<T> = values as Array<T>
+
+        fun malformedTypes(): Array<ContextTypeParcel> {
+            val type =
+                ContextTypeParcel(
+                    "conversation",
+                    "Conversations",
+                    withNull("Chats", null),
+                    arrayOf("unread"),
+                    arrayOf(withNull<String>(null)),
+                )
+            return arrayOf(type)
+        }
+
+        fun malformedItems(): Array<ContextItemParcel> {
+            val item =
+                ContextItemParcel(
+                    "c1",
+                    "conversation",
+                    "t".repeat(10_000),
+                    "",
+                    10L,
+                    Protocol.NO_EXPIRY,
+                    Protocol.SENSITIVITY_PUBLIC,
+                    withNull("a", null, "c"),
+                    withNull("1", "2", null),
+                )
+            return withNull(item, null)
+        }
     }
 }
