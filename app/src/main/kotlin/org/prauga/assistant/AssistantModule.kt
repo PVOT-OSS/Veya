@@ -48,6 +48,8 @@ import org.prauga.assistant.memory.RoomHabits
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
+import org.prauga.assistant.platform.android.appfunctions.AppFunctionHandler
+import org.prauga.assistant.platform.android.appfunctions.AppFunctions
 import org.prauga.assistant.platform.android.handlers.WriterAnswerHandler
 import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.platform.binder.ActionPerformer
@@ -118,6 +120,7 @@ object AssistantModule {
         understanding: LoadedUnderstanding,
         myInformation: MyInformationStore,
         shortcuts: InstalledShortcuts,
+        functions: AppFunctions,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -159,7 +162,8 @@ object AssistantModule {
                         writer,
                         ContactCommand::textOption,
                     ) +
-                    AppActionHandler(context, lexicon, actions, grants, performer),
+                    AppActionHandler(context, lexicon, actions, grants, performer) +
+                    functionHandlers(context, lexicon, functions),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
                 understanding = understanding,
@@ -177,12 +181,16 @@ object AssistantModule {
         grants: IntegrationGrants,
         writer: Writer,
         installed: InstalledActions,
+        functions: InstalledFunctions,
     ): LoadedUnderstanding {
         val lexicon by lazy {
             val locales = context.resources.configuration.locales
             Lexicon.load((0 until locales.size()).map { locales[it] })
         }
-        val installedCards = installed.apps.map { InstalledActions.cards(it, lexicon) }
+        val installedCards =
+            combine(installed.apps, functions.functions) { apps, declared ->
+                InstalledActions.cards(apps, lexicon) + InstalledFunctions.cards(declared)
+            }
         return LoadedUnderstanding(
             scope,
             load = {
@@ -241,6 +249,23 @@ object AssistantModule {
         @ApplicationScope scope: CoroutineScope,
         @IoDispatcher io: CoroutineDispatcher,
     ): InstalledActions = InstalledActions(shortcuts::read, scope, io)
+
+    @Provides
+    @Singleton
+    fun installedFunctions(
+        functions: AppFunctions,
+        @ApplicationScope scope: CoroutineScope,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): InstalledFunctions = InstalledFunctions(functions::read, scope, io)
+
+    /** Only a build that can run other apps' functions gets their handler. */
+    private fun functionHandlers(
+        context: Context,
+        lexicon: Lexicon,
+        functions: AppFunctions,
+    ): List<AppFunctionHandler> =
+        if (functions === AppFunctions.NONE) emptyList()
+        else listOf(AppFunctionHandler(context, lexicon, functions))
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 

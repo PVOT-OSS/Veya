@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<!--
+     Pvot OS installs this build as a privileged app (pvotos/privapp-permissions-org.prauga.assistant.xml).
+     Installed any other way, Android grants none of these and Veya works as the standard build.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.EXECUTE_APP_FUNCTIONS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- An app's functions name the app; its label needs it to be visible. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+</manifest>

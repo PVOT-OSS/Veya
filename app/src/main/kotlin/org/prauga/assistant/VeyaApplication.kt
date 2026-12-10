@@ -37,6 +37,8 @@ class VeyaApplication : Application() {
 
     @Inject lateinit var installedActions: InstalledActions
 
+    @Inject lateinit var installedFunctions: InstalledFunctions
+
     @Inject lateinit var engines: LanguageEngines
 
     @Inject lateinit var warmUp: WarmUpSchedule
@@ -61,6 +63,8 @@ class VeyaApplication : Application() {
         packageChanges.watch(capabilities::refresh)
         installedActions.refresh()
         packageChanges.watch(installedActions::refresh)
+        installedFunctions.refresh()
+        packageChanges.watch(installedFunctions::refresh)
         warmUp.start()
     }
 
