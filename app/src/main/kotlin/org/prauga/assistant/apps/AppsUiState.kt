@@ -35,6 +35,8 @@ data class AppRow(
     val dataTypes: List<String> = emptyList(),
     /** The shortcuts this app declares that Veya can run by name. */
     val shortcuts: List<String> = emptyList(),
+    /** The App Actions this app declares that Veya understands, by name. */
+    val appActions: List<String> = emptyList(),
 )
 
 data class AppJob(val capability: Capability, val preferred: Boolean, val phoneDefault: Boolean)
@@ -44,6 +46,8 @@ data class DeclaredByApps(
     val vocabulary: Map<String, AppVocabulary> = emptyMap(),
     val connected: Collection<ContextProviderDescriptor> = emptyList(),
     val shortcuts: List<AppDeclared> = emptyList(),
+    /** Names of the App Actions' built-in intents Veya has phrases for, by intent id. */
+    val appActionNames: Map<String, String> = emptyMap(),
 )
 
 internal fun appsState(
@@ -90,6 +94,13 @@ internal fun appsState(
             actions = declared.actions[packageName]?.actions?.map { it.name }.orEmpty(),
             dataTypes = declared.vocabulary[packageName]?.types?.map { it.label }.orEmpty(),
             shortcuts = shortcuts[packageName].orEmpty(),
+            appActions =
+                declared.shortcuts
+                    .firstOrNull { it.packageName == packageName }
+                    ?.actions
+                    ?.capabilities
+                    ?.mapNotNull { declared.appActionNames[it.name] }
+                    .orEmpty(),
         )
     }
     return AppsUiState(

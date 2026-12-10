@@ -18,6 +18,7 @@ import org.prauga.assistant.context.ContextTypeInfo
 import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.platform.android.shortcuts.AppDeclared
 import org.prauga.assistant.platform.android.shortcuts.DeclaredActions
+import org.prauga.assistant.platform.android.shortcuts.DeclaredCapability
 import org.prauga.assistant.platform.android.shortcuts.DeclaredIntent
 import org.prauga.assistant.platform.android.shortcuts.DeclaredShortcut
 import org.prauga.assistant.platform.binder.AppAction
@@ -161,5 +162,37 @@ class AppsStateTest {
         assertEquals("Camera", row.label)
         assertEquals(listOf("Selfie"), row.shortcuts)
         assertFalse(row.supportsVeya)
+    }
+
+    @Test
+    fun namesTheAppActionsAnAppDeclares() {
+        val fit =
+            AppDeclared(
+                "org.fit",
+                "FitRun",
+                1,
+                DeclaredActions(
+                    emptyList(),
+                    listOf(
+                        DeclaredCapability("actions.intent.START_EXERCISE", emptyList()),
+                        DeclaredCapability("custom.actions.intent.UNKNOWN", emptyList()),
+                    ),
+                ),
+            )
+        val state =
+            appsState(
+                map,
+                sdk,
+                emptyMap(),
+                emptyMap(),
+                DeclaredByApps(
+                    shortcuts = listOf(fit),
+                    appActionNames = mapOf("actions.intent.START_EXERCISE" to "Start a workout"),
+                ),
+            )
+        assertEquals(
+            listOf("Start a workout"),
+            state.apps.single { it.packageName == "org.fit" }.appActions,
+        )
     }
 }

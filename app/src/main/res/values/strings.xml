@@ -141,6 +141,7 @@
     <string name="apps_detail_job_default">The phone\'s default</string>
     <string name="apps_detail_types_title">Data it can share</string>
     <string name="apps_detail_actions_title">Actions it offers</string>
+    <string name="apps_detail_app_actions_title">Actions it declares for assistants</string>
     <string name="apps_detail_shortcuts_title">Shortcuts you can ask Veya for</string>
     <string name="apps_detail_nothing_declared">Nothing yet. Veya asks the app when it is turned on.</string>
     <string name="sensitivity_public">Public</string>

@@ -62,6 +62,11 @@ fun AppDetailScreen(viewModel: AppsViewModel, packageName: String, onBack: () ->
         ) {
             item { AccessCard(row, viewModel::onEvent) }
             item { JobsCard(row, viewModel::onEvent) }
+            if (row.appActions.isNotEmpty()) {
+                item {
+                    ListCard(stringResource(R.string.apps_detail_app_actions_title), row.appActions)
+                }
+            }
             if (row.shortcuts.isNotEmpty()) {
                 item {
                     ListCard(stringResource(R.string.apps_detail_shortcuts_title), row.shortcuts)

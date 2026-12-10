@@ -3,9 +3,11 @@
 
 package org.prauga.assistant.apps
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,12 +22,15 @@ import org.prauga.assistant.capabilities.CapabilityRepository
 import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.context.Sensitivity
+import org.prauga.assistant.platform.android.shortcuts.AppDeclared
 import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.platform.binder.ActionStore
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.SignalNotificationSettings
 import org.prauga.assistant.platform.binder.VocabularyStore
+import org.prauga.assistant.understanding.ActionCards
+import org.prauga.assistant.understanding.Lexicon
 
 @HiltViewModel
 class AppsViewModel
@@ -40,23 +45,39 @@ constructor(
     vocabulary: VocabularyStore,
     engine: ContextEngine,
     shortcuts: InstalledShortcuts,
+    @param:ApplicationContext private val context: Context,
     @param:IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel() {
-    private val installed = flow { emit(shortcuts.read()) }.flowOn(io).onStart { emit(emptyList()) }
+    private val installed = flow {
+        emit(shortcuts.read() to appActionNames())
+    }
+        .flowOn(io)
+        .onStart { emit(emptyList<AppDeclared>() to emptyMap()) }
 
     private val declared =
         combine(actions.apps, vocabulary.apps, engine.providers, installed) {
             declaredActions,
             types,
             providers,
-            declaredShortcuts ->
+            (declaredShortcuts, names) ->
             DeclaredByApps(
                 declaredActions,
                 types,
                 providers.values.map { it.descriptor }.filter(live::isLive),
                 declaredShortcuts,
+                names,
             )
         }
+
+    /** The names, in the phone's languages, of the App Actions Veya understands. */
+    private fun appActionNames(): Map<String, String> {
+        val locales = context.resources.configuration.locales
+        val lexicon = Lexicon.load((0 until locales.size()).map { locales[it] })
+        return lexicon.cardIds
+            .filter { it.startsWith(ActionCards.APP_ACTIONS) }
+            .mapNotNull { id -> ActionCards.ofLexicon(lexicon, id)?.let { id to it.says } }
+            .toMap()
+    }
 
     val state: StateFlow<AppsUiState> =
         combine(
