@@ -197,6 +197,20 @@ class LiveProvidersTest {
     }
 
     @Test
+    fun idleConnectionsAreLookedForOnlyWhileThereAreAny() = runTest {
+        enable()
+        val live = live()
+        assertFalse(live.sweeping)
+        live.warmUp()
+        binder.connectAll(remote)
+        assertTrue(live.sweeping)
+        now = 1_000
+        advanceTimeBy(30_001)
+        assertEquals(1, binder.unbound)
+        assertFalse(live.sweeping)
+    }
+
+    @Test
     fun idleConnectionsAreClosed() = runTest {
         enable()
         val live = live()

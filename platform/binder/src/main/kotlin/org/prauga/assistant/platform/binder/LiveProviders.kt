@@ -7,13 +7,13 @@ import android.os.RemoteException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -55,6 +55,7 @@ class LiveProviders(
     private val connections = ConcurrentHashMap<String, Connection>()
     private val discovered = MutableStateFlow<List<ProviderComponent>>(emptyList())
     private val registrations = MutableStateFlow(0)
+    private var sweeper: Job? = null
 
     val available: StateFlow<List<ProviderComponent>> = discovered.asStateFlow()
 
@@ -64,12 +65,33 @@ class LiveProviders(
             forgetUninstalled()
             grants.all.collect { reconcile() }
         }
-        scope.launch {
-            while (isActive) {
+    }
+
+    /** True while a connection is open and so idle ones are looked for. */
+    internal val sweeping: Boolean
+        @Synchronized get() = sweeper != null
+
+    /**
+     * Veya stays running while it is the phone's assistant, so idle connections are looked for only
+     * while there are any, and nothing wakes it otherwise.
+     */
+    @Synchronized
+    private fun sweepWhileConnected() {
+        if (sweeper != null) return
+        sweeper = scope.launch {
+            while (true) {
                 delay(SWEEP_MILLIS)
                 sweepIdle()
+                if (stopSweeping()) break
             }
         }
+    }
+
+    @Synchronized
+    private fun stopSweeping(): Boolean {
+        if (connections.isNotEmpty()) return false
+        sweeper = null
+        return true
     }
 
     fun refreshDirectory() {
@@ -172,6 +194,7 @@ class LiveProviders(
             ) ?: return
         connection = Connection(binding)
         connections[packageName] = connection
+        sweepWhileConnected()
     }
 
     private fun register(
