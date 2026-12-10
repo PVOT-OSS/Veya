@@ -92,4 +92,18 @@ class AppShortcutHandlerTest {
         assertEquals("Selfie (Camera)", handler.label(found))
         assertEquals(4, handler.teachable().size)
     }
+
+    @Test
+    fun theFirstRequestAlreadyFindsShortcuts() {
+        val queued = mutableListOf<Runnable>()
+        val late =
+            AppShortcutHandler(
+                context,
+                lexicon,
+                source = { listOf(app("org.cam", "Camera", "selfie" to "Selfie")) },
+                background = { queued += it },
+            )
+        queued.forEach { it.run() }
+        assertEquals(0.7f, late.match(Utterance("selfie"))?.confidence)
+    }
 }

@@ -45,6 +45,11 @@ class AppShortcutHandler(
 
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_app_shortcut))
 
+    init {
+        // Read the apps now, so the first request already finds their shortcuts.
+        refresh(clock())
+    }
+
     override fun match(utterance: Utterance): IntentMatch? {
         val current = current() ?: return null
         val found = current.matcher.match(utterance) ?: return null
