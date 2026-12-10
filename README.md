@@ -76,6 +76,14 @@ To use a checkout elsewhere, pass `-PveyaSdkDir=/path/to/Veya-sdk` (or set it in
 ./gradlew assembleDebug assembleRelease testDebugUnitTest test lintDebug
 ```
 
+Before sending a change, run the checks CI runs (`spotlessApply` fixes formatting):
+
+```sh
+./gradlew spotlessCheck detekt dependencyGuard :quality:konsist:test
+```
+
+A change to the app's dependencies updates the list with `./gradlew :app:dependencyGuardBaseline`.
+
 The debug build installs as `org.prauga.assistant.dev` next to a release build.
 
 ## Modules
@@ -87,6 +95,7 @@ The debug build installs as `org.prauga.assistant.dev` next to a release build.
 | `:intent-engine` | Utterance normalisation, pattern matching with confidence, ambiguity and missing details |
 | `:assistant-core` | Turns a message into assistant events; conversation store contract |
 | `:memory-engine` | Room database: conversations and the index of data connected apps share |
+| `:quality:konsist` | Tests for Veya's code rules (imports, logging, naming) |
 | `:context-engine` | Asks connected apps for context, with grants, sensitivity limits and time limits |
 | `:capabilities` | Discovers what installed apps can do, the preferred app for each, and the commands handed to them (including calls and texts to contacts) |
 | `:platform:android` | On-phone answers: battery, flashlight, opening apps and settings, time, date, device info, calculator, unit conversions, date maths, calendar |
