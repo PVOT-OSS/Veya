@@ -220,6 +220,15 @@ in | on | with | using
 0.9 pause( my| the)? {exerciseName} (in|on|with|using) {app=<capability.app>}( app)?
 0.7 pause my {exerciseName=\S+}( workout| session)?
 
+[intent actions.intent.CREATE_MESSAGE]   # only with the app named; without it Veya's own texting runs
+1 (text|message|send a (text|message) to|write to) {messageRecipientName} <command.app.link> {app=<capability.app>}( app)?( <text.body.lead> {messageText})?
+1 (text|message|send a (text|message) to|write to) {messageRecipientName} <text.body.lead> {messageText} <command.app.link> {app=<capability.app>}( app)?
+1 <command.app.link> {app=<capability.app>},? (text|message|write to) {messageRecipientName}( <text.body.lead> {messageText})?
+
+[intent actions.intent.CREATE_CALL]   # only with the app named; without it Veya's own calling runs
+1 (call|ring|phone|video call|voice call) {callParticipantName} <command.app.link> {app=<capability.app>}( app)?
+1 <command.app.link> {app=<capability.app>},? (call|ring|video call|voice call) {callParticipantName}
+
 [intent actions.intent.GET_THING]   # above Veya's own "search my app for", so the app's search wins
 0.95 (search for|search|find|look up|look for) {thingName} (in|on|with|using) {app=<capability.app>}( app)?
 0.95 (search|look in|search in) {app=<capability.app>}( app)? for {thingName}
@@ -1254,6 +1263,21 @@ slot exerciseName: text
 example: pause my {exerciseName}
 example: pause my workout
 example: pause the {exerciseName} session
+
+[card actions.intent.CREATE_MESSAGE]
+says: Send a message in the app
+slot messageRecipientName: person
+slot messageText: text
+example: message {messageRecipientName}
+example: text {messageRecipientName} saying {messageText}
+example: write to {messageRecipientName}
+
+[card actions.intent.CREATE_CALL]
+says: Call in the app
+slot callParticipantName: person
+example: call {callParticipantName}
+example: video call {callParticipantName}
+example: ring {callParticipantName}
 
 [card actions.intent.GET_THING]
 says: Search inside the app

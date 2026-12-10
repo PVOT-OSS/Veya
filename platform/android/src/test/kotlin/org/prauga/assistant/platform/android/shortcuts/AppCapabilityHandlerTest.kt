@@ -12,7 +12,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.prauga.assistant.intent.IntentDescriptor
+import org.prauga.assistant.intent.IntentEngine
+import org.prauga.assistant.intent.IntentHandler
+import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.PlatformGate
+import org.prauga.assistant.intent.Resolution
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.Lexicon
 import org.robolectric.RobolectricTestRunner
@@ -140,5 +146,64 @@ class AppCapabilityHandlerTest {
         veya.execute(alone)
         assertEquals("cafe://order?d=flat%20white", launched.single().dataString)
         assertNull(veya.find("order pizza"))
+    }
+
+    @Test
+    fun messagesAndCallsSomeoneInTheAppNamed() = runBlocking {
+        fun capability(name: String, vararg parameters: Pair<String, String>) =
+            DeclaredCapability(
+                name,
+                listOf(
+                    DeclaredIntent(
+                        null,
+                        "org.chat",
+                        "org.chat.Compose",
+                        null,
+                        parameters =
+                            parameters.map { (p, k) -> DeclaredParameter(p, k, required = false) },
+                    ),
+                ),
+            )
+        val chat =
+            app(
+                "org.chat",
+                "Chatty",
+                capability(
+                    "actions.intent.CREATE_MESSAGE",
+                    "message.recipient.name" to "to",
+                    "message.text" to "body",
+                ),
+                capability("actions.intent.CREATE_CALL", "call.participant.name" to "who"),
+            )
+        val veya = handler(chat)
+        veya.execute(requireNotNull(veya.find("text sam on chatty saying see you at 6")))
+        assertEquals("sam", launched.last().getStringExtra("to"))
+        assertEquals("see you at 6", launched.last().getStringExtra("body"))
+        veya.execute(requireNotNull(veya.find("video call mom on chatty")))
+        assertEquals("mom", launched.last().getStringExtra("who"))
+        assertNull(veya.find("text sam saying hi"))
+        assertNull(veya.find("call mom"))
+
+        val texting =
+            object : IntentHandler {
+                override val descriptor = IntentDescriptor("command.text.contact", "Text")
+
+                override fun match(utterance: Utterance) =
+                    if (utterance.normalized.startsWith("text ")) IntentMatch(descriptor.id, 0.9f)
+                    else null
+
+                override suspend fun execute(match: IntentMatch) = IntentOutcome.Reply("")
+            }
+        val gate =
+            object : PlatformGate {
+                override val sdkInt = 35
+
+                override fun isGranted(permission: String) = true
+            }
+        val engine = IntentEngine(listOf(veya, texting), gate, Utterance.Fillers.of(lexicon))
+        val chosen = engine.resolve("text sam on chatty saying hi") as Resolution.Matched
+        assertEquals(AppCapabilityHandler.ID, chosen.candidate.match.intentId)
+        val plain = engine.resolve("text sam saying hi") as Resolution.Matched
+        assertEquals("command.text.contact", plain.candidate.match.intentId)
     }
 }
