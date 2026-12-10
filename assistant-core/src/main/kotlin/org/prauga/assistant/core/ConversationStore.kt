@@ -32,4 +32,7 @@ enum class MessageKind {
     REPLY,
     FAILURE,
     UNANSWERED,
+
+    /** A request nothing matched that read as conversation, answered warmly. */
+    CONVERSATION,
 }

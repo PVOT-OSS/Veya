@@ -358,6 +358,76 @@ class AssistantTest {
         assertEquals("draft Battery", (answered[1] as AssistantEvent.Reply).text)
     }
 
+    private val chatty =
+        object : Understanding {
+            override fun understand(utterance: Utterance) = Verdict.Abstain
+
+            override fun converses(utterance: Utterance) = "feel" in utterance.normalized
+        }
+
+    private fun chatting(
+        chat: (String) -> IntentMatch?,
+        vararg handlers: IntentHandler,
+    ): Assistant =
+        Assistant(
+            IntentEngine(
+                handlers.toList(),
+                object : PlatformGate {
+                    override val sdkInt = 36
+
+                    override fun isGranted(permission: String) = true
+                },
+                understanding = chatty,
+            ),
+            store,
+            chat = chat,
+        )
+
+    @Test
+    fun answersConversationWarmlyWithoutAWriter() = runTest {
+        val events =
+            chatting({ null }, handler("battery", "battery")).submit(null, "I feel low").toList()
+        val id = (events[0] as AssistantEvent.TurnStarted).conversationId
+        assertEquals(
+            listOf(
+                AssistantEvent.TurnStarted(id),
+                AssistantEvent.Unanswered(UnansweredReason.CONVERSATION),
+            ),
+            events,
+        )
+        assertEquals(MessageKind.CONVERSATION, store.stored(id).last().kind)
+    }
+
+    @Test
+    fun handsConversationToTheWriterWhenOneIsReady() = runTest {
+        val writer =
+            handler("writer", "write (?<subject>.+)") {
+                IntentOutcome.Reply("wrote for ${it.entities["subject"]}")
+            }
+        val events =
+            chatting({ IntentMatch("writer", 1f, mapOf("subject" to it)) }, writer)
+                .submit(null, "I feel low")
+                .toList()
+        assertEquals("wrote for I feel low", (events.last() as AssistantEvent.Reply).text)
+    }
+
+    @Test
+    fun aMissedCommandIsNeverTakenForConversation() = runTest {
+        val battery =
+            handler("battery", "battery").let { plain ->
+                object : IntentHandler by plain {
+                    override fun closeness(utterance: Utterance) =
+                        if ("batry" in utterance.normalized) 1f else 0f
+                }
+            }
+        val assistant = chatting({ error("not conversation") }, battery)
+        val command = assistant.submit(null, "i feel my batry is low").toList()
+        assertEquals(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL), command[1])
+        assertEquals("battery", (command[2] as AssistantEvent.Clarify).choices.single().intentId)
+        val other = assistant.submit(null, "open the pod bay doors").toList()
+        assertEquals(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL), other[1])
+    }
+
     @Test
     fun suggestsCloseCommandsWhenNothingMatches() = runTest {
         val alarm = handler("alarm", "(set|create) (an )?alarm( for (?<time>.+))?")

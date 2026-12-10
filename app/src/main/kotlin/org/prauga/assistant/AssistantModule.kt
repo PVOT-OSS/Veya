@@ -31,7 +31,9 @@ import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.ConversationStore
 import org.prauga.assistant.inference.litert.UnderstandingModels
 import org.prauga.assistant.intent.FollowUps
+import org.prauga.assistant.intent.ConversationCues
 import org.prauga.assistant.intent.IntentEngine
+import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.lockscreen.LockScreenPolicy
@@ -43,6 +45,7 @@ import org.prauga.assistant.memory.RoomAccessLog
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
+import org.prauga.assistant.platform.android.handlers.WriterAnswerHandler
 import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.platform.binder.ActionPerformer
 import org.prauga.assistant.platform.binder.ActionStore
@@ -151,6 +154,7 @@ object AssistantModule {
                 Utterance.Fillers.of(lexicon),
                 understanding = understanding,
                 followUps = FollowUps.of(lexicon),
+                conversation = ConversationCues.of(lexicon),
             )
         }
 
@@ -196,7 +200,17 @@ object AssistantModule {
         engines: LanguageEngines,
         store: ConversationStore,
         lockScreen: LockScreenPolicy,
-    ): Assistant = Assistant(engines, store, allows = lockScreen::allows)
+        writer: Writer,
+    ): Assistant =
+        Assistant(engines, store, allows = lockScreen::allows) { request ->
+            if (!writer.ready) null
+            else
+                IntentMatch(
+                    WriterAnswerHandler.ID,
+                    1f,
+                    mapOf(WriterAnswerHandler.SUBJECT to request),
+                )
+        }
 
     @Provides
     @Singleton

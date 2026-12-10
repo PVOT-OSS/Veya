@@ -19,6 +19,11 @@ class Assistant(
     private val clock: () -> Long = System::currentTimeMillis,
     private val nanoTime: () -> Long = System::nanoTime,
     private val allows: (intentId: String) -> Boolean = { true },
+    /**
+     * What answers a request nothing matched that reads as conversation, such as the writer when
+     * one is ready; null to answer it warmly instead.
+     */
+    private val chat: (request: String) -> IntentMatch? = { null },
 ) {
     constructor(
         engine: IntentEngine,
@@ -26,7 +31,8 @@ class Assistant(
         clock: () -> Long = System::currentTimeMillis,
         nanoTime: () -> Long = System::nanoTime,
         allows: (intentId: String) -> Boolean = { true },
-    ) : this({ engine }, store, clock, nanoTime, allows)
+        chat: (request: String) -> IntentMatch? = { null },
+    ) : this({ engine }, store, clock, nanoTime, allows, chat)
 
     /**
      * Per conversation, the request Veya last answered with choices of what it may have meant, and
@@ -192,15 +198,37 @@ class Assistant(
                     )
                 }
             }
-            Resolution.NoMatch -> {
-                store.append(conversationId, StoredMessage(MessageKind.UNANSWERED, "", clock()))
-                emit(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL))
-                if (asked != null) {
-                    val choices = engines().suggest(asked).map { it.toChoice() }
-                    corrections[conversationId] = Correctable(asked, choices)
-                    emit(AssistantEvent.Clarify(choices, more = true))
-                }
+            Resolution.NoMatch -> missed(conversationId, started, asked)
+        }
+    }
+
+    /**
+     * Nothing matched [asked]. A request that reads as conversation, and comes close to nothing
+     * Veya does, goes to [chat] or gets a warm reply; anything else is a command Veya missed, with
+     * the intents it comes close to.
+     */
+    private suspend fun FlowCollector<AssistantEvent>.missed(
+        conversationId: String,
+        started: Long,
+        asked: String?,
+    ) {
+        val engine = engines()
+        val choices = asked?.let { engine.suggest(it).map { candidate -> candidate.toChoice() } }
+        if (asked != null && choices.isNullOrEmpty() && engine.converses(asked)) {
+            val answer = chat(asked)?.let { engine.resolve(it.intentId, it.entities) }
+            if (answer is Resolution.Matched) {
+                respond(conversationId, answer, started)
+            } else {
+                store.append(conversationId, StoredMessage(MessageKind.CONVERSATION, "", clock()))
+                emit(AssistantEvent.Unanswered(UnansweredReason.CONVERSATION))
             }
+            return
+        }
+        store.append(conversationId, StoredMessage(MessageKind.UNANSWERED, "", clock()))
+        emit(AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL))
+        if (asked != null && choices != null) {
+            corrections[conversationId] = Correctable(asked, choices)
+            emit(AssistantEvent.Clarify(choices, more = true))
         }
     }
 

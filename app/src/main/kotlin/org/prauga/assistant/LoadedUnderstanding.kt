@@ -77,6 +77,11 @@ class LoadedUnderstanding(
             ?: Verdict.Abstain.also { model = null }
     }
 
+    override fun converses(utterance: Utterance): Boolean {
+        val current = model ?: return false
+        return usable("Understanding model failed") { current.converses(utterance) } ?: false
+    }
+
     /**
      * Remembers the correction off the caller's thread, with the model's embedding if it has one.
      */

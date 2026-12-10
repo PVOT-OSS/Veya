@@ -78,6 +78,10 @@ private constructor(
     @Volatile private var learned = LearnedIndex(emptyList(), dimension) { false }
     private val closest = FloatArray(1)
 
+    /** The last request's text and writer score, so [converses] after a miss encodes nothing. */
+    private var lastText: String? = null
+    private var lastWrites = 0f
+
     init {
         require(labels.tags.size == tagCount) {
             "${labels.tags.size} tags, the model has $tagCount"
@@ -156,10 +160,26 @@ private constructor(
             if (n == 0) return Verdict.Abstain
             tokenizer.encode(text, request)
             val writes = encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
+            lastText = text
+            lastWrites = writes
             val learned = learned
             val recalled = learned.nearest(embedding, CorrectionMemory.RECALL, closest)
             if (recalled >= 0) return recall(learned, recalled, index, writes, utterance)
             return decide(index, writes, utterance)
+        }
+    }
+
+    /** Whether the writer score of [utterance] reaches the release's threshold, writer or not. */
+    override fun converses(utterance: Utterance): Boolean {
+        val text = utterance.normalized
+        if (text.isEmpty()) return false
+        synchronized(requestLock) {
+            if (text != lastText) {
+                tokenizer.encode(text, request)
+                lastWrites = encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
+                lastText = text
+            }
+            return lastWrites >= writerThreshold
         }
     }
 

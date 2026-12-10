@@ -780,6 +780,18 @@ not smart | not good | confusing
 0.9 (you|u) (suck|got it wrong|don't understand|dont understand|never understand)( me)?
 0.9 (that's|thats|that is|you're|youre) not helpful
 
+# ---- A request nothing matched that has one of these reads as conversation, not a missed command:
+# Veya answers it warmly (or hands it to the writer) instead of "I didn't catch that"
+[words talk.conversation]
+i feel | i'm feeling | im feeling | i am feeling | i'm so | im so | i am so
+i'm sad | i'm bored | i'm lonely | i'm tired | i'm happy | i'm stressed | i'm scared | i'm worried
+im sad | im bored | im lonely | im tired | im happy | im stressed | im scared | im worried
+do you | are you | have you ever | what do you think | what's your favorite | what's your favourite
+what is your favorite | what is your favourite | tell me about yourself | tell me something
+can we talk | let's talk | lets talk | talk to me | let's chat | lets chat | chat with me
+how was your | how's your | how is your | i love | i hate | i miss | i wish | i think
+meaning of life | lol | haha | hehe | lmao
+
 # ---- Open-ended writing, answered by the optional writer model (the understanding model also
 # hands it requests nothing else fits). The whole request goes to the writer.
 [words writer.kind]

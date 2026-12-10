@@ -6,6 +6,7 @@ package org.prauga.assistant.understanding.model
 import com.sun.management.ThreadMXBean
 import java.lang.management.ManagementFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.prauga.assistant.intent.Utterance
@@ -169,6 +170,21 @@ class ModelUnderstandingTest {
         val model = model(encoder)
         model.writerReady = { false }
         assertEquals(Verdict.Abstain, model.understand(Utterance("batry lvl pls")))
+    }
+
+    @Test
+    fun anOpenRequestReadsAsConversationWithOrWithoutAWriter() {
+        val encoder = FakeEncoder()
+        encoder.request = vector(3)
+        encoder.writes = 0.9f
+        val model = model(encoder)
+        model.writerReady = { false }
+        val utterance = Utterance("tell me how your day went")
+        assertEquals(Verdict.Abstain, model.understand(utterance))
+        assertTrue(model.converses(utterance))
+        encoder.writes = 0.2f
+        assertFalse(model.converses(Utterance("open the pod bay doors")))
+        assertFalse(model.converses(Utterance("  ")))
     }
 
     @Test

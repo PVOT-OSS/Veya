@@ -18,6 +18,9 @@ fun interface Understanding {
      */
     fun learn(utterance: Utterance, intentId: String, fixed: Map<String, String>) = Unit
 
+    /** Whether [utterance], which nothing matched, reads as conversation rather than a command. */
+    fun converses(utterance: Utterance): Boolean = false
+
     companion object {
         /** Never has an opinion: Veya without a model. */
         val NONE = Understanding { Verdict.Abstain }

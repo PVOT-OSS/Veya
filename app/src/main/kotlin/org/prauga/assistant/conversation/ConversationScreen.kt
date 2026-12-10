@@ -317,7 +317,7 @@ private fun EntryRow(entry: ConversationEntry, latencyMillis: Long?) {
         is ConversationEntry.User -> UserLine(entry.text)
         is ConversationEntry.Reply -> Answer(entry.text, latencyMillis)
         is ConversationEntry.Failure -> Answer(entry.text, null, error = true)
-        is ConversationEntry.Unanswered -> Answer(stringResource(R.string.unanswered), null)
+        is ConversationEntry.Unanswered -> Answer(stringResource(entry.text), null)
     }
 }
 

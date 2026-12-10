@@ -11,6 +11,7 @@ class IntentEngine(
     private val ambiguityMargin: Float = DEFAULT_AMBIGUITY_MARGIN,
     private val understanding: Understanding = Understanding.NONE,
     private val followUps: FollowUps = FollowUps.NONE,
+    private val conversation: ConversationCues = ConversationCues.NONE,
 ) {
     private val handlers: List<IntentHandler> = handlers.filter {
         it.descriptor.supports(gate.sdkInt)
@@ -124,6 +125,16 @@ class IntentEngine(
             intentId,
             entities.filterKeys { it.startsWith(ACTION_ENTITY) },
         )
+    }
+
+    /**
+     * Whether [text], which nothing matched, reads as conversation rather than a command Veya
+     * missed: by the lexicon's cues, else by [understanding].
+     */
+    fun converses(text: String): Boolean {
+        val utterance = Utterance(text, fillers)
+        if (utterance.normalized.isEmpty()) return false
+        return conversation.heard(utterance) || understanding.converses(utterance)
     }
 
     /** Up to [limit] intents [text] comes close to, closest first; for when nothing matched. */

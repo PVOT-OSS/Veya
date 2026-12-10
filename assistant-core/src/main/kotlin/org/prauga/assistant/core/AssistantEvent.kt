@@ -46,4 +46,5 @@ data class IntentChoice(
 
 enum class UnansweredReason {
     NO_LOCAL_MODEL,
+    CONVERSATION,
 }

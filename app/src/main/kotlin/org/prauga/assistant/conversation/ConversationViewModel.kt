@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.prauga.assistant.IoDispatcher
+import org.prauga.assistant.R
 import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.AssistantEvent
 import org.prauga.assistant.core.ConversationStore
@@ -251,6 +252,8 @@ constructor(
             MessageKind.REPLY -> ConversationEntry.Reply(id, text)
             MessageKind.FAILURE -> ConversationEntry.Failure(id, text)
             MessageKind.UNANSWERED -> ConversationEntry.Unanswered(id)
+            MessageKind.CONVERSATION ->
+                ConversationEntry.Unanswered(id, R.string.unanswered_conversation)
         }
 
     private data class Session(

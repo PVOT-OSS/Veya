@@ -3,6 +3,8 @@
 
 package org.prauga.assistant.conversation
 
+import androidx.annotation.StringRes
+import org.prauga.assistant.R
 import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.speech.VoiceFailure
 
@@ -33,7 +35,9 @@ sealed interface ConversationEntry {
 
     data class Failure(override val key: Long, val text: String) : ConversationEntry
 
-    data class Unanswered(override val key: Long) : ConversationEntry
+    /** Veya had no answer; [text] says so warmly when the request read as conversation. */
+    data class Unanswered(override val key: Long, @StringRes val text: Int = R.string.unanswered) :
+        ConversationEntry
 }
 
 sealed interface ConversationPrompt {

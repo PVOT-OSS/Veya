@@ -249,7 +249,7 @@ private fun spoken(state: ConversationUiState): String {
     return when (val last = state.entries.lastOrNull()) {
         is ConversationEntry.Reply -> last.text
         is ConversationEntry.Failure -> last.text
-        is ConversationEntry.Unanswered -> stringResource(R.string.unanswered)
+        is ConversationEntry.Unanswered -> stringResource(last.text)
         else -> ""
     }
 }
