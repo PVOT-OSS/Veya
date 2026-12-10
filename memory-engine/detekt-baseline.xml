@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:Retention.kt:Retention.THIRTY_DAYS$30</ID>
+    <ID>MagicNumber:Retention.kt:Retention.THREE_MONTHS$90</ID>
+    <ID>MaxLineLength:DonatedItemDao.kt:DonatedItemDao$"SELECT COUNT(*) FROM donated_items WHERE packageName = :packageName AND itemId IN (:itemIds)"</ID>
+    <ID>MaxLineLength:DonatedItemDao.kt:DonatedItemDao$"SELECT packageName, MAX(sourceLabel) AS label, type, COUNT(*) AS items FROM donated_items "</ID>
+    <ID>MaxLineLength:MigrationTest.kt:MigrationTest$"INSERT INTO conversations (id, title, createdAt, updatedAt) VALUES ('c1', 'battery', 1, 2)"</ID>
+    <ID>MaxLineLength:MigrationTest.kt:MigrationTest$"INSERT INTO messages (conversationId, kind, text, intentId, createdAt) VALUES ('c1', 'USER', 'battery', NULL, 1)"</ID>
+    <ID>SwallowedException:MetadataCodec.kt:MetadataCodec$e: JSONException</ID>
+  </CurrentIssues>
+</SmellBaseline>

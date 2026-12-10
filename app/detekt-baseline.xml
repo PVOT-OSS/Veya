@@ -1,0 +1,48 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComposableNaming:AssistantRoleCard.kt:@Composable fun rememberAssistantRoleEffects</ID>
+    <ID>CyclomaticComplexMethod:AppScaffold.kt:@Composable fun AppScaffold</ID>
+    <ID>CyclomaticComplexMethod:ConversationViewModel.kt:ConversationViewModel$fun onEvent</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>LambdaParameterInRestartableEffect:AppScaffold.kt:onEntryTaken: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ConversationScreen.kt:onDraftTaken: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ConversationScreen.kt:onEvent: (ConversationEvent) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ConversationScreen.kt:onFocusTaken: () -&gt; Unit</ID>
+    <ID>LongMethod:AppScaffold.kt:@Composable fun AppScaffold</ID>
+    <ID>LongMethod:ConversationScreen.kt:@Composable private fun ConversationContent</ID>
+    <ID>LongMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>LongMethod:KnowsScreen.kt:@Composable fun KnowsScreen</ID>
+    <ID>LongMethod:ModelScreen.kt:@Composable fun ModelScreen</ID>
+    <ID>LongMethod:MyInformationScreen.kt:@Composable fun MyInformationScreen</ID>
+    <ID>LongMethod:MyInformationScreen.kt:@Composable private fun CardEditor</ID>
+    <ID>LongMethod:VoiceSettingsScreen.kt:@Composable fun VoiceSettingsScreen</ID>
+    <ID>ModifierMissing:AppDetailScreen.kt:@Composable fun AppDetailScreen</ID>
+    <ID>ModifierMissing:AppScaffold.kt:@Composable fun AppScaffold</ID>
+    <ID>ModifierMissing:AppsScreen.kt:@Composable fun AppsScreen</ID>
+    <ID>ModifierMissing:AssistantRoleCard.kt:@Composable fun AssistantRoleCard</ID>
+    <ID>ModifierMissing:HistoryScreen.kt:@Composable fun HistoryScreen</ID>
+    <ID>ModifierMissing:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>ModifierMissing:KnowsScreen.kt:@Composable fun KnowsScreen</ID>
+    <ID>ModifierMissing:ModelScreen.kt:@Composable fun ModelScreen</ID>
+    <ID>ModifierMissing:MyInformationScreen.kt:@Composable fun MyInformationScreen</ID>
+    <ID>ModifierMissing:PrivacyScreen.kt:@Composable fun PrivacyScreen</ID>
+    <ID>ModifierMissing:VoiceSettingsScreen.kt:@Composable fun VoiceSettingsScreen</ID>
+    <ID>MultipleEmitters:ConversationScreen.kt:@Composable private fun PermissionPrompt</ID>
+    <ID>MultipleEmitters:ConversationScreen.kt:@Composable private fun UnlockPrompt</ID>
+    <ID>MultipleEmitters:ModelScreen.kt:@Composable private fun Check</ID>
+    <ID>ParameterNaming:AppScaffold.kt:onEntryTaken: () -&gt; Unit</ID>
+    <ID>ParameterNaming:ConversationScreen.kt:onDraftTaken: () -&gt; Unit</ID>
+    <ID>ParameterNaming:ConversationScreen.kt:onFocusTaken: () -&gt; Unit</ID>
+    <ID>ParameterNaming:ConversationScreen.kt:onFocusTaken: () -&gt; Unit = {}</ID>
+    <ID>TooGenericExceptionCaught:Entries.kt:Entries$e: RuntimeException</ID>
+    <ID>TooManyFunctions:AssistantModule.kt:AssistantModule</ID>
+    <ID>TooManyFunctions:ConversationScreen.kt:org.prauga.assistant.conversation.ConversationScreen.kt</ID>
+    <ID>TooManyFunctions:ConversationViewModel.kt:ConversationViewModel : ViewModel</ID>
+    <ID>ViewModelInjection:AppScaffold.kt:val apps: AppsViewModel = hiltViewModel()</ID>
+    <ID>ViewModelInjection:AppScaffold.kt:val conversation: ConversationViewModel = hiltViewModel()</ID>
+    <ID>ViewModelInjection:AssistSheetActivity.kt:val conversation: ConversationViewModel = hiltViewModel()</ID>
+    <ID>ViewModelInjection:LockScreenActivity.kt:val conversation: ConversationViewModel = hiltViewModel()</ID>
+  </CurrentIssues>
+</SmellBaseline>

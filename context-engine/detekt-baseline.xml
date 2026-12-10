@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ContextEngine.kt:ContextEngine$private fun collect</ID>
+    <ID>CyclomaticComplexMethod:ContextEngine.kt:ContextEngine$suspend fun query: ContextResult</ID>
+    <ID>LoopWithTooManyJumpStatements:ContextEngine.kt:ContextEngine$for</ID>
+    <ID>SwallowedException:ContextEngine.kt:ContextEngine$e: ContextProviderException</ID>
+  </CurrentIssues>
+</SmellBaseline>

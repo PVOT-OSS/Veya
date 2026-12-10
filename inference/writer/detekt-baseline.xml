@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>SwallowedException:ModelWriter.kt:ModelWriter$e: Exception</ID>
+    <ID>SwallowedException:ModelWriter.kt:ModelWriter$e: InferenceException</ID>
+    <ID>TooGenericExceptionCaught:ModelWriter.kt:ModelWriter$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

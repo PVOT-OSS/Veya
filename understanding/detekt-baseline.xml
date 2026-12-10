@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:SourceCheck.kt:SourceWords.Companion$gap &gt; end &amp;&amp; !endsClause &amp;&amp; gap &lt; text.length &amp;&amp; text[gap].isDigit()</ID>
+    <ID>ComplexCondition:Summarizer.kt:Summarizer$end &lt; text.length &amp;&amp; (text[end] in TERMINATORS || text[end] in WIDE_TERMINATORS || text[end] in CLOSERS)</ID>
+    <ID>ComplexCondition:Summarizer.kt:Summarizer$ends &amp;&amp; !(char == '.' &amp;&amp; end - at == 1 &amp;&amp; abbreviation(text, start, at))</ID>
+    <ID>CyclomaticComplexMethod:Arithmetic.kt:Arithmetic$private fun tokenize: List&lt;Token&gt;?</ID>
+    <ID>CyclomaticComplexMethod:Dates.kt:Dates$private fun relative: LocalDate?</ID>
+    <ID>CyclomaticComplexMethod:Lexicon.kt:Lexicon.Companion$private fun parseInto</ID>
+    <ID>CyclomaticComplexMethod:Requirements.kt:Requirements$fun of: List&lt;List&lt;String&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:SourceCheck.kt:SourceWords$fun unsupported: String?</ID>
+    <ID>CyclomaticComplexMethod:SourceCheck.kt:SourceWords.Companion$fun numberGroups: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:Summarizer.kt:Summarizer$private fun split</ID>
+    <ID>CyclomaticComplexMethod:Summarizer.kt:Summarizer$private fun terms: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:Times.kt:Times$fun parse: ParsedTime?</ID>
+    <ID>CyclomaticComplexMethod:Times.kt:Times$private fun resolve: ParsedTime?</ID>
+    <ID>LongMethod:LexiconTest.kt:LexiconTest$@Test fun requiredWordsNeverRejectAMatch</ID>
+    <ID>LongMethod:Requirements.kt:Requirements$fun of: List&lt;List&lt;String&gt;&gt;</ID>
+    <ID>LongMethod:Times.kt:Times$fun parse: ParsedTime?</ID>
+    <ID>MagicNumber:Arithmetic.kt:Arithmetic.Parser$3</ID>
+    <ID>MagicNumber:Dates.kt:Dates$3</ID>
+    <ID>MagicNumber:Numbers.kt:Numbers$9</ID>
+    <ID>MagicNumber:Times.kt:Times$3</ID>
+    <ID>ReturnCount:SourceCheck.kt:SourceWords$fun unsupported: String?</ID>
+    <ID>SwallowedException:Arithmetic.kt:Arithmetic$e: ArithmeticException</ID>
+    <ID>SwallowedException:Dates.kt:Dates$e: DateTimeException</ID>
+    <ID>ThrowsCount:Arithmetic.kt:Arithmetic.Parser$private fun power: Value</ID>
+    <ID>ThrowsCount:Arithmetic.kt:Arithmetic.Parser$private fun primary: Value</ID>
+  </CurrentIssues>
+</SmellBaseline>

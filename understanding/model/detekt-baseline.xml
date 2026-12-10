@@ -1,0 +1,46 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:Json.kt:Json$private fun string: String</ID>
+    <ID>CyclomaticComplexMethod:ModelUnderstanding.kt:ModelUnderstanding$private fun decide: Verdict</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x09</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x1680</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x20</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2000</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x20000</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x200A</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2028</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2029</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x202F</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x205F</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x21</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2A6DF</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2A700</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2B73F</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2B740</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2B81F</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2B920</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2CEAF</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2F800</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x2FA1F</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x3000</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x3400</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x3A</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x40</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x4DBF</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x4E00</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x5B</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x60</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x7B</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x7E</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x85</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0x9FFF</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0xA0</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0xF900</ID>
+    <ID>MagicNumber:WordPiece.kt:WordPiece.Companion$0xFAFF</ID>
+    <ID>SwallowedException:CorrectionFile.kt:CorrectionFile$e: EOFException</ID>
+    <ID>SwallowedException:CorrectionFile.kt:CorrectionFile$e: IOException</ID>
+    <ID>TooManyFunctions:ModelUnderstanding.kt:ModelUnderstanding : UnderstandingCloseable</ID>
+  </CurrentIssues>
+</SmellBaseline>

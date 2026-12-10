@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:AppActionHandlerTest.kt:AppActionHandlerTest$"Your apps can:\n• Add to shopping list (Shopping)\n• Open the shopping list (Shopping)"</ID>
+    <ID>ReturnCount:QuickReplyHandler.kt:QuickReplyHandler$override suspend fun execute: IntentOutcome</ID>
+    <ID>SwallowedException:ActionPerformer.kt:e: RemoteException</ID>
+    <ID>SwallowedException:ActionStore.kt:ActionStore$e: JSONException</ID>
+    <ID>SwallowedException:BinderModule.kt:BinderModule$e: PackageManager.NameNotFoundException</ID>
+    <ID>SwallowedException:SignalNotifications.kt:AndroidSignalNotifier$e: SecurityException</ID>
+    <ID>SwallowedException:SignalStore.kt:SignalStore$e: JSONException</ID>
+    <ID>SwallowedException:VocabularyStore.kt:VocabularyStore$e: JSONException</ID>
+    <ID>TooGenericExceptionCaught:LiveProviders.kt:LiveProviders$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:SignalReceiver.kt:SignalReceiver$e: RuntimeException</ID>
+    <ID>TooManyFunctions:BinderModule.kt:BinderModule</ID>
+    <ID>TooManyFunctions:LiveProviders.kt:LiveProviders : ContextWarmUpContextReadinessActionPerformer</ID>
+    <ID>TooManyFunctions:SignalStore.kt:SignalStore : SignalLog</ID>
+  </CurrentIssues>
+</SmellBaseline>

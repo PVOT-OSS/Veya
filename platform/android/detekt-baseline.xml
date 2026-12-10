@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ShortcutsXml.kt:ShortcutsXml$id == null || label == null || !enabled || intents.isEmpty()</ID>
+    <ID>CyclomaticComplexMethod:InstalledShortcuts.kt:InstalledShortcuts$@Synchronized fun read: List&lt;AppDeclared&gt;</ID>
+    <ID>LoopWithTooManyJumpStatements:InstalledShortcuts.kt:InstalledShortcuts$for</ID>
+    <ID>MagicNumber:CalendarEvents.kt:AndroidCalendarEvents$3</ID>
+    <ID>SwallowedException:ActivityLauncher.kt:ActivityLauncher$e: ActivityNotFoundException</ID>
+    <ID>SwallowedException:TorchHandler.kt:TorchHandler$e: CameraAccessException</ID>
+    <ID>TooGenericExceptionCaught:AppShortcutHandler.kt:AppShortcutHandler$e: RuntimeException</ID>
+  </CurrentIssues>
+</SmellBaseline>

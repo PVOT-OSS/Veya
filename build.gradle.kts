@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import dev.detekt.gradle.extensions.DetektExtension
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
@@ -10,6 +12,19 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt) apply false
+}
+
+val composeRules = libs.detekt.compose
+
+subprojects {
+    pluginManager.apply("dev.detekt")
+    extensions.configure<DetektExtension> {
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        buildUponDefaultConfig = true
+        baseline = file("detekt-baseline.xml")
+    }
+    dependencies { add("detektPlugins", composeRules) }
 }
 
 val generated = listOf("**/build/**", ".gradle/**", ".kotlin/**", ".claude/**", ".idea/**")

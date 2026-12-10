@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Detekt's defaults, with what Veya's code style decides differently.
+style:
+  # Guard clauses ("?: return null") and break/continue in allocation-free loops are Veya's style.
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
+  LoopWithTooManyJumpStatements:
+    maxJumpCount: 3
+  MaxLineLength:
+    maxLineLength: 100 # ktfmt's kotlinlang width
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ["Composable", "Test"]
+
+Compose:
+  ModifierMissing:
+    active: true

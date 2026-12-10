@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:CapabilityCommand.kt:CapabilityCommand$override suspend fun execute: IntentOutcome</ID>
+    <ID>CyclomaticComplexMethod:ContactCommands.kt:ContactCommand$private fun open: IntentOutcome</ID>
+    <ID>CyclomaticComplexMethod:EmailCommand.kt:EmailCommand$override suspend fun execute: IntentOutcome</ID>
+    <ID>LargeClass:CapabilityCommandsTest.kt:CapabilityCommandsTest</ID>
+    <ID>MagicNumber:Contacts.kt:AndroidContacts$3</ID>
+    <ID>MagicNumber:Contacts.kt:AndroidContacts$4</ID>
+    <ID>MatchingDeclarationName:ContactCommands.kt:ContactCommand : IntentHandler</ID>
+    <ID>MaxLineLength:CapabilityCommandsTest.kt:CapabilityCommandsTest$"Opening Mail with an email to Sam Lee (Sam.Lee@example.com, from your contacts) ready to send."</ID>
+    <ID>ReturnCount:ContactCommands.kt:ContactCommand$override suspend fun execute: IntentOutcome</ID>
+    <ID>SwallowedException:AppRouter.kt:AppRouter$e: ActivityNotFoundException</ID>
+    <ID>SwallowedException:AppRouter.kt:AppRouter$e: SecurityException</ID>
+    <ID>SwallowedException:CalendarSource.kt:CalendarSource$e: SecurityException</ID>
+    <ID>SwallowedException:ContactsSource.kt:ContactsSource$e: SecurityException</ID>
+    <ID>SwallowedException:PhoneSearchHandler.kt:PhoneSearchHandler$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:PhoneSearchHandler.kt:PhoneSearchHandler$e: RuntimeException</ID>
+  </CurrentIssues>
+</SmellBaseline>
