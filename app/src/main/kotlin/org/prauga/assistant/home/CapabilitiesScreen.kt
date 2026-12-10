@@ -3,39 +3,37 @@
 
 package org.prauga.assistant.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
+import org.prauga.assistant.apps.AppIcon
 import org.prauga.assistant.capabilities.Capability
 
 /**
@@ -115,59 +113,51 @@ private fun CapabilitySheet(
         onDismissRequest = onDismiss,
         title = tile?.let { stringResource(it.capability.label) },
     ) {
-        val example = tile?.example?.let { stringResource(it) }
-        if (example != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = PvotSpacing.L),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.home_capability_example, example),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { onTry(example) }) {
-                    Text(stringResource(R.string.home_capability_try))
-                }
-            }
-        }
-        tile?.apps?.forEach { app ->
-            val chosen = app == tile.preferred
-            Row(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = ROW_MIN_HEIGHT)
-                    .selectable(
-                        selected = chosen,
-                        role = Role.RadioButton,
-                        onClick = { onChoose(tile.capability, app) },
-                    )
-                    .padding(horizontal = PvotSpacing.L),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    app.label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                val note =
-                    when {
-                        chosen -> R.string.home_capability_sheet_chosen
-                        tile.preferred == null && app.label == tile.defaultApp ->
-                            R.string.home_capability_sheet_default
-                        else -> null
+        if (tile == null) return@PvotBottomSheet
+        val example = tile.example?.let { stringResource(it) }
+        Column(
+            Modifier.fillMaxWidth().padding(PvotSpacing.L),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
+        ) {
+            if (example != null) {
+                PvotListGroup {
+                    item {
+                        PvotPreferenceRow(
+                            title = stringResource(R.string.home_capability_example, example),
+                            value = stringResource(R.string.home_capability_try),
+                            onClick = { onTry(example) },
+                        )
                     }
-                note?.let {
-                    Text(
-                        stringResource(it),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                }
+            }
+            PvotListGroup {
+                tile.apps.forEach { app ->
+                    item { AppRow(tile, app) { onChoose(tile.capability, app) } }
                 }
             }
         }
-        Spacer(Modifier.size(PvotSpacing.L))
     }
+}
+
+@Composable
+private fun AppRow(tile: CapabilityTile, app: AppChoice, onClick: () -> Unit) {
+    val chosen = app == tile.preferred
+    val note =
+        when {
+            chosen -> R.string.home_capability_sheet_chosen
+            tile.preferred == null && app.label == tile.defaultApp ->
+                R.string.home_capability_sheet_default
+            else -> null
+        }
+    PvotListRow(
+        title = app.label,
+        supportingText = note?.let { stringResource(it) },
+        leading = { AppIcon(app.packageName) },
+        trailing = { RadioButton(selected = chosen, onClick = null) },
+        onClick = onClick,
+        selected = chosen,
+        modifier = Modifier.semantics { role = Role.RadioButton },
+    )
 }
 
 @Composable
@@ -178,5 +168,3 @@ private fun Hint(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
-
-private val ROW_MIN_HEIGHT = 48.dp
