@@ -174,8 +174,10 @@ class QuickReplyHandler(
         )
     }
 
-    /** Asks whose message to reply to when [who] fits several, newest first. */
-    /** Asks which person was meant; a reply the user already worded travels with the choice. */
+    /**
+     * Asks whose message to reply to when [who] fits several, newest first; a reply the user
+     * already worded travels with the choice.
+     */
     private fun whose(who: String, body: String?, messages: List<ContextItem>): IntentOutcome =
         IntentOutcome.Choices(
             context.getString(R.string.reply_several, who),

@@ -77,7 +77,6 @@ sealed interface IntentOutcome {
 
     data class Failed(val text: String) : IntentOutcome
 
-    /** [text], then [question] with [options] for the user to pick from. */
     data class Choices(val text: String, val question: String, val options: List<IntentOption>) :
         IntentOutcome
 }

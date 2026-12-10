@@ -13,7 +13,6 @@ import org.prauga.assistant.context.ValueCandidate
 import org.prauga.assistant.context.ValueChoice
 import org.prauga.assistant.context.ValueResolver
 
-/** One phone number of one contact. */
 data class ContactPhone(
     val contactId: Long,
     val name: String,
@@ -22,7 +21,6 @@ data class ContactPhone(
     val mobile: Boolean,
 )
 
-/** One email address of one contact. */
 data class ContactEmail(
     val contactId: Long,
     val name: String,

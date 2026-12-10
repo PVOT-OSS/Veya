@@ -163,7 +163,6 @@ private constructor(
         }
     }
 
-    /** The cards' verdict on the request in [embedding]. */
     private fun decide(index: ActionIndex, writes: Float, utterance: Utterance): Verdict {
         val n = index.size
         if (scores.size < n) scores = FloatArray(n)

@@ -10,7 +10,6 @@ plugins {
     alias(libs.plugins.dependency.guard)
 }
 
-// Every library the release ships is listed in app/dependencies; a change must update the list.
 dependencyGuard { configuration("releaseRuntimeClasspath") }
 
 android {

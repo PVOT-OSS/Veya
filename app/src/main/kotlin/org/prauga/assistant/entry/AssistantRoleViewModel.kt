@@ -49,7 +49,6 @@ constructor(
         }
     }
 
-    /** True when Veya holds the role. */
     private suspend fun check(): Boolean {
         val held = withContext(io) { role.isHeld() }
         current.value = AssistantRoleUiState(checked = true, held = held)

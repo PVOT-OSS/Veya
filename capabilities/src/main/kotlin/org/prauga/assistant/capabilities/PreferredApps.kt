@@ -31,7 +31,6 @@ class PreferredApps(private val preferences: SharedPreferences) {
         editor.apply()
     }
 
-    /** Goes back to the system default for every capability. */
     fun clear() {
         state.value = emptyMap()
         preferences.edit().clear().apply()

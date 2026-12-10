@@ -13,10 +13,6 @@ please | could you | can you | would you | i want to | i'd like to
 [words utterance.wake]   # dropped only at the start, so names like Veya survive
 hey veya | ok veya | okay veya | veya
 
-# ---------------------------------------------------------------------------------------------
-# Numbers
-# ---------------------------------------------------------------------------------------------
-
 [values number]
 zero = 0
 one = 1
@@ -64,10 +60,6 @@ seventy = 70
 eighty = 80
 ninety = 90
 
-# ---------------------------------------------------------------------------------------------
-# Durations
-# ---------------------------------------------------------------------------------------------
-
 [values duration.unit]   # seconds
 second = 1
 seconds = 1
@@ -102,10 +94,6 @@ of | an | a
 
 [words duration.and.half]   # after a unit: "two hours and a half"
 a half
-
-# ---------------------------------------------------------------------------------------------
-# Times and dates
-# ---------------------------------------------------------------------------------------------
 
 [words time.filler]
 at | on | for | by | the | this | o'clock | oclock | in the
@@ -160,10 +148,6 @@ sept = 9
 tues = 2
 thur = 4
 thurs = 4
-
-# ---------------------------------------------------------------------------------------------
-# Device
-# ---------------------------------------------------------------------------------------------
 
 [intent device.battery]
 0.95 ((what's|what is|how much|show|check)( is)? )?((my|the) )?(phone )?battery( (level|percentage|status|life|charge))?( (left|remaining|now))?
@@ -221,10 +205,6 @@ find hub | find my device | find my mobile | find my phone
 0.9 {label=<shortcut.label>} (in|on|with|using|from) {app=<shortcut.app>}( app)?
 0.9 (open |use |launch )?{app=<shortcut.app>}( app)?( and| to)? {label=<shortcut.label>}
 0.7 (open )?{label=<shortcut.label>}
-
-# ---------------------------------------------------------------------------------------------
-# Settings pages
-# ---------------------------------------------------------------------------------------------
 
 [intent settings.open]
 0.95 ((open|show|go to) )?(the )?(system )?settings
@@ -685,10 +665,6 @@ ago | before today
 [intent date.which]
 0.95 what (date|day)( of the week)?( is it| will it be| was it| is| was| falls on)? {subject}
 0.95 when is {subject}
-
-# ---------------------------------------------------------------------------------------------
-# The phone's calendars
-# ---------------------------------------------------------------------------------------------
 
 [intent calendar.next]
 0.95 (what's|what is|when is|when's)( my)? next (meeting|event|appointment|call)

@@ -17,7 +17,6 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import timber.log.Timber
 
-/** What one launchable app declares, kept only where Veya may start it. */
 data class AppDeclared(
     val packageName: String,
     val label: String,

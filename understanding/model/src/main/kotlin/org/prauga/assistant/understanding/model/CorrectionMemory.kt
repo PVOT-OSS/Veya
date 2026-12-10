@@ -49,7 +49,6 @@ class CorrectionMemory(
     @Volatile private var byText: Map<String, Correction> = emptyMap()
     private val learned = MutableStateFlow(0)
 
-    /** How many corrections Veya keeps. */
     val count: StateFlow<Int> = learned.asStateFlow()
 
     /** Every correction, oldest first. */
@@ -105,7 +104,6 @@ class CorrectionMemory(
             use(kept.takeLast(capacity))
         }
 
-    /** Forgets every correction. */
     fun forget() = synchronized(lock) { use(emptyList()) }
 
     /**

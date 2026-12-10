@@ -19,7 +19,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: Veya
-      # Veya builds the SDK from its own repository checked out beside it.
       - uses: actions/checkout@v4
         with:
           repository: PVOT-OSS/Veya-sdk

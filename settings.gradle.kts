@@ -63,7 +63,7 @@ include(":benchmarks")
 
 include(":quality:konsist")
 
-// The SDK lives in its own Apache-2.0 repository, checked out next to this one.
+// The SDK lives in its own Apache-2.0 repository.
 includeBuild(providers.gradleProperty("veyaSdkDir").orElse("../Veya-sdk").get()) {
     dependencySubstitution {
         substitute(module("org.prauga.assistant:assistant-sdk")).using(project(":sdk"))

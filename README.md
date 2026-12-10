@@ -44,8 +44,7 @@ use it to write more naturally; Veya works fully without one.
 **Preferred apps.** The home screen lists each capability and the apps that can do it. Pick one and
 Veya uses it for that kind of request; naming an app in the request ("play jazz in VLC") still wins.
 
-Veya opens other apps with your request filled in. It does not place calls, send texts or send
-email by itself: you confirm in the app it opens.
+Veya does not place calls, send texts or send email by itself: you confirm in the app it opens.
 
 ## Privacy
 
@@ -59,8 +58,8 @@ See [PrivacyPolicy.md](PrivacyPolicy.md) for the full policy and every permissio
 
 ## Building
 
-Requirements: JDK 21, the Android SDK (set `sdk.dir` in `local.properties` or `ANDROID_HOME`) and
-a checkout of [Veya-sdk](https://github.com/PVOT-OSS/Veya-sdk) next to this one. Veya builds the SDK
+Requirements: JDK 21, the Android SDK and a checkout of
+[Veya-sdk](https://github.com/PVOT-OSS/Veya-sdk) next to this one. Veya builds the SDK
 from that checkout as an included build, in place of `org.prauga.assistant:assistant-sdk`:
 
 ```sh
@@ -69,8 +68,7 @@ git clone https://github.com/PVOT-OSS/Veya-sdk
 cd Veya
 ```
 
-To use a checkout elsewhere, pass `-PveyaSdkDir=/path/to/Veya-sdk` (or set it in
-`~/.gradle/gradle.properties`).
+To use a checkout elsewhere, pass `-PveyaSdkDir=/path/to/Veya-sdk`.
 
 ```sh
 ./gradlew assembleDebug assembleRelease testDebugUnitTest test lintDebug
@@ -95,13 +93,13 @@ The debug build installs as `org.prauga.assistant.dev` next to a release build.
 | `:intent-engine` | Utterance normalisation, pattern matching with confidence, ambiguity and missing details |
 | `:assistant-core` | Turns a message into assistant events; conversation store contract |
 | `:memory-engine` | Room database: conversations and the index of data connected apps share |
-| `:quality:konsist` | Tests for Veya's code rules (imports, logging, naming) |
 | `:context-engine` | Asks connected apps for context, with grants, sensitivity limits and time limits |
 | `:capabilities` | Discovers what installed apps can do, the preferred app for each, and the commands handed to them (including calls and texts to contacts) |
 | `:platform:android` | On-phone answers: battery, flashlight, opening apps and settings, time, date, device info, calculator, unit conversions, date maths, calendar |
 | `:platform:binder` | The service connected apps register with, live providers and their vocabulary |
 | `:inference:api`, `:inference:litert` | Optional on-device language model support (LiteRT-LM) |
 | `:benchmarks` | Latency harness for understanding and context queries |
+| `:quality:konsist` | Tests for Veya's code rules (imports, logging, naming) |
 
 Every word Veya understands lives in `understanding/src/main/resources/org/prauga/assistant/understanding/lexicon/`;
 the Kotlin code is language-free. Replies come from Android string resources.

@@ -10,7 +10,7 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 
 ## 0.3.0 — unreleased (versionCode 300)
 
-The first release of Veya: an on-device, command-first assistant with no internet permission.
+First release.
 
 ### Understanding
 - Requests are classified on the phone with confidence scores. Veya asks which meaning you wanted

@@ -25,7 +25,6 @@ sealed interface ActionRun {
     /** The app did not let Veya run it. */
     data object Refused : ActionRun
 
-    /** The app did not answer in time. */
     data object TimedOut : ActionRun
 
     /** The app is not installed, not reachable, or went away mid-request. */

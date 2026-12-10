@@ -5,7 +5,6 @@ package org.prauga.assistant.platform.android.shortcuts
 
 import org.xmlpull.v1.XmlPullParser
 
-/** One intent a shortcut or capability starts. */
 data class DeclaredIntent(
     val action: String?,
     val targetPackage: String?,
@@ -20,7 +19,6 @@ data class DeclaredIntent(
 /** A capability parameter: [name] as the capability calls it, [key] as the intent carries it. */
 data class DeclaredParameter(val name: String, val key: String, val required: Boolean)
 
-/** A static shortcut from an app's `shortcuts.xml`. */
 data class DeclaredShortcut(val id: String, val label: String, val intents: List<DeclaredIntent>)
 
 /** An App Actions capability, with the app's own example requests when it gives them. */

@@ -5,8 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Play Console permission declarations (drafts)
 
-Drafts for Veya 0.3.0 (`org.prauga.assistant`, versionCode 300). Paste them where the Play Console
-asks; adjust wording to the field limits.
+Drafts for Veya 0.3.0 (`org.prauga.assistant`, versionCode 300).
 
 Veya's release APK requests only: `READ_CONTACTS`, `READ_CALENDAR`, `SET_ALARM`, `POST_NOTIFICATIONS`
 (quiet notes from connected apps, off until the user turns them on per app), its own
@@ -60,10 +59,6 @@ any policy follow-up.
 **User-initiated:** yes, only in response to a question the user typed.
 
 ## Package visibility (`<queries>`)
-
-Veya does not use `QUERY_ALL_PACKAGES`. It declares intent `<queries>` for standard Android
-actions so it can show which installed apps can do each task and hand requests to the one the user
-chooses.
 
 **Justification text:**
 
