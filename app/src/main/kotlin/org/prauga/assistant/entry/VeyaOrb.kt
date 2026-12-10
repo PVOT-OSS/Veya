@@ -64,7 +64,11 @@ fun VeyaOrb(level: Float, active: Boolean, modifier: Modifier = Modifier) {
             val blob =
                 radius * (BLOB + BLOB_VOICE * voice + BREATH * sin(breath * PI.toFloat() + i))
             drawCircle(
-                Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), at, blob),
+                Brush.radialGradient(
+                    listOf(color.copy(alpha = BLOB_ALPHA), color.copy(alpha = 0f)),
+                    at,
+                    blob,
+                ),
                 blob,
                 at,
                 blendMode = BlendMode.Plus,
@@ -117,7 +121,7 @@ private fun rememberAnimationsOff(): Boolean {
     }
 }
 
-private val COLORS = listOf(Color(0xFFC9C3FF), Color(0xFFA398FF), Color(0xFF5A4BFF))
+private val COLORS = listOf(Color(0xFFC9C3FF), Color(0xFFE58CFF), Color(0xFF5A4BFF))
 private val VIOLET = Color(0xFF7B6CFF)
 private val GLOW_HEIGHT = 140.dp
 private const val FULL_TURN = 360f
@@ -126,9 +130,12 @@ private const val TURN_MILLIS = 9_000
 private const val BREATH_MILLIS = 2_400
 private const val HALO_ALPHA = 0.45f
 private const val GLOW_ALPHA = 0.55f
-private const val SPREAD = 0.16f
+private const val SPREAD = 0.26f
 private const val SPREAD_VOICE = 0.22f
 private const val BLOB = 0.52f
 private const val BLOB_VOICE = 0.28f
 private const val BREATH = 0.04f
+
+/** Low enough that three blobs adding up stay coloured instead of burning white. */
+private const val BLOB_ALPHA = 0.55f
 private const val STILL_BREATH = 0.5f
