@@ -78,7 +78,7 @@ constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                ConversationUiState(),
+                ConversationUiState(voice = session.value.voice),
             )
 
     fun onEvent(event: ConversationEvent) {

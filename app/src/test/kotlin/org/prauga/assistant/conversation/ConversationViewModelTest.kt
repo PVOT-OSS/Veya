@@ -121,6 +121,11 @@ class ConversationViewModelTest {
         }
 
     @Test
+    fun knowsVoiceIsAvailableBeforeTheFirstUpdate() {
+        assertTrue(viewModel().state.value.voice.available)
+    }
+
+    @Test
     fun speechShowsLiveAndTheFinalResultIsSubmittedLikeTypedText() =
         runTest(dispatcher) {
             val vm = viewModel()
