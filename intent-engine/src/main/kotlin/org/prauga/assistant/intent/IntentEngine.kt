@@ -10,6 +10,7 @@ class IntentEngine(
     private val acceptThreshold: Float = DEFAULT_ACCEPT_THRESHOLD,
     private val ambiguityMargin: Float = DEFAULT_AMBIGUITY_MARGIN,
     private val understanding: Understanding = Understanding.NONE,
+    private val followUps: FollowUps = FollowUps.NONE,
 ) {
     private val handlers: List<IntentHandler> = handlers.filter {
         it.descriptor.supports(gate.sdkInt)
@@ -46,6 +47,53 @@ class IntentEngine(
             }
             Verdict.Abstain -> Resolution.NoMatch
         }
+    }
+
+    /**
+     * [text] said just after [last] ran. A follow-up ("make it 15", "no, dad") runs [last] again
+     * with the new value in the one detail whose parser reads it, or asks which when several do. A
+     * value that is a request of its own runs that; when no detail reads the value, [text] is read
+     * on its own, and failing that Veya asks for the detail again.
+     */
+    fun follow(text: String, last: IntentMatch): Resolution {
+        val said = followUps.read(Utterance(text, fillers)) ?: return resolve(text)
+        val own = resolve(said.value, consult = false)
+        if (own != Resolution.NoMatch) return own
+        val handler =
+            handlers.firstOrNull { it.descriptor.id == last.intentId } ?: return resolve(text)
+        val parameters = handler.descriptor.parameters
+        val known =
+            (parameters.map { it.name } +
+                    last.entities.keys.filterNot { it.startsWith(ACTION_ENTITY) })
+                .distinct()
+        // Free text such as a message reads anything, so only a follow-up that names it fills it.
+        val verbatim = parameters.filter { it.verbatim }.map { it.name }.toSet()
+        val slots =
+            said.slot?.let { listOfNotNull(it.takeIf(known::contains)) } ?: (known - verbatim)
+        val fits = slots.mapNotNull { slot ->
+            val previous = last.entities[slot]
+            listOfNotNull(said.value, previous?.let { followUps.renumber(it, said.value) })
+                .firstNotNullOfOrNull { value ->
+                    IntentMatch(last.intentId, 1f, last.entities + (slot to value))
+                        .takeIf(handler::reads)
+                }
+        }
+        return when (fits.size) {
+            0 ->
+                resolve(text).takeUnless { it == Resolution.NoMatch } ?: again(handler, last, slots)
+            1 -> check(Candidate(handler, fits.single()))
+            else -> Resolution.Ambiguous(fits.map { Candidate(handler, it) })
+        }
+    }
+
+    private fun again(handler: IntentHandler, last: IntentMatch, slots: List<String>): Resolution {
+        val parameter =
+            handler.descriptor.parameters.firstOrNull { it.name in slots && it.question != null }
+                ?: return Resolution.NoMatch
+        return Resolution.MissingParameter(
+            Candidate(handler, last.copy(entities = last.entities - parameter.name)),
+            parameter,
+        )
     }
 
     private fun byRules(utterance: Utterance): Resolution {

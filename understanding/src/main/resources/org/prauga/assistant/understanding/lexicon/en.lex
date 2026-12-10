@@ -984,6 +984,20 @@ what | who | where | when | which | how | why
 0.95 call {relation=me} (?!<me.not.name>\b){value=[\p{L}'-]+(?: [\p{L}'-]+)?}
 
 # ---------------------------------------------------------------------------------------------
+# Follow-ups: change the action Veya just ran. {value} goes in whichever detail its parsers read;
+# any other slot names the detail it fills.
+# ---------------------------------------------------------------------------------------------
+
+[intent follow.up]
+0.95 (?:make it|make that|change it to|change that to|set it to|set it for) {value}
+0.95 (?:and|what about|how about) (?:for |on )?{value}
+0.95 no,? {value} instead
+0.95 no,? {value}
+0.95 (?:instead|actually),? {value}
+0.95 {value} instead
+0.95 (?:say|saying|tell (?:him|her|them)) {body}
+
+# ---------------------------------------------------------------------------------------------
 # Action cards: how each built-in action reads to the on-device model. `says` is its name,
 # `slot <name>: <kind>` the kind of one of its phrases' slots (text when not given), `example` a
 # request that means it, with `{slot}` where a slot's value goes. Kinds: text, number, duration,
