@@ -17,6 +17,7 @@ import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.R
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.understanding.Phrase
 import timber.log.Timber
 
 /**
@@ -100,20 +101,71 @@ class AppCapabilityHandler(
             apps
                 .flatMap { app -> app.actions.capabilities.map { Declared(app, it) } }
                 .groupBy { it.capability.name }
-        return byName.mapNotNull { (name, declared) ->
+        val builtIn = byName.mapNotNull { (name, declared) ->
             if (name !in lexicon.intentIds) return@mapNotNull null
             val labels = declared.map { normal(it.app.label) }.filter { it.isNotEmpty() }
             val phrases = lexicon.phrases(name, mapOf(APPS to labels.distinct()))
             Kind(name, PatternMatcher.from(ID, phrases), declared)
         }
+        val custom =
+            byName.values.flatten().mapNotNull { declared ->
+                if (declared.capability.name in lexicon.intentIds) return@mapNotNull null
+                val phrases = declared.capability.queryPatterns.flatMap { phrases(it, declared) }
+                if (phrases.isEmpty()) null
+                else
+                    Kind(
+                        declared.capability.name,
+                        PatternMatcher.from(ID, phrases),
+                        listOf(declared),
+                    )
+            }
+        return builtIn + custom
+    }
+
+    /**
+     * Rules from one of an app's own example requests, where `$name` stands for a parameter: alone
+     * it sits below Veya's own phrases, and naming the app after it lifts it above them.
+     */
+    private fun phrases(query: String, declared: Declared): List<Phrase> {
+        if (query.isBlank()) return emptyList()
+        val slots = ArrayList<String>()
+        val body = StringBuilder()
+        var at = 0
+        for (parameter in PARAMETER.findAll(query)) {
+            body.append(literal(query.substring(at, parameter.range.first)))
+            val name = slot(parameter.value.drop(1))
+            slots += name
+            body.append("(?<").append(name).append(">.+?)")
+            at = parameter.range.last + 1
+        }
+        body.append(literal(query.substring(at)))
+        val links = lexicon.words(LINKS).joinToString("|") { Regex.escape(it) }
+        val app = Regex.escape(normal(declared.app.label))
+        return listOf(
+            Phrase(Regex("$body (?:$links) (?<$APP>$app)"), NAMED, slots + APP),
+            Phrase(Regex(body.toString()), ALONE, slots),
+        )
     }
 
     private fun normal(text: String): String = Utterance(text).normalized
+
+    /** [text] as the request will read once normalised, keeping the spaces around a parameter. */
+    private fun literal(text: String): String {
+        val words = normal(text)
+        if (words.isEmpty()) return if (text.isBlank() && text.isNotEmpty()) " " else ""
+        val lead = if (text.first().isWhitespace()) " " else ""
+        val trail = if (text.last().isWhitespace()) " " else ""
+        return Regex.escape(lead + words + trail)
+    }
 
     companion object {
         const val ID = "app.capability"
         private const val APP = "app"
         private const val APPS = "capability.app"
+        private const val LINKS = "capability.link"
+        private const val NAMED = 0.9f
+        private const val ALONE = 0.75f
+        private val PARAMETER = Regex("""\$[A-Za-z][A-Za-z0-9.]*""")
         const val APP_ENTITY = IntentEngine.ACTION_ENTITY + "app"
         const val CAPABILITY_ENTITY = IntentEngine.ACTION_ENTITY + "capability"
 

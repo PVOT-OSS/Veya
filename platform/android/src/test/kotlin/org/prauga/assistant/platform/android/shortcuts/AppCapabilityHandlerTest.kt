@@ -115,4 +115,30 @@ class AppCapabilityHandlerTest {
         assertEquals("thingName", AppCapabilityHandler.slot("thing.name"))
         assertEquals("feature", AppCapabilityHandler.slot("feature"))
     }
+
+    @Test
+    fun understandsAnAppsOwnExampleRequests() = runBlocking {
+        val order =
+            DeclaredCapability(
+                "custom.actions.intent.ORDER_DRINK",
+                listOf(
+                    DeclaredIntent(
+                        null,
+                        null,
+                        null,
+                        null,
+                        "cafe://order{?d}",
+                        listOf(DeclaredParameter("drink", "d", required = false)),
+                    ),
+                ),
+                queryPatterns = listOf("Order a ${'$'}drink!", ""),
+            )
+        val veya = handler(app("org.cafe", "Cafe", order))
+        assertEquals(0.9f, veya.find("order a latte on cafe")?.confidence)
+        val alone = requireNotNull(veya.find("order a flat white"))
+        assertEquals(0.75f, alone.confidence)
+        veya.execute(alone)
+        assertEquals("cafe://order?d=flat%20white", launched.single().dataString)
+        assertNull(veya.find("order pizza"))
+    }
 }

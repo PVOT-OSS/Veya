@@ -202,6 +202,9 @@ find hub | find my device | find my mobile | find my phone
 # App Actions other apps declare, one section per built-in intent. A slot is named after the
 # intent's parameter without dots ("exercise.name" is {exerciseName}); <capability.app> holds the
 # apps that declare the intent. Without an app named, a phrase sits below Veya's own.
+[words capability.link]   # joins an app's own example request to the app's name
+in | on | with | using
+
 [intent actions.intent.START_EXERCISE]
 0.9 (start|begin|track)( a| an| my)?( {exerciseName})? (workout|session|exercise|activity) (in|on|with|using) {app=<capability.app>}( app)?
 0.9 (start|begin|track)( a| an| my)? {exerciseName} (in|on|with|using) {app=<capability.app>}( app)?
