@@ -54,6 +54,13 @@
     <string name="dismiss">Dismiss</string>
 
     <string name="action_apps">Apps</string>
+    <string name="action_menu">Menu</string>
+    <string name="capabilities_title">What I can do</string>
+    <string name="home_on_device">Here on your phone. Nothing leaves it.</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Still up?</string>
     <string name="action_speak">Speak</string>
     <string name="action_stop_listening">Stop listening</string>
     <string name="action_type_instead">Type instead</string>

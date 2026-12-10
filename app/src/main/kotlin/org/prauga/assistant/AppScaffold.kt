@@ -3,6 +3,8 @@
 
 package org.prauga.assistant
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.prauga.assistant.apps.AppDetailScreen
 import org.prauga.assistant.apps.AppsScreen
@@ -24,6 +28,8 @@ import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationViewModel
 import org.prauga.assistant.entry.Entry
 import org.prauga.assistant.history.HistoryScreen
+import org.prauga.assistant.home.CapabilitiesScreen
+import org.prauga.assistant.home.HomeNavigation
 import org.prauga.assistant.home.HomeScreen
 import org.prauga.assistant.knows.KnowsScreen
 import org.prauga.assistant.me.MyInformationScreen
@@ -45,6 +51,11 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
     var app by rememberSaveable { mutableStateOf<String?>(null) }
     var focusInput by rememberSaveable { mutableStateOf(false) }
     val open: (Screen) -> Unit = { stack = stack + it }
+    val context = LocalContext.current
+    val micAllowed = {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    }
     val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) else onExit() }
     BackHandler(enabled = stack.size > 1, onBack = back)
     LaunchedEffect(entry) {
@@ -74,19 +85,40 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
         when (stack.last()) {
             Screen.HOME ->
                 HomeScreen(
+                    HomeNavigation(
+                        onAsk = { text ->
+                            conversation.onEvent(ConversationEvent.NewConversation)
+                            draft = text
+                            focusInput = text == null
+                            open(Screen.ASK)
+                        },
+                        onAskNow = { text ->
+                            conversation.onEvent(ConversationEvent.NewConversation)
+                            conversation.onEvent(ConversationEvent.Submit(text))
+                            open(Screen.ASK)
+                        },
+                        onListen = {
+                            conversation.onEvent(ConversationEvent.NewConversation)
+                            if (micAllowed()) conversation.onEvent(ConversationEvent.StartListening)
+                            else focusInput = true
+                            open(Screen.ASK)
+                        },
+                        onShowCapabilities = { open(Screen.CAPABILITIES) },
+                        onShowApps = { open(Screen.APPS) },
+                        onShowHistory = { open(Screen.HISTORY) },
+                        onShowModel = { open(Screen.MODEL) },
+                        onShowPrivacy = { open(Screen.PRIVACY) },
+                        onShowVoice = { open(Screen.VOICE) },
+                    ),
+                )
+            Screen.CAPABILITIES ->
+                CapabilitiesScreen(
+                    onBack = back,
                     onAsk = { text ->
-                        draft = text
+                        conversation.onEvent(ConversationEvent.NewConversation)
+                        conversation.onEvent(ConversationEvent.Submit(text))
                         open(Screen.ASK)
                     },
-                    onOpenConversation = { id ->
-                        conversation.onEvent(ConversationEvent.Open(id))
-                        open(Screen.ASK)
-                    },
-                    onShowApps = { open(Screen.APPS) },
-                    onShowHistory = { open(Screen.HISTORY) },
-                    onShowModel = { open(Screen.MODEL) },
-                    onShowPrivacy = { open(Screen.PRIVACY) },
-                    onShowVoice = { open(Screen.VOICE) },
                 )
             Screen.ASK ->
                 ConversationScreen(
@@ -132,6 +164,7 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
 
 private enum class Screen {
     HOME,
+    CAPABILITIES,
     ASK,
     HISTORY,
     APPS,

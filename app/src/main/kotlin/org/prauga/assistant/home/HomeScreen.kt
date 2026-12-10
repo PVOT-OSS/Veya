@@ -3,392 +3,244 @@
 
 package org.prauga.assistant.home
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotBottomSheet
-import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
-import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
+import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import java.time.LocalTime
 import org.prauga.assistant.R
-import org.prauga.assistant.capabilities.Capability
-import org.prauga.assistant.core.ConversationSummary
-import org.prauga.assistant.entry.AssistantRoleCard
 import org.prauga.assistant.entry.AssistantRoleViewModel
+import org.prauga.assistant.entry.VeyaOrb
 import org.prauga.assistant.entry.rememberAssistantRoleRequest
 
+/** Where Veya waits: its orb, a greeting, a few things to try, and a way to ask or speak. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
-    onAsk: (draft: String?) -> Unit,
-    onOpenConversation: (String) -> Unit,
-    onShowApps: () -> Unit,
-    onShowHistory: () -> Unit,
-    onShowModel: () -> Unit,
-    onShowPrivacy: () -> Unit,
-    onShowVoice: () -> Unit,
+    navigation: HomeNavigation,
+    modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     role: AssistantRoleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val roleState by role.state.collectAsStateWithLifecycle()
     val makeAssistant = rememberAssistantRoleRequest(role)
-    var opened by rememberSaveable { mutableStateOf<Capability?>(null) }
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            PvotTopBar(
-                title = stringResource(R.string.app_name),
-                backdrop = null,
-                actions = {
-                    PvotTopBarAction(
-                        painterResource(R.drawable.ic_apps),
-                        stringResource(R.string.action_apps),
-                        onShowApps,
-                    )
-                    PvotTopBarAction(
-                        painterResource(R.drawable.ic_model),
-                        stringResource(R.string.action_model),
-                        onShowModel,
-                    )
-                    PvotTopBarAction(
-                        painterResource(R.drawable.ic_mic),
-                        stringResource(R.string.action_voice),
-                        onShowVoice,
-                    )
-                    PvotTopBarAction(
-                        painterResource(R.drawable.ic_history),
-                        stringResource(R.string.action_history),
-                        onShowHistory,
-                    )
-                    PvotTopBarAction(
-                        painterResource(R.drawable.ic_privacy),
-                        stringResource(R.string.action_privacy),
-                        onShowPrivacy,
-                    )
-                },
-            )
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(TILE_MIN_WIDTH),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = PvotSpacing.L,
-                        end = PvotSpacing.L,
-                        bottom = PILL_CLEARANCE,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-                verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-            ) {
-                fullWidth { OnDeviceLine() }
-                if (roleState.offer) fullWidth { AssistantRoleCard(makeAssistant) }
-                fullWidth { SectionTitle(stringResource(R.string.home_capabilities_title)) }
-                when {
-                    state.scanning ->
-                        fullWidth { Hint(stringResource(R.string.home_capabilities_scanning)) }
-                    state.capabilities.isEmpty() ->
-                        fullWidth { Hint(stringResource(R.string.home_capabilities_none)) }
-                    else ->
-                        items(state.capabilities, key = { it.capability.name }) { tile ->
-                            CapabilityCard(tile) { opened = tile.capability }
-                        }
-                }
-                fullWidth { SectionTitle(stringResource(R.string.home_connected_title)) }
-                fullWidth { ConnectedCard(state.connected, state.supported, onShowApps) }
-                if (state.recent.isNotEmpty()) {
-                    fullWidth { SectionTitle(stringResource(R.string.home_recent_title)) }
-                    items(state.recent, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) {
-                        conversation ->
-                        RecentRow(conversation) { onOpenConversation(conversation.id) }
-                    }
-                }
-            }
+    val tryThese =
+        remember(state.capabilities) {
+            state.capabilities.mapNotNull { it.example }.take(SUGGESTIONS)
         }
-        Box(
-            Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(PILL_CLEARANCE)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, MaterialTheme.colorScheme.background),
-                    ),
-                ),
-        )
-        AskPill({ onAsk(null) }, Modifier.align(Alignment.BottomCenter))
-    }
-    val sheetTile = state.capabilities.firstOrNull { it.capability == opened }
-    PvotBottomSheet(
-        visible = sheetTile != null,
-        onDismissRequest = { opened = null },
-        title = sheetTile?.let { stringResource(it.capability.label) },
-    ) {
-        val example = sheetTile?.example?.let { stringResource(it) }
-        if (example != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = PvotSpacing.L),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.home_capability_example, example),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    onClick = {
-                        opened = null
-                        onAsk(example)
-                    },
-                ) {
-                    Text(stringResource(R.string.home_capability_try))
-                }
-            }
-            Text(
-                stringResource(R.string.home_capability_apps_title),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
-            )
+    Column(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(PvotSpacing.L)) {
+            Spacer(Modifier.weight(1f))
+            HomeMenu(navigation)
         }
-        sheetTile?.apps?.forEach { app ->
-            val chosen = app == sheetTile.preferred
-            Row(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = ROW_MIN_HEIGHT)
-                    .selectable(
-                        selected = chosen,
-                        role = Role.RadioButton,
-                        onClick = { viewModel.choose(sheetTile.capability, app) },
-                    )
-                    .padding(horizontal = PvotSpacing.L),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    app.label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                val note =
-                    when {
-                        chosen -> R.string.home_capability_sheet_chosen
-                        sheetTile.preferred == null && app.label == sheetTile.defaultApp ->
-                            R.string.home_capability_sheet_default
-                        else -> null
-                    }
-                note?.let {
-                    Text(
-                        stringResource(it),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-        if (sheetTile != null && sheetTile.apps.size > 1) {
-            Text(
-                stringResource(R.string.home_capability_sheet_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
-            )
-        }
-        Spacer(Modifier.size(PvotSpacing.L))
-    }
-}
-
-private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) {
-    item(span = { GridItemSpan(maxLineSpan) }) { content() }
-}
-
-@Composable
-private fun OnDeviceLine() {
-    Row(Modifier.padding(bottom = PvotSpacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(DOT_SIZE),
-        ) {}
-        Spacer(Modifier.size(PvotSpacing.S))
-        Text(
-            stringResource(R.string.on_device_badge),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.size(PvotSpacing.S))
-        Text(
-            stringResource(R.string.on_device_detail),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = PvotSpacing.M),
-    )
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun CapabilityCard(tile: CapabilityTile, onClick: () -> Unit) {
-    PvotCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Column(
-            Modifier.padding(PvotSpacing.M),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = PvotSpacing.L),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                stringResource(tile.capability.verb),
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            tile.example?.let {
+            Presence(navigation.onListen)
+            Spacer(Modifier.size(HERO_GAP))
+            FlowRow(
+                horizontalArrangement =
+                    Arrangement.spacedBy(PvotSpacing.S, Alignment.CenterHorizontally),
+            ) {
+                tryThese.forEach { example ->
+                    val text = stringResource(example)
+                    SuggestionChip(
+                        onClick = { navigation.onAskNow(text) },
+                        label = { Text(text) },
+                    )
+                }
+            }
+            if (roleState.offer) {
+                TextButton(onClick = makeAssistant) {
+                    Text(stringResource(R.string.assistant_role_title))
+                }
+            }
+        }
+        AskBar(onAsk = { navigation.onAsk(null) }, onListen = navigation.onListen)
+    }
+}
+
+/**
+ * The orb, which starts listening when tapped, a greeting for the time of day and a privacy line.
+ */
+@Composable
+private fun Presence(onListen: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        VeyaOrb(
+            level = 0f,
+            active = false,
+            modifier =
+                Modifier.size(ORB_SIZE)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = stringResource(R.string.action_speak),
+                        onClick = onListen,
+                    ),
+        )
+        Spacer(Modifier.size(HERO_GAP))
+        Text(
+            stringResource(greeting(LocalTime.now())),
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.size(PvotSpacing.S))
+        Text(
+            stringResource(R.string.home_on_device),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Where the home screen leads. */
+class HomeNavigation(
+    val onAsk: (draft: String?) -> Unit,
+    val onAskNow: (String) -> Unit,
+    val onListen: () -> Unit,
+    val onShowCapabilities: () -> Unit,
+    val onShowApps: () -> Unit,
+    val onShowHistory: () -> Unit,
+    val onShowModel: () -> Unit,
+    val onShowPrivacy: () -> Unit,
+    val onShowVoice: () -> Unit,
+)
+
+/** One button for everything beyond asking: a sheet of where to go. */
+@Composable
+private fun HomeMenu(navigation: HomeNavigation) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) {
+        Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.action_menu))
+    }
+    val go: (() -> Unit) -> Unit = { target ->
+        open = false
+        target()
+    }
+    PvotBottomSheet(visible = open, onDismissRequest = { open = false }) {
+        PvotListGroup(Modifier.padding(PvotSpacing.L)) {
+            item {
+                MenuRow(R.string.capabilities_title, R.drawable.ic_ask) {
+                    go(navigation.onShowCapabilities)
+                }
+            }
+            item { MenuRow(R.string.action_apps, R.drawable.ic_apps) { go(navigation.onShowApps) } }
+            item {
+                MenuRow(R.string.action_history, R.drawable.ic_history) {
+                    go(navigation.onShowHistory)
+                }
+            }
+            item {
+                MenuRow(R.string.action_voice, R.drawable.ic_mic) { go(navigation.onShowVoice) }
+            }
+            item {
+                MenuRow(R.string.action_model, R.drawable.ic_model) { go(navigation.onShowModel) }
+            }
+            item {
+                MenuRow(R.string.action_privacy, R.drawable.ic_privacy) {
+                    go(navigation.onShowPrivacy)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(title: Int, icon: Int, onClick: () -> Unit) {
+    PvotPreferenceRow(
+        title = stringResource(title),
+        onClick = onClick,
+        icon = { Icon(painterResource(icon), contentDescription = null) },
+    )
+}
+
+@Composable
+private fun AskBar(onAsk: () -> Unit, onListen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(PvotSpacing.L),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+    ) {
+        Surface(
+            onClick = onAsk,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).heightIn(min = BAR_HEIGHT),
+        ) {
+            Box(contentAlignment = Alignment.CenterStart) {
                 Text(
-                    stringResource(R.string.home_capability_example, stringResource(it)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    stringResource(R.string.ask_pill),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = PvotSpacing.L),
                 )
             }
-            Text(
-                pluralStringResource(
-                    R.plurals.home_capability_apps,
-                    tile.apps.size,
-                    tile.apps.size,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                tile.preferred?.let { stringResource(R.string.home_capability_chosen, it.label) }
-                    ?: tile.defaultApp?.let { stringResource(R.string.home_capability_default, it) }
-                    ?: stringResource(R.string.home_capability_choose),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        }
+        FilledIconButton(onClick = onListen, modifier = Modifier.size(BAR_HEIGHT)) {
+            Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.action_speak))
         }
     }
 }
 
-@Composable
-private fun ConnectedCard(connected: Int, supported: Int, onClick: () -> Unit) {
-    PvotCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Text(
-            if (supported == 0) stringResource(R.string.home_connected_none)
-            else
-                pluralStringResource(
-                    R.plurals.home_connected_summary,
-                    supported,
-                    connected,
-                    supported,
-                ),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(PvotSpacing.L),
-        )
+private fun greeting(time: LocalTime): Int =
+    when (time.hour) {
+        in MORNING until AFTERNOON -> R.string.home_greeting_morning
+        in AFTERNOON until EVENING -> R.string.home_greeting_afternoon
+        in EVENING until NIGHT -> R.string.home_greeting_evening
+        else -> R.string.home_greeting_night
     }
-}
 
-@Composable
-private fun RecentRow(conversation: ConversationSummary, onClick: () -> Unit) {
-    PvotCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Text(
-            conversation.title,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(PvotSpacing.L),
-        )
-    }
-}
-
-@Composable
-private fun AskPill(onAsk: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onAsk,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier =
-            modifier
-                .navigationBarsPadding()
-                .padding(PvotSpacing.L)
-                .fillMaxWidth()
-                .heightIn(min = PILL_HEIGHT),
-    ) {
-        Row(
-            Modifier.padding(horizontal = PvotSpacing.L),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_send),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.size(PvotSpacing.M))
-            Text(
-                stringResource(R.string.ask_pill),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private val TILE_MIN_WIDTH = 160.dp
-private val PILL_HEIGHT = 56.dp
-private val PILL_CLEARANCE = 120.dp
-private val ROW_MIN_HEIGHT = 48.dp
-private val DOT_SIZE = 8.dp
+private const val SUGGESTIONS = 3
+private const val MORNING = 5
+private const val AFTERNOON = 12
+private const val EVENING = 17
+private const val NIGHT = 23
+private val ORB_SIZE = 200.dp
+private val HERO_GAP = 32.dp
+private val BAR_HEIGHT = 56.dp
