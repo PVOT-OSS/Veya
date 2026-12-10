@@ -66,7 +66,7 @@ class Assistant(
         val id = store.startConversation(title.take(TITLE_LENGTH), clock())
         screen = id to trimmed
         emit(AssistantEvent.TurnStarted(id))
-        emit(AssistantEvent.Offer(ordered(engines().offers(trimmed).map { it.toChoice() })))
+        emit(AssistantEvent.Offer(order.reorder(engines().offers(trimmed).map { it.toChoice() })))
     }
 
     fun submit(conversationId: String?, text: String): Flow<AssistantEvent> = flow {
@@ -99,7 +99,7 @@ class Assistant(
         val id = conversationId ?: store.startConversation(trimmed.take(TITLE_LENGTH), clock())
         emit(AssistantEvent.TurnStarted(id))
         store.append(id, StoredMessage(MessageKind.USER, trimmed, clock()))
-        emit(AssistantEvent.Offer(ordered(engines().offers(trimmed).map { it.toChoice() })))
+        emit(AssistantEvent.Offer(order.reorder(engines().offers(trimmed).map { it.toChoice() })))
     }
 
     /**
@@ -149,6 +149,21 @@ class Assistant(
     }
 
     /**
+     * Runs [choice] the user picked from Veya's suggestions, in a new conversation when
+     * [conversationId] is null. Details it lacks are asked for as with any request.
+     */
+    fun run(conversationId: String?, choice: IntentChoice): Flow<AssistantEvent> = flow {
+        val started = nanoTime()
+        val id =
+            conversationId
+                ?: store.startConversation(choice.displayName.take(TITLE_LENGTH), clock())
+        corrections.remove(id)
+        emit(AssistantEvent.TurnStarted(id))
+        store.append(id, StoredMessage(MessageKind.USER, choice.displayName, clock()))
+        respond(id, engines().resolve(choice.intentId, choice.entities), started)
+    }
+
+    /**
      * Everything Veya can do, as choices; picking one after a request Veya missed or asked about
      * teaches Veya that the request meant it.
      */
@@ -174,7 +189,7 @@ class Assistant(
                     emit(AssistantEvent.NeedsUnlock(resolution.candidate.toChoice()))
                 }
             is Resolution.Ambiguous -> {
-                val choices = ordered(resolution.candidates.map { it.toChoice() })
+                val choices = order.reorder(resolution.candidates.map { it.toChoice() })
                 if (asked != null) corrections[conversationId] = Correctable(asked, choices)
                 emit(AssistantEvent.Clarify(choices, more = asked != null))
             }
@@ -217,7 +232,9 @@ class Assistant(
         asked: String?,
     ) {
         val engine = engines()
-        val choices = asked?.let { ordered(engine.suggest(it).map { candidate -> candidate.toChoice() }) }
+        val choices = asked?.let {
+            order.reorder(engine.suggest(it).map { candidate -> candidate.toChoice() })
+        }
         if (asked != null && choices.isNullOrEmpty() && engine.converses(asked)) {
             val answer = chat(asked)?.let { engine.resolve(it.intentId, it.entities) }
             if (answer is Resolution.Matched) {
@@ -297,7 +314,7 @@ class Assistant(
                 emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
                 emit(
                     AssistantEvent.Clarify(
-                        ordered(
+                        order.reorder(
                             outcome.options.map {
                                 IntentChoice(it.intentId, it.label, it.entities)
                             },
@@ -310,13 +327,6 @@ class Assistant(
     }
 
     private class Ran(val match: IntentMatch, val at: Long)
-
-    private fun ordered(choices: List<IntentChoice>): List<IntentChoice> {
-        if (choices.size < 2) return choices
-        val reordered = order.order(choices)
-        val same = reordered.size == choices.size && reordered.toSet() == choices.toSet()
-        return if (same) reordered else choices
-    }
 
     private class Correctable(val request: String, val choices: List<IntentChoice>)
 

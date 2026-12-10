@@ -34,6 +34,7 @@ import org.prauga.assistant.platform.binder.ContextWarmUp
 import org.prauga.assistant.speech.VoiceEvent
 import org.prauga.assistant.speech.VoiceFailure
 import org.prauga.assistant.speech.VoiceInput
+import org.prauga.assistant.suggest.SuggestedForNow
 import org.prauga.assistant.voice.ReplyVoice
 
 @HiltViewModel
@@ -47,6 +48,7 @@ constructor(
     private val contextWarmUp: ContextWarmUp,
     private val voiceInput: VoiceInput,
     private val replyVoice: ReplyVoice,
+    suggestions: SuggestedForNow,
 ) : ViewModel() {
     private val conversationId: StateFlow<String?> = savedState.getStateFlow(KEY_CONVERSATION, null)
     private val session = MutableStateFlow(Session(voice = VoiceUiState(voiceInput.isAvailable)))
@@ -65,7 +67,8 @@ constructor(
                     id?.let(store::messages) ?: flowOf(emptyList())
                 },
                 session,
-            ) { id, messages, current ->
+                suggestions.choices,
+            ) { id, messages, current, suggested ->
                 ConversationUiState(
                     conversationId = id,
                     entries = messages.map { it.toEntry() },
@@ -73,6 +76,7 @@ constructor(
                     busy = current.busy,
                     lastReplyLatencyMillis = current.lastReplyLatencyMillis,
                     voice = current.voice,
+                    suggested = suggested,
                 )
             }
             .flowOn(io)
@@ -97,6 +101,8 @@ constructor(
                 run(assistant.screen(event.title, event.text))
             }
             is ConversationEvent.Choose -> chooseIn(event.choice)
+            is ConversationEvent.Run ->
+                if (!session.value.busy) run(assistant.run(conversationId.value, event.choice))
             ConversationEvent.ShowEverything -> showEverything()
             is ConversationEvent.Unlocked ->
                 chooseIn(event.choice, byVoice = session.value.askedByVoice)

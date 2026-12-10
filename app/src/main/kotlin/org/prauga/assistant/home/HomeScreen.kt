@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +23,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,9 +48,11 @@ import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.LocalTime
 import org.prauga.assistant.R
+import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.entry.AssistantRoleViewModel
 import org.prauga.assistant.entry.VeyaOrb
 import org.prauga.assistant.entry.rememberAssistantRoleRequest
+import org.prauga.assistant.suggest.SuggestedChips
 
 /** Where Veya waits: its orb, a greeting, a few things to try, and a way to ask or speak. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -66,10 +66,6 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val roleState by role.state.collectAsStateWithLifecycle()
     val makeAssistant = rememberAssistantRoleRequest(role)
-    val tryThese =
-        remember(state.capabilities) {
-            state.capabilities.mapNotNull { it.example }.take(SUGGESTIONS)
-        }
     Column(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(PvotSpacing.L)) {
             Spacer(Modifier.weight(1f))
@@ -82,18 +78,13 @@ fun HomeScreen(
         ) {
             Presence(navigation.onListen)
             Spacer(Modifier.size(HERO_GAP))
-            FlowRow(
+            SuggestedChips(
+                state.suggested,
+                navigation.onRun,
+                navigation.onAskNow,
                 horizontalArrangement =
                     Arrangement.spacedBy(PvotSpacing.S, Alignment.CenterHorizontally),
-            ) {
-                tryThese.forEach { example ->
-                    val text = stringResource(example)
-                    SuggestionChip(
-                        onClick = { navigation.onAskNow(text) },
-                        label = { Text(text) },
-                    )
-                }
-            }
+            )
             if (roleState.offer) {
                 TextButton(onClick = makeAssistant) {
                     Text(stringResource(R.string.assistant_role_title))
@@ -142,6 +133,7 @@ private fun Presence(onListen: () -> Unit) {
 /** Where the home screen leads. */
 class HomeNavigation(
     val onAsk: (draft: String?) -> Unit,
+    val onRun: (IntentChoice) -> Unit,
     val onAskNow: (String) -> Unit,
     val onListen: () -> Unit,
     val onShowCapabilities: () -> Unit,
@@ -236,7 +228,6 @@ private fun greeting(time: LocalTime): Int =
         else -> R.string.home_greeting_night
     }
 
-private const val SUGGESTIONS = 3
 private const val MORNING = 5
 private const val AFTERNOON = 12
 private const val EVENING = 17

@@ -9,6 +9,7 @@ import org.prauga.assistant.capabilities.CapabilityMap
 import org.prauga.assistant.capabilities.example
 import org.prauga.assistant.context.ContextGrant
 import org.prauga.assistant.core.ConversationSummary
+import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.platform.binder.ProviderComponent
 
 data class HomeUiState(
@@ -17,6 +18,7 @@ data class HomeUiState(
     val connected: Int = 0,
     val supported: Int = 0,
     val recent: List<ConversationSummary> = emptyList(),
+    val suggested: List<IntentChoice> = emptyList(),
 )
 
 data class CapabilityTile(

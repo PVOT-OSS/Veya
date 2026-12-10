@@ -92,6 +92,11 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
                             focusInput = text == null
                             open(Screen.ASK)
                         },
+                        onRun = { choice ->
+                            conversation.onEvent(ConversationEvent.NewConversation)
+                            conversation.onEvent(ConversationEvent.Run(choice))
+                            open(Screen.ASK)
+                        },
                         onAskNow = { text ->
                             conversation.onEvent(ConversationEvent.NewConversation)
                             conversation.onEvent(ConversationEvent.Submit(text))

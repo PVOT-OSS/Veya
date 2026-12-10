@@ -19,6 +19,9 @@ sealed interface ConversationEvent {
 
     data class Choose(val choice: IntentChoice) : ConversationEvent
 
+    /** Runs one of Veya's suggestions, in a new conversation when none is open. */
+    data class Run(val choice: IntentChoice) : ConversationEvent
+
     /** List everything Veya can do, to show it what the last request meant. */
     data object ShowEverything : ConversationEvent
 

@@ -82,6 +82,7 @@ import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.entry.VeyaOrb
 import org.prauga.assistant.lockscreen.requestUnlock
 import org.prauga.assistant.speech.VoiceFailure
+import org.prauga.assistant.suggest.SuggestedChips
 
 @Composable
 fun ConversationScreen(
@@ -168,7 +169,11 @@ internal fun ConversationContent(
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.entries.isEmpty() && state.prompt == null) {
-                Welcome(onSuggestion = { onEvent(ConversationEvent.Submit(it)) })
+                Welcome(
+                    state.suggested,
+                    onRun = { onEvent(ConversationEvent.Run(it)) },
+                    onExample = { onEvent(ConversationEvent.Submit(it)) },
+                )
             } else {
                 Transcript(state, onEvent)
             }
@@ -258,15 +263,11 @@ private fun VoiceFailureLine(failure: VoiceFailure, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Welcome(onSuggestion: (String) -> Unit) {
-    val suggestions =
-        listOf(
-            stringResource(R.string.suggestion_battery),
-            stringResource(R.string.suggestion_torch),
-            stringResource(R.string.suggestion_wifi),
-            stringResource(R.string.suggestion_time),
-            stringResource(R.string.suggestion_open_camera),
-        )
+private fun Welcome(
+    suggested: List<IntentChoice>,
+    onRun: (IntentChoice) -> Unit,
+    onExample: (String) -> Unit,
+) {
     Column(
         Modifier.fillMaxSize().padding(PvotSpacing.L),
         verticalArrangement = Arrangement.Center,
@@ -281,14 +282,13 @@ private fun Welcome(onSuggestion: (String) -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.size(PvotSpacing.L))
-        FlowRow(
+        SuggestedChips(
+            suggested,
+            onRun,
+            onExample,
             horizontalArrangement =
                 Arrangement.spacedBy(PvotSpacing.S, Alignment.CenterHorizontally),
-        ) {
-            suggestions.forEach { suggestion ->
-                SuggestionChip(onClick = { onSuggestion(suggestion) }, label = { Text(suggestion) })
-            }
-        }
+        )
     }
 }
 

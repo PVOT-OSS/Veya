@@ -165,6 +165,15 @@ class IntentEngine(
             .sortedByDescending { it.match.confidence }
     }
 
+    /**
+     * What [intentId]'s handler calls it with [entities], or null when no habit-worthy handler is
+     * registered for it any more.
+     */
+    fun label(intentId: String, entities: Map<String, String>): String? =
+        handlers
+            .firstOrNull { it.descriptor.id == intentId && it.descriptor.habit }
+            ?.label(IntentMatch(intentId, 1f, entities))
+
     private fun candidate(act: Verdict.Act): Candidate? =
         handlers
             .firstOrNull { it.descriptor.id == act.intentId }

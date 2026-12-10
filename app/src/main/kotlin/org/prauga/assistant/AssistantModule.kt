@@ -57,6 +57,7 @@ import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.QuickReplyHandler
 import org.prauga.assistant.platform.binder.VocabularyStore
+import org.prauga.assistant.suggest.SuggestedForNow
 import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.understanding.Writer
 import org.prauga.assistant.understanding.model.CorrectionFile
@@ -270,6 +271,21 @@ object AssistantModule {
     @Singleton
     fun habits(memory: MemoryEngine, @ApplicationScope scope: CoroutineScope): RoomHabits =
         memory.habits(scope)
+
+    @Provides
+    @Singleton
+    fun suggestedForNow(
+        habits: RoomHabits,
+        engines: LanguageEngines,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): SuggestedForNow =
+        SuggestedForNow(
+            habits.prior,
+            habits.current,
+            SuggestedForNow.quarterHours(),
+            SuggestedForNow.labelBy { engines() },
+            io,
+        )
 
     @Provides
     @Singleton

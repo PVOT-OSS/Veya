@@ -14,3 +14,10 @@ fun interface ChoiceOrder {
         val NONE = ChoiceOrder { it }
     }
 }
+
+internal fun ChoiceOrder.reorder(choices: List<IntentChoice>): List<IntentChoice> {
+    if (choices.size < 2) return choices
+    val reordered = order(choices)
+    val same = reordered.size == choices.size && reordered.toSet() == choices.toSet()
+    return if (same) reordered else choices
+}

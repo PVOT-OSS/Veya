@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
@@ -27,6 +29,7 @@ import org.junit.Test
 import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.ConversationStore
 import org.prauga.assistant.core.ConversationSummary
+import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.core.StoredMessage
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentEngine
@@ -36,12 +39,17 @@ import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.memory.Habit
+import org.prauga.assistant.memory.HabitPrior
+import org.prauga.assistant.memory.Moment
+import org.prauga.assistant.memory.PartOfDay
 import org.prauga.assistant.speech.OfflineVoice
 import org.prauga.assistant.speech.SpeakReplies
 import org.prauga.assistant.speech.VoiceEvent
 import org.prauga.assistant.speech.VoiceFailure
 import org.prauga.assistant.speech.VoiceInput
 import org.prauga.assistant.speech.VoiceOutput
+import org.prauga.assistant.suggest.SuggestedForNow
 import org.prauga.assistant.voice.ReplyVoice
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,6 +59,7 @@ class ConversationViewModelTest {
     private var warmUps = 0
     private val voice = FakeVoiceInput()
     private val spoken = mutableListOf<String>()
+    private var habits = emptyList<Habit>()
 
     @Before
     fun setUp() {
@@ -96,16 +105,47 @@ class ConversationViewModelTest {
                 ),
                 gate,
             )
+        val assistant = Assistant(engine, store)
+        val suggestions =
+            SuggestedForNow(
+                HabitPrior({ habits }, { Moment(8, PartOfDay.MORNING, weekend = false) }),
+                emptyFlow(),
+                flowOf(Unit),
+                SuggestedForNow.labelBy { engine },
+                dispatcher,
+            )
         return ConversationViewModel(
-            Assistant(engine, store),
+            assistant,
             store,
             dispatcher,
             SavedStateHandle(),
             { warmUps++ },
             voice,
             ReplyVoice({ SpeakReplies.AFTER_VOICE }, { null }, FakeVoiceOutput(spoken)),
+            suggestions,
         )
     }
+
+    @Test
+    fun theWelcomeSuggestsWhatTheUserRunsNowAndRunsItInANewConversation() =
+        runTest(dispatcher) {
+            habits =
+                listOf(
+                    Habit("gone", emptyMap(), 9, 0, mapOf(PartOfDay.MORNING to 9), 0),
+                    Habit("battery", emptyMap(), 2, 0, mapOf(PartOfDay.MORNING to 2), 0),
+                )
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            val suggested = vm.state.value.suggested
+            assertEquals(listOf(IntentChoice("battery", "battery", emptyMap())), suggested)
+            vm.onEvent(ConversationEvent.Run(suggested.single()))
+            assertEquals(
+                listOf("battery", "battery done"),
+                vm.state.value.entries.map {
+                    (it as? ConversationEntry.User)?.text ?: (it as ConversationEntry.Reply).text
+                },
+            )
+        }
 
     @Test
     fun onlyTheReplyToASpokenRequestIsSpoken() =

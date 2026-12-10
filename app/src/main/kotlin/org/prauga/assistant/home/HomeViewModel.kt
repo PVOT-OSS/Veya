@@ -20,6 +20,7 @@ import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.core.ConversationStore
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
+import org.prauga.assistant.suggest.SuggestedForNow
 
 @HiltViewModel
 class HomeViewModel
@@ -30,6 +31,7 @@ constructor(
     live: LiveProviders,
     grants: IntegrationGrants,
     store: ConversationStore,
+    suggestions: SuggestedForNow,
     @param:IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel() {
     val state: StateFlow<HomeUiState> =
@@ -41,6 +43,7 @@ constructor(
                 preferredApps.all,
                 ::homeState,
             )
+            .combine(suggestions.choices) { state, suggested -> state.copy(suggested = suggested) }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

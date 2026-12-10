@@ -15,6 +15,7 @@ data class ConversationUiState(
     val busy: Boolean = false,
     val lastReplyLatencyMillis: Long? = null,
     val voice: VoiceUiState = VoiceUiState(),
+    val suggested: List<IntentChoice> = emptyList(),
 )
 
 data class VoiceUiState(
