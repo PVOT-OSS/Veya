@@ -5,6 +5,7 @@ package org.prauga.assistant.platform.android.settings
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ProviderInfo
 import android.content.res.Resources
@@ -25,8 +26,7 @@ class IndexablesProviders(private val context: Context) : SettingsIndex {
         context.packageManager
             .queryIntentContentProviders(Intent(ACTION), PackageManager.GET_META_DATA)
             .mapNotNull { it.providerInfo }
-            // Like SettingsIntelligence: only providers that protect their index count.
-            .filter { it.exported && it.readPermission == READ_SEARCH_INDEXABLES }
+            .filter(::trusted)
             .flatMap(::entries)
 
     private fun entries(provider: ProviderInfo): List<SettingEntry> {
@@ -81,12 +81,23 @@ class IndexablesProviders(private val context: Context) : SettingsIndex {
         return found.orEmpty()
     }
 
-    private companion object {
-        const val ACTION = "android.content.action.SEARCH_INDEXABLES_PROVIDER"
-        const val READ_SEARCH_INDEXABLES = "android.permission.READ_SEARCH_INDEXABLES"
-        const val SCHEME = "content"
+    internal companion object {
+        /**
+         * Like SettingsIntelligence: only the system's own providers that protect their index
+         * count. Any app can name the permission on its provider, and the privileged Veya starts
+         * what an index row names, so a row from an ordinary app could open screens no app may
+         * open.
+         */
+        fun trusted(provider: ProviderInfo): Boolean =
+            provider.exported &&
+                provider.readPermission == READ_SEARCH_INDEXABLES &&
+                (provider.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM != 0
 
-        fun text(resources: Resources, parser: XmlPullParser, name: String): String? {
+        private const val ACTION = "android.content.action.SEARCH_INDEXABLES_PROVIDER"
+        private const val READ_SEARCH_INDEXABLES = "android.permission.READ_SEARCH_INDEXABLES"
+        private const val SCHEME = "content"
+
+        private fun text(resources: Resources, parser: XmlPullParser, name: String): String? {
             val at =
                 (0 until parser.attributeCount).firstOrNull { parser.getAttributeName(it) == name }
                     ?: return null
