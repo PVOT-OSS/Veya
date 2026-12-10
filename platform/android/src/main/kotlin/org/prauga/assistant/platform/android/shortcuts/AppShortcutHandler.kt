@@ -9,7 +9,6 @@ import android.content.Intent
 import android.net.Uri
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentHandler
@@ -38,17 +37,11 @@ class AppShortcutHandler(
 ) : IntentHandler {
     private class Entry(val app: AppDeclared, val shortcut: DeclaredShortcut, val label: String)
 
-    private class Index(val entries: List<Entry>, val matcher: PatternMatcher, val at: Long)
+    private class Index(val entries: List<Entry>, val matcher: PatternMatcher)
 
-    @Volatile private var index: Index? = null
-    private val refreshing = AtomicBoolean(false)
+    private val index = AppsIndex(source, background, clock, ::build)
 
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_app_shortcut))
-
-    init {
-        // Read the apps now, so the first request already finds their shortcuts.
-        refresh(clock())
-    }
 
     override fun match(utterance: Utterance): IntentMatch? {
         val current = current() ?: return null
@@ -98,26 +91,9 @@ class AppShortcutHandler(
     private fun entities(entry: Entry) =
         mapOf(APP_ENTITY to entry.app.packageName, SHORTCUT_ENTITY to entry.shortcut.id)
 
-    /** The index, read again in the background when it is old; null until first read. */
-    private fun current(): Index? {
-        val now = clock()
-        val known = index
-        if (known == null || now - known.at > REFRESH_MILLIS) refresh(now)
-        return index
-    }
+    private fun current(): Index? = index.current()
 
-    private fun refresh(now: Long) {
-        if (!refreshing.compareAndSet(false, true)) return
-        background.execute {
-            try {
-                index = build(source(), now)
-            } finally {
-                refreshing.set(false)
-            }
-        }
-    }
-
-    private fun build(apps: List<AppDeclared>, now: Long): Index {
+    private fun build(apps: List<AppDeclared>): Index {
         val entries = apps.flatMap { app ->
             app.actions.shortcuts.map { Entry(app, it, normal(it.label)) }
         }
@@ -126,7 +102,7 @@ class AppShortcutHandler(
                 LABELS to entries.map { it.label }.filter { it.isNotEmpty() }.distinct(),
                 APPS to entries.map { normal(it.app.label) }.filter { it.isNotEmpty() }.distinct(),
             )
-        return Index(entries, PatternMatcher.from(ID, lexicon.phrases(ID, lists)), now)
+        return Index(entries, PatternMatcher.from(ID, lexicon.phrases(ID, lists)))
     }
 
     private fun normal(text: String): String = Utterance(text).normalized
@@ -150,8 +126,5 @@ class AppShortcutHandler(
         private const val APPS = "shortcut.app"
         const val APP_ENTITY = IntentEngine.ACTION_ENTITY + "app"
         const val SHORTCUT_ENTITY = IntentEngine.ACTION_ENTITY + "shortcut"
-
-        /** Apps change rarely; this keeps a new app's shortcuts at most a minute away. */
-        private const val REFRESH_MILLIS = 60_000L
     }
 }
