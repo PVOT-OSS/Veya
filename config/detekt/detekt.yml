@@ -23,3 +23,8 @@ naming:
 Compose:
   ModifierMissing:
     active: true
+
+complexity:
+  TooManyFunctions:
+    # The intent engine is the one facade every way of asking goes through.
+    allowedFunctionsPerClass: 14

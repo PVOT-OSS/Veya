@@ -38,12 +38,12 @@ class LargeTextTest {
 
     @Before fun largestText() = RuntimeEnvironment.setFontScale(FONT_SCALE)
 
-    private fun show(state: ConversationUiState) = compose.setContent {
+    private fun show(state: ConversationUiState, draft: String? = null) = compose.setContent {
         PvotAppTheme {
             ConversationContent(
                 state,
                 onEvent = {},
-                draft = null,
+                draft = draft,
                 onDraftTaken = {},
                 onBack = {},
                 onShowHistory = {},
@@ -68,15 +68,22 @@ class LargeTextTest {
                 voice = VoiceUiState(available = true),
             ),
         )
-        listOf(R.string.action_send, R.string.action_speak).forEach { label ->
-            compose
-                .onNodeWithContentDescription(context.getString(label))
-                .assertIsDisplayed()
-                .assertTouchIsAtLeast(MIN_TOUCH)
-        }
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.action_speak))
+            .assertIsDisplayed()
+            .assertTouchIsAtLeast(MIN_TOUCH)
         compose
             .onNodeWithText(context.getString(R.string.unanswered_conversation))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun withTextToSendTheButtonSendsAtFullSize() {
+        show(ConversationUiState(voice = VoiceUiState(available = true)), draft = long)
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.action_send))
+            .assertIsDisplayed()
+            .assertTouchIsAtLeast(MIN_TOUCH)
     }
 
     @Test
