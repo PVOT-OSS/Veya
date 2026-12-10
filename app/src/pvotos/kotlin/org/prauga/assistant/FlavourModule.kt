@@ -15,6 +15,8 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import org.prauga.assistant.platform.android.appfunctions.AppFunctions
 import org.prauga.assistant.platform.android.appfunctions.PlatformAppFunctions
+import org.prauga.assistant.platform.android.settings.IndexablesProviders
+import org.prauga.assistant.platform.android.settings.SettingsIndex
 
 /** Veya inside Pvot OS: what the OS grants a privileged app, when it did grant it. */
 @Module
@@ -34,4 +36,16 @@ object FlavourModule {
         )
             PlatformAppFunctions(context)
         else AppFunctions.NONE
+
+    @Provides
+    @Singleton
+    fun settingsIndex(@ApplicationContext context: Context): SettingsIndex =
+        if (
+            context.checkSelfPermission(READ_SEARCH_INDEXABLES) == PackageManager.PERMISSION_GRANTED
+        )
+            IndexablesProviders(context)
+        else SettingsIndex.NONE
+
+    /** A system permission, so the public SDK has no constant for it. */
+    private const val READ_SEARCH_INDEXABLES = "android.permission.READ_SEARCH_INDEXABLES"
 }

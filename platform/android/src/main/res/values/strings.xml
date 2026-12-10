@@ -39,6 +39,10 @@
     <string name="app_function_needs_more">%1$s needs more details for that than Veya can give it yet.</string>
     <string name="app_function_refused">%1$s doesn\'t let Veya do that.</string>
     <string name="app_function_failed">%1$s couldn\'t do that.</string>
+    <string name="intent_settings_find">Open a setting</string>
+    <string name="setting_choice">%1$s (%2$s)</string>
+    <string name="setting_opening">Opening %1$s.</string>
+    <string name="setting_failed">Couldn\'t open %1$s.</string>
     <string name="intent_talk_compliment">Take a compliment</string>
     <string name="intent_talk_complaint">Hear what went wrong</string>
     <string name="intent_calendar_day">Your calendar for a day</string>

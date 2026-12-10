@@ -13,6 +13,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.platform.android.appfunctions.AppFunctions
+import org.prauga.assistant.platform.android.settings.SettingsIndex
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -22,8 +23,9 @@ class StandardBuildTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun reachesNoOtherAppsFunctions() {
+    fun reachesNothingOnlyAPrivilegedAppCan() {
         assertSame(AppFunctions.NONE, FlavourModule.appFunctions())
+        assertSame(SettingsIndex.NONE, FlavourModule.settingsIndex())
     }
 
     @Test
@@ -38,6 +40,7 @@ class StandardBuildTest {
                 Manifest.permission.INTERNET,
                 Manifest.permission.QUERY_ALL_PACKAGES,
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,
+                "android.permission.READ_SEARCH_INDEXABLES",
             )
             .forEach { assertFalse(it, it in asked) }
     }

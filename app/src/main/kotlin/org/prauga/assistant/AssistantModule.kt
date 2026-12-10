@@ -51,6 +51,8 @@ import org.prauga.assistant.platform.android.DeviceHandlers
 import org.prauga.assistant.platform.android.appfunctions.AppFunctionHandler
 import org.prauga.assistant.platform.android.appfunctions.AppFunctions
 import org.prauga.assistant.platform.android.handlers.WriterAnswerHandler
+import org.prauga.assistant.platform.android.settings.SettingsIndex
+import org.prauga.assistant.platform.android.settings.SettingsSearchHandler
 import org.prauga.assistant.platform.android.shortcuts.InstalledShortcuts
 import org.prauga.assistant.platform.binder.ActionPerformer
 import org.prauga.assistant.platform.binder.ActionStore
@@ -121,6 +123,7 @@ object AssistantModule {
         myInformation: MyInformationStore,
         shortcuts: InstalledShortcuts,
         functions: AppFunctions,
+        settingsIndex: SettingsIndex,
     ): LanguageEngines =
         LanguageEngines(
             locales = {
@@ -163,7 +166,8 @@ object AssistantModule {
                         ContactCommand::textOption,
                     ) +
                     AppActionHandler(context, lexicon, actions, grants, performer) +
-                    functionHandlers(context, lexicon, functions),
+                    functionHandlers(context, lexicon, functions) +
+                    settingsHandlers(context, lexicon, settingsIndex),
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
                 understanding = understanding,
@@ -266,6 +270,15 @@ object AssistantModule {
     ): List<AppFunctionHandler> =
         if (functions === AppFunctions.NONE) emptyList()
         else listOf(AppFunctionHandler(context, lexicon, functions))
+
+    /** Only a build that can read the phone's settings index searches it. */
+    private fun settingsHandlers(
+        context: Context,
+        lexicon: Lexicon,
+        index: SettingsIndex,
+    ): List<SettingsSearchHandler> =
+        if (index === SettingsIndex.NONE) emptyList()
+        else listOf(SettingsSearchHandler(context, lexicon, index))
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 

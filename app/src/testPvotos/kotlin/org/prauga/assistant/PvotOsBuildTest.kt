@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.platform.android.appfunctions.AppFunctions
+import org.prauga.assistant.platform.android.settings.SettingsIndex
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -34,11 +35,17 @@ class PvotOsBuildTest {
         val asked = requested()
         assertTrue(Manifest.permission.EXECUTE_APP_FUNCTIONS in asked)
         assertTrue(Manifest.permission.QUERY_ALL_PACKAGES in asked)
+        assertTrue("android.permission.READ_SEARCH_INDEXABLES" in asked)
         assertFalse(Manifest.permission.INTERNET in asked)
     }
 
     @Test
     fun beforeAndroid17ItReachesNoFunctions() {
         assertSame(AppFunctions.NONE, FlavourModule.appFunctions(context))
+    }
+
+    @Test
+    fun withoutTheGrantItReadsNoSettingsIndex() {
+        assertSame(SettingsIndex.NONE, FlavourModule.settingsIndex(context))
     }
 }

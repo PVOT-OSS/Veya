@@ -14,6 +14,11 @@
         android:name="android.permission.EXECUTE_APP_FUNCTIONS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- The settings index other apps keep for Settings search. -->
+    <uses-permission
+        android:name="android.permission.READ_SEARCH_INDEXABLES"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- An app's functions name the app; its label needs it to be visible. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"

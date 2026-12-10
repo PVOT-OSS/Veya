@@ -287,6 +287,13 @@ network | internet | mobile data | data usage
 [words settings.page.airplane]
 airplane | airplane mode | flight mode
 
+# Any setting by its name or keywords, from the phone's settings index (Pvot OS build only);
+# <setting.title> and <setting.keyword> are filled at runtime. Below settings.open, so Veya's own
+# pages keep theirs.
+[intent settings.find]
+0.78 ((open|show|show me|go to|find|change)( the| my)? )?{setting=<setting.title>}( setting| settings| page)?
+0.7 ((open|show|show me|go to|find|change)( the| my)? )?{setting=<setting.keyword>}( setting| settings)?
+
 # ---------------------------------------------------------------------------------------------
 # What connected apps share
 # ---------------------------------------------------------------------------------------------
