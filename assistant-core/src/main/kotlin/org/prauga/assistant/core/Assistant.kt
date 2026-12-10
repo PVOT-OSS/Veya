@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import org.prauga.assistant.intent.Candidate
 import org.prauga.assistant.intent.IntentEngine
+import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.Resolution
 
@@ -32,6 +33,12 @@ class Assistant(
      * those choices: picking one of them is a correction Veya learns from.
      */
     private val corrections = ConcurrentHashMap<String, Correctable>()
+
+    /**
+     * Per conversation, the action Veya last ran and when, so a follow-up ("make it 15") can change
+     * it. Kept in memory only.
+     */
+    private val last = ConcurrentHashMap<String, Ran>()
 
     /**
      * The conversation opened over another app and what that app showed. Only the latest is kept,
@@ -60,7 +67,16 @@ class Assistant(
         corrections.remove(id)
         emit(AssistantEvent.TurnStarted(id))
         store.append(id, StoredMessage(MessageKind.USER, trimmed, clock()))
-        respond(id, engines().resolve(trimmed), started, trimmed)
+        val engine = engines()
+        val previous = last[id]?.takeIf { clock() - it.at <= FOLLOW_UP_MILLIS }
+        val resolution =
+            if (previous == null) engine.resolve(trimmed)
+            else engine.follow(trimmed, previous.match)
+        // Choices between details of the last action teach nothing about what the words mean.
+        val refilled =
+            resolution is Resolution.Ambiguous &&
+                resolution.candidates.all { it.match.intentId == previous?.match?.intentId }
+        respond(id, resolution, started, trimmed.takeUnless { refilled })
     }
 
     /**
@@ -213,6 +229,9 @@ class Assistant(
         started: Long,
     ) {
         val intentId = candidate.match.intentId
+        val now = clock()
+        last.values.removeIf { now - it.at > FOLLOW_UP_MILLIS }
+        last[conversationId] = Ran(candidate.match, now)
         when (val outcome = candidate.handler.execute(candidate.match)) {
             is IntentOutcome.Reply -> {
                 val elapsed = (nanoTime() - started) / NANOS_PER_MILLI
@@ -246,6 +265,8 @@ class Assistant(
         }
     }
 
+    private class Ran(val match: IntentMatch, val at: Long)
+
     private class Correctable(val request: String, val choices: List<IntentChoice>)
 
     private fun Candidate.toChoice() =
@@ -254,5 +275,9 @@ class Assistant(
     private companion object {
         const val TITLE_LENGTH = 60
         const val NANOS_PER_MILLI = 1_000_000L
+
+        // Long enough to read a reply and say "make it 15"; past it the user has likely moved on,
+        // and a bare "and 10" changing something they no longer think of would surprise them.
+        const val FOLLOW_UP_MILLIS = 120_000L
     }
 }

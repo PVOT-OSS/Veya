@@ -27,6 +27,7 @@ import org.prauga.assistant.context.MyInformationStore
 import org.prauga.assistant.core.Assistant
 import org.prauga.assistant.core.ConversationStore
 import org.prauga.assistant.inference.litert.UnderstandingModels
+import org.prauga.assistant.intent.FollowUps
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Utterance
@@ -139,6 +140,7 @@ object AssistantModule {
                 AndroidPlatformGate(context),
                 Utterance.Fillers.of(lexicon),
                 understanding = understanding,
+                followUps = FollowUps.of(lexicon),
             )
         }
 
