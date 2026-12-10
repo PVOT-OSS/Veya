@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -45,6 +47,10 @@ fun VeyaOrb(level: Float, active: Boolean, modifier: Modifier = Modifier) {
             label = "orbVoice",
         )
     val (turn, breath) = rememberOrbMotion(still)
+    // Adding light burns to white on a light background, so there the forms mix like ink instead.
+    val light = MaterialTheme.colorScheme.background.luminance() > HALF
+    val blend = if (light) BlendMode.Multiply else BlendMode.Plus
+    val alpha = if (light) INK_ALPHA else BLOB_ALPHA
     Canvas(modifier) {
         val radius = min(size.width, size.height) / 2f
         val center = Offset(size.width / 2f, size.height / 2f)
@@ -65,13 +71,13 @@ fun VeyaOrb(level: Float, active: Boolean, modifier: Modifier = Modifier) {
                 radius * (BLOB + BLOB_VOICE * voice + BREATH * sin(breath * PI.toFloat() + i))
             drawCircle(
                 Brush.radialGradient(
-                    listOf(color.copy(alpha = BLOB_ALPHA), color.copy(alpha = 0f)),
+                    listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)),
                     at,
                     blob,
                 ),
                 blob,
                 at,
-                blendMode = BlendMode.Plus,
+                blendMode = blend,
             )
         }
     }
@@ -138,4 +144,6 @@ private const val BREATH = 0.04f
 
 /** Low enough that three blobs adding up stay coloured instead of burning white. */
 private const val BLOB_ALPHA = 0.55f
+private const val INK_ALPHA = 0.85f
+private const val HALF = 0.5f
 private const val STILL_BREATH = 0.5f
