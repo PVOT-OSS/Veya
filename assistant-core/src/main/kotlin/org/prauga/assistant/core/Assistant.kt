@@ -20,6 +20,7 @@ class Assistant(
     private val nanoTime: () -> Long = System::nanoTime,
     private val allows: (intentId: String) -> Boolean = { true },
     private val log: ActionLog = ActionLog.NONE,
+    private val order: ChoiceOrder = ChoiceOrder.NONE,
     /**
      * What answers a request nothing matched that reads as conversation, such as the writer when
      * one is ready; null to answer it warmly instead.
@@ -33,8 +34,9 @@ class Assistant(
         nanoTime: () -> Long = System::nanoTime,
         allows: (intentId: String) -> Boolean = { true },
         log: ActionLog = ActionLog.NONE,
+        order: ChoiceOrder = ChoiceOrder.NONE,
         chat: (request: String) -> IntentMatch? = { null },
-    ) : this({ engine }, store, clock, nanoTime, allows, log, chat)
+    ) : this({ engine }, store, clock, nanoTime, allows, log, order, chat)
 
     /**
      * Per conversation, the request Veya last answered with choices of what it may have meant, and
@@ -64,7 +66,7 @@ class Assistant(
         val id = store.startConversation(title.take(TITLE_LENGTH), clock())
         screen = id to trimmed
         emit(AssistantEvent.TurnStarted(id))
-        emit(AssistantEvent.Offer(engines().offers(trimmed).map { it.toChoice() }))
+        emit(AssistantEvent.Offer(ordered(engines().offers(trimmed).map { it.toChoice() })))
     }
 
     fun submit(conversationId: String?, text: String): Flow<AssistantEvent> = flow {
@@ -97,7 +99,7 @@ class Assistant(
         val id = conversationId ?: store.startConversation(trimmed.take(TITLE_LENGTH), clock())
         emit(AssistantEvent.TurnStarted(id))
         store.append(id, StoredMessage(MessageKind.USER, trimmed, clock()))
-        emit(AssistantEvent.Offer(engines().offers(trimmed).map { it.toChoice() }))
+        emit(AssistantEvent.Offer(ordered(engines().offers(trimmed).map { it.toChoice() })))
     }
 
     /**
@@ -172,7 +174,7 @@ class Assistant(
                     emit(AssistantEvent.NeedsUnlock(resolution.candidate.toChoice()))
                 }
             is Resolution.Ambiguous -> {
-                val choices = resolution.candidates.map { it.toChoice() }
+                val choices = ordered(resolution.candidates.map { it.toChoice() })
                 if (asked != null) corrections[conversationId] = Correctable(asked, choices)
                 emit(AssistantEvent.Clarify(choices, more = asked != null))
             }
@@ -215,7 +217,7 @@ class Assistant(
         asked: String?,
     ) {
         val engine = engines()
-        val choices = asked?.let { engine.suggest(it).map { candidate -> candidate.toChoice() } }
+        val choices = asked?.let { ordered(engine.suggest(it).map { candidate -> candidate.toChoice() }) }
         if (asked != null && choices.isNullOrEmpty() && engine.converses(asked)) {
             val answer = chat(asked)?.let { engine.resolve(it.intentId, it.entities) }
             if (answer is Resolution.Matched) {
@@ -295,7 +297,11 @@ class Assistant(
                 emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
                 emit(
                     AssistantEvent.Clarify(
-                        outcome.options.map { IntentChoice(it.intentId, it.label, it.entities) },
+                        ordered(
+                            outcome.options.map {
+                                IntentChoice(it.intentId, it.label, it.entities)
+                            },
+                        ),
                         outcome.question,
                     ),
                 )
@@ -304,6 +310,13 @@ class Assistant(
     }
 
     private class Ran(val match: IntentMatch, val at: Long)
+
+    private fun ordered(choices: List<IntentChoice>): List<IntentChoice> {
+        if (choices.size < 2) return choices
+        val reordered = order.order(choices)
+        val same = reordered.size == choices.size && reordered.toSet() == choices.toSet()
+        return if (same) reordered else choices
+    }
 
     private class Correctable(val request: String, val choices: List<IntentChoice>)
 

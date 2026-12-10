@@ -204,7 +204,13 @@ object AssistantModule {
         writer: Writer,
         habits: RoomHabits,
     ): Assistant =
-        Assistant(engines, store, allows = lockScreen::allows, log = habits) { request ->
+        Assistant(
+            engines,
+            store,
+            allows = lockScreen::allows,
+            log = habits,
+            order = habits.prior,
+        ) { request ->
             if (!writer.ready) null
             else
                 IntentMatch(

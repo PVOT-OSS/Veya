@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.prauga.assistant.core.ActionLog
-import org.prauga.assistant.intent.IntentEngine
 
 /**
  * The user's habits: which actions they ran, how often and when, kept [KEEP_DAYS] days. Only the
@@ -34,7 +33,7 @@ internal constructor(
     override fun ran(intentId: String, action: Map<String, String>) {
         val at = clock()
         val now = moment(at)
-        val named = action.filterKeys { it.startsWith(IntentEngine.ACTION_ENTITY) }
+        val named = HabitPrior.actionOf(action)
         val event =
             HabitEventEntity(
                 intentId = intentId,
@@ -45,6 +44,8 @@ internal constructor(
             )
         scope.launch { dao.insert(event) }
     }
+
+    val prior: HabitPrior = HabitPrior({ current.value }, { moment(clock()) })
 
     suspend fun prune(): Int = dao.deleteOlderThan(clock() - TimeUnit.DAYS.toMillis(KEEP_DAYS))
 

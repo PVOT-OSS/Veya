@@ -61,6 +61,7 @@ class AssistantTest {
         understanding: Understanding = Understanding.NONE,
         allows: (String) -> Boolean = { true },
         log: ActionLog = ActionLog.NONE,
+        order: ChoiceOrder = ChoiceOrder.NONE,
     ): Assistant {
         val gate =
             object : PlatformGate {
@@ -76,6 +77,21 @@ class AssistantTest {
             nanoTime = { nanos.also { nanos += 3_000_000 } },
             allows = allows,
             log = log,
+            order = order,
+        )
+    }
+
+    @Test
+    fun habitsReorderAnAmbiguityButNeverDecideIt() = runTest {
+        val handlers = arrayOf(handler("a", "lamp"), handler("b", "lamp"))
+        val events = assistant(*handlers, order = { it.reversed() }).submit(null, "lamp").toList()
+        val asked = events.filterIsInstance<AssistantEvent.Clarify>().single()
+        assertEquals(listOf("b", "a"), asked.choices.map { it.intentId })
+        assertTrue(events.none { it is AssistantEvent.Reply })
+        val dropped = assistant(*handlers, order = { it.take(1) }).submit(null, "lamp").toList()
+        assertEquals(
+            listOf("a", "b"),
+            dropped.filterIsInstance<AssistantEvent.Clarify>().single().choices.map { it.intentId },
         )
     }
 
