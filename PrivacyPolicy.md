@@ -48,6 +48,12 @@ publish in their own package (the same public metadata your launcher reads), and
 apps supporting Veya declare. This lists what an app offers, not anything you did in it. These lists
 stay on the phone, and Veya reads an app's again only when the app is updated.
 
+### Follow-ups
+
+So you can change what Veya just did ("make it 15", "no, dad"), it remembers the last action it ran
+in a conversation, and its details, in memory for 2 minutes. This is never written to storage and is
+gone when Veya closes.
+
 ### Lock screen
 
 When Veya is opened over the lock screen, it only does things that reveal nothing about you (the
@@ -83,12 +89,21 @@ All of it is kept in the app's private storage on your phone:
   you (such as "messages") and how many items, with the time. Never what the items said. These
   notes are kept for 30 days, and the "What Veya knows" screen on the Privacy screen lists them
   next to everything else Veya keeps, with a delete button for each.
+- **Your habits**: which actions you run (such as "set a timer" or "open Maps"), when, and whether
+  that was in the morning, afternoon, evening or night, on a weekday or the weekend. Never what your
+  requests said. Veya uses them to order its
+  choices and to suggest what you usually do. They are kept for 90 days, and "What Veya knows" and
+  the Privacy screen list them with a button to forget them.
 - **Words connected apps teach Veya** (such as the names of the kinds of items they hold), so their
   questions are understood while the app is closed.
 - **Signals from connected apps**: an app you turned on may tell Veya that something just happened
   ("a new message from Sam"). Veya keeps the last 50 of these per app, 500 in all, for at most 7
   days (a week), so it can answer "what's new". They are dropped when you turn the app off or
-  uninstall it.
+  uninstall it. If you turn on "Suggest what I usually do" for an app, a new signal from it may
+  bring a quiet notification suggesting the action you most often run with that app at that time of
+  day: only an action you already ran, at most once per signal, and never between 22:00 and 08:00.
+  Veya remembers which of the last 500 signals it already made a suggestion for, by the app's
+  own reference to them, never what they said.
 - **An optional model file**: if you import an on-device language model, Veya copies the file you
   pick into its private storage. Veya never downloads one. The copy is left out of backups and
   transfers to a new phone; import it again there.
@@ -105,7 +120,7 @@ Clearing Veya's storage in Android settings, or uninstalling the app, removes al
 | Set alarms (`SET_ALARM`) | To hand alarms and timers to your clock app. It does not reveal any data. |
 | Package visibility (`<queries>`) | Android shows an app only the other apps it declares interest in. Veya declares standard actions (maps, web pages and web search, media, opening photos, audio, video, PDFs and documents, camera and sound recording, alarms, calendar, contacts, dialer, messaging, email, sharing, opening apps from the launcher, text-to-speech engines, and apps that support Veya) so it can list which installed apps can do each task and open the one you choose. It does not keep a list of the apps you have or send it anywhere. |
 | Connect to apps that support Veya (`org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`) | Veya's own permission, granted only to apps signed by the same developer, so that only Veya can connect to the sharing service inside apps that use the Veya SDK. Apps that support Veya stay off until you turn each one on, and you set the most sensitive kind of data each may share. |
-| Notifications (`POST_NOTIFICATIONS`) | Only to show a quiet notification when a connected app says something is worth telling you, and only for apps you turned notifications on for; they are all off at first. |
+| Notifications (`POST_NOTIFICATIONS`) | Only to show a quiet notification when a connected app says something is worth telling you, or to suggest what you usually do when it does, and only for apps you turned these on for; they are all off at first. |
 | `org.prauga.assistant.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by an Android support library to keep the app's internal broadcasts private to the app. |
 
 Contacts, calendar and the microphone are optional: if you deny them, everything else keeps working and Veya tells
@@ -115,7 +130,7 @@ you why it could not answer.
 
 Veya leaves what it knows about you out of Android's cloud backup and out of a transfer to a new
 phone: conversations, My information, the data, words, actions and signals connected apps shared,
-the notes of what Veya read, and what you taught Veya never leave the phone that way, and neither
+the notes of what Veya read, your habits, and what you taught Veya never leave the phone that way, and neither
 does an imported model.
 
 What Android may back up or transfer, following your device's backup settings, is your settings:
