@@ -222,7 +222,7 @@
     <string name="privacy_keep_forever">Forever</string>
     <string name="privacy_keep_three_months">3 months</string>
     <string name="privacy_keep_thirty_days">30 days</string>
-    <string name="privacy_history_delete">Delete everything</string>
+    <string name="privacy_history_delete">Delete all conversations</string>
     <string name="privacy_history_delete_title">Delete every conversation?</string>
     <string name="privacy_history_delete_body">All your conversations with Veya are deleted from this phone. This can\'t be undone.</string>
     <string name="privacy_knows_summary">What Veya read from each app, what it keeps, and a delete button for each.</string>
