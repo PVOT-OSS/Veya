@@ -812,8 +812,17 @@ class CapabilityCommandsTest {
                 "directions to my office" to MapCommand.ID,
                 "what's my battery" to "device.battery",
                 "my battery is low" to "device.battery",
+                "call me Mary" to "me.relation.save",
+                "is my phone charged" to "device.battery",
+                "phone full" to "device.battery",
+                "phone charged enough" to "device.battery",
+                "show battery" to "device.battery",
+                "start battery" to "device.battery",
+                "show wifi" to "settings.open",
+                "call me back later" to null,
             )
             .forEach { (text, id) -> assertEquals(text, id, intentOf(text)) }
+        assertTrue(intentOf("my what is in new messages") != "me.relation.save")
     }
 
     @Test
@@ -826,6 +835,8 @@ class CapabilityCommandsTest {
             saved.text,
         )
         assertEquals("Sam Lee", me.current.value.relation("brother")?.value)
+        run("call me Al")
+        assertEquals("Al", me.current.value.card.name)
         run("My name is Alex Doe.")
         run("my number is +1 555 0199")
         assertEquals(MyCard("Alex Doe", "+1 555 0199", ""), me.current.value.card)

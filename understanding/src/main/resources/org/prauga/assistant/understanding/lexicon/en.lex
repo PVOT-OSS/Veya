@@ -197,7 +197,7 @@ find hub | find my device | find my mobile | find my phone
 
 [intent app.open]   # "start" sits lower so "start the torch" and "start an email …" keep theirs
 0.8 (open|launch|run)( the)?( {app})?( app)?
-0.7 start( the)?( {app})?( app)?
+0.7 start( the)?( (?!battery\b){app})?( app)?
 
 # App Actions other apps declare, one section per built-in intent. A slot is named after the
 # intent's parameter without dots ("exercise.name" is {exerciseName}); <capability.app> holds the
@@ -234,7 +234,7 @@ in | on | with | using
 [intent settings.open]
 0.95 ((open|show|go to) )?(the )?(system )?settings
 0.95 ((open|show|go to) )?(the )?{page=<pages>} settings
-0.85 (open|show|go to) (the )?{page=<pages>}( page)?
+0.8 (open|show|go to) (the )?{page=<pages>}( page)?
 
 [words settings.page.wifi]
 wifi | wi-fi | wi fi
@@ -382,7 +382,8 @@ alarm | alarms | timer | timers
 
 [words call.not.contact]   # "call someone" asks who; "phone battery left" is about the phone
 someone | somebody | anyone | anybody | a number | a contact | number | contact
-battery | info | information | details | settings | storage | version
+battery | info | information | details | settings | storage | version | full | charged
+me
 
 [intent command.call.contact]   # a name, not a number: needs the phone's contacts
 0.9 (call|ring|phone|dial) (?!<call.not.contact>\b){subject}
@@ -936,8 +937,11 @@ enjoy | stay | safe | congrats | congratulations | welcome | pm | fyi | asap | r
 [words me.possessive]   # "call my mom": dropped before a saved relation
 my | our
 
-[words me.field.name]   # "my name is …" fills the user's card, not a relation
-name | full name
+[words me.field.name]   # "my name is …" and "call me …" fill the user's card, not a relation
+name | full name | me
+
+[words me.not.name]   # "call me back later" isn't a name
+back | later | when | if | at | in | on | tomorrow | tonight | now | soon | please
 
 [words me.field.phone]
 number | phone number | mobile number | cell number | phone | mobile | cell
@@ -948,6 +952,7 @@ email | email address | e-mail | e-mail address
 [words me.not.relation]   # "my battery is low" is about the phone, not someone to remember
 battery | wifi | wi-fi | bluetooth | internet | connection | signal | data | screen | storage
 memory | torch | flashlight | alarm | timer | volume | location | camera | question | problem
+what | who | where | when | which | how | why
 
 [intent me.name]
 0.95 (who am i|what's my name|what is my name|whats my name|do you know my name|do you know who i am|tell me my name)
@@ -967,6 +972,7 @@ memory | torch | flashlight | alarm | timer | volume | location | camera | quest
 0.95 remember( that)? my {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is( at)? {value}
 0.9 remember( that)? {relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is (?!my )(at )?{value}
 0.9 my (?!<me.not.relation>\b){relation=[\p{L}'-]+(?: [\p{L}'-]+){0,2}} is( at)? {value}
+0.95 call {relation=me} (?!<me.not.name>\b){value=[\p{L}'-]+(?: [\p{L}'-]+)?}
 
 # ---------------------------------------------------------------------------------------------
 # Action cards: how each built-in action reads to the on-device model. `says` is its name,
