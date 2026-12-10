@@ -56,6 +56,7 @@
     <string name="action_apps">Apps</string>
     <string name="action_speak">Speak</string>
     <string name="action_stop_listening">Stop listening</string>
+    <string name="action_type_instead">Type instead</string>
     <string name="voice_listening">Listening…</string>
     <string name="microphone_title">Let Veya hear you</string>
     <string name="microphone_body">Veya needs the microphone to hear what you ask. Your phone\'s on-device recognizer turns speech into text right here; nothing is recorded or sent anywhere.</string>

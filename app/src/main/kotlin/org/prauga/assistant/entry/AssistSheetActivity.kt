@@ -3,22 +3,31 @@
 
 package org.prauga.assistant.entry
 
+import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,16 +38,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
+import com.prauga.pvot.designsystem.theme.PvotSpacing
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.prauga.assistant.R
 import org.prauga.assistant.context.ContextRead
+import org.prauga.assistant.conversation.ConversationEntry
 import org.prauga.assistant.conversation.ConversationEvent
 import org.prauga.assistant.conversation.ConversationScreen
+import org.prauga.assistant.conversation.ConversationUiState
 import org.prauga.assistant.conversation.ConversationViewModel
 import org.prauga.assistant.memory.RoomAccessLog
 import timber.log.Timber
@@ -73,18 +90,61 @@ class AssistSheetActivity : PvotBaseActivity() {
 }
 
 /** [opened] starts the conversation from the screen once; without it, a new question. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
     val conversation: ConversationViewModel = hiltViewModel()
-    var focus by rememberSaveable { mutableStateOf(opened == null) }
+    val state by conversation.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val micAllowed = remember {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    // Screen offers and questions need choices and typing; everything else starts by listening.
+    var typing by rememberSaveable { mutableStateOf(opened != null) }
+    if (!micAllowed || !state.voice.available || state.prompt != null) typing = true
+    var focus by rememberSaveable { mutableStateOf(false) }
     var started by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(opened) {
-        if (opened != null && !started) {
-            started = true
-            conversation.onEvent(opened)
-        }
+        if (started) return@LaunchedEffect
+        started = true
+        if (opened != null) conversation.onEvent(opened)
+        else if (!typing) conversation.onEvent(ConversationEvent.StartListening)
     }
+    if (!typing) {
+        VoiceOverlay(
+            state,
+            onOrb = {
+                conversation.onEvent(
+                    if (state.voice.listening) ConversationEvent.FinishListening
+                    else ConversationEvent.StartListening,
+                )
+            },
+            onType = {
+                conversation.onEvent(ConversationEvent.CancelListening)
+                typing = true
+                focus = true
+            },
+            onClose = onClose,
+        )
+        return
+    }
+    TypingSheet(onClose) {
+        ConversationScreen(
+            conversation,
+            draft = null,
+            onDraftTaken = {},
+            onBack = onClose,
+            onShowHistory = null,
+            focusInput = focus,
+            onFocusTaken = { focus = false },
+            sheet = true,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TypingSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
             .background(SCRIM)
@@ -110,21 +170,99 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
-            ConversationScreen(
-                conversation,
-                draft = null,
-                onDraftTaken = {},
-                onBack = onClose,
-                onShowHistory = null,
-                focusInput = focus,
-                onFocusTaken = { focus = false },
-                sheet = true,
+            content()
+        }
+    }
+}
+
+@Composable
+private fun VoiceOverlay(
+    state: ConversationUiState,
+    onOrb: () -> Unit,
+    onType: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val voice = state.voice
+    val said = spoken(state)
+    Box(
+        Modifier.fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClose,
+            ),
+    ) {
+        VoiceGlow(voice.level, Modifier.align(Alignment.BottomCenter))
+        Column(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(PvotSpacing.L),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
+        ) {
+            if (said.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(CORNER),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        said,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(PvotSpacing.L),
+                    )
+                }
+            }
+            OrbRow(voice.level, voice.listening, onOrb, onType)
+        }
+    }
+}
+
+/** What the overlay shows: the words heard so far while listening, else Veya's answer. */
+@Composable
+private fun spoken(state: ConversationUiState): String {
+    val voice = state.voice
+    if (voice.listening) return voice.heard.ifEmpty { stringResource(R.string.voice_listening) }
+    return when (val last = state.entries.lastOrNull()) {
+        is ConversationEntry.Reply -> last.text
+        is ConversationEntry.Failure -> last.text
+        is ConversationEntry.Unanswered -> stringResource(R.string.unanswered)
+        else -> ""
+    }
+}
+
+@Composable
+private fun OrbRow(level: Float, listening: Boolean, onOrb: () -> Unit, onType: () -> Unit) {
+    Box(Modifier.fillMaxWidth()) {
+        IconButton(onClick = onType, modifier = Modifier.align(Alignment.CenterStart)) {
+            Icon(
+                painterResource(R.drawable.ic_keyboard),
+                stringResource(R.string.action_type_instead),
             )
         }
+        VeyaOrb(
+            level,
+            active = listening,
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .size(ORB_SIZE)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel =
+                            stringResource(
+                                if (listening) R.string.action_stop_listening
+                                else R.string.action_speak,
+                            ),
+                        onClick = onOrb,
+                    ),
+        )
     }
 }
 
 /** Enough room for an answer and its choices while the app stays in view above. */
 private const val SHEET_HEIGHT = 0.7f
 private val CORNER = 28.dp
+private val ORB_SIZE = 96.dp
 private val SCRIM = Color.Black.copy(alpha = 0.32f)
