@@ -15,8 +15,6 @@
     <string name="history_earlier">Earlier</string>
     <string name="action_delete_conversation">Delete conversation</string>
 
-    <string name="on_device_badge">On device</string>
-    <string name="on_device_detail">Nothing you ask leaves this phone.</string>
     <string name="reply_on_device_latency">On device · %1$d ms</string>
     <string name="reply_on_device">On device</string>
 
@@ -27,7 +25,6 @@
     <string name="suggestion_wifi">Open Wi‑Fi settings</string>
     <string name="suggestion_time">What time is it?</string>
     <string name="suggestion_open_camera">Open Camera</string>
-    <string name="suggested_title">Suggested for now</string>
     <string name="suggestion_channel_name">Suggestions from your apps</string>
     <string name="suggestion_channel_description">Quiet suggestions of what you usually do when an app you allowed tells Veya something new</string>
     <string name="suggestion_notification_text">%1$s has something new</string>
@@ -97,29 +94,13 @@
     <string name="voice_failure_failed">Speech recognition stopped. Try again, or type instead.</string>
     <string name="ask_title">Ask Veya</string>
     <string name="ask_pill">Ask Veya about your apps</string>
-    <string name="home_capabilities_title">What Veya can do with your apps</string>
     <string name="home_capabilities_scanning">Looking at the apps on this phone…</string>
     <string name="home_capabilities_none">No installed app offers anything Veya can use yet.</string>
-    <string name="home_capability_default">Default: %1$s</string>
     <string name="home_capability_choose">You choose each time</string>
-    <plurals name="home_capability_apps">
-        <item quantity="one">%d app</item>
-        <item quantity="other">%d apps</item>
-    </plurals>
     <string name="home_capability_sheet_default">Default</string>
     <string name="home_capability_sheet_chosen">Veya uses this</string>
-    <string name="home_capability_chosen">Veya uses: %1$s</string>
-    <string name="home_capability_sheet_hint">Tap an app for Veya to use it. Tap it again to go back to the phone\'s default.</string>
     <string name="home_capability_example">“%1$s”</string>
     <string name="home_capability_try">Try it</string>
-    <string name="home_capability_apps_title">Apps that can do this</string>
-    <string name="home_connected_title">Apps sharing with Veya</string>
-    <plurals name="home_connected_summary">
-        <item quantity="one">%1$d of %2$d supported app turned on</item>
-        <item quantity="other">%1$d of %2$d supported apps turned on</item>
-    </plurals>
-    <string name="home_connected_none">Apps that support Veya will appear here.</string>
-    <string name="home_recent_title">Recent questions</string>
     <string name="apps_title">Apps</string>
     <string name="apps_body">Choose what Veya may do with each app. Apps that support Veya can answer from their own data and run their actions; nothing is copied or sent anywhere, and each one stays off until you turn it on.</string>
     <string name="apps_empty">No installed app offers anything Veya can use yet.</string>
