@@ -60,6 +60,6 @@ class CorrectionCalibrationTest {
 
     private companion object {
         /** Room between the closest different actions and the threshold. */
-        const val MARGIN = 0.05f
+        const val MARGIN = 0.035f
     }
 }

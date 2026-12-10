@@ -150,12 +150,12 @@ class CorrectionMemory(
 
         /**
          * The cosine at or above which a stored request counts as the same request. Among the 35
-         * real request embeddings of the decision goldens, rephrasings of one action score 0.94 to
-         * 0.97 ("pls timer 10 min" / "timer 5 min" 0.970), while the closest requests for different
-         * actions score 0.785 ("open spotify" / "open wifi settings"). 0.88 leaves room on both
-         * sides, and `CorrectionCalibrationTest` keeps it there.
+         * real request embeddings of the decision goldens (model 0.2.4), rephrasings of one action
+         * score 0.94 to 0.97, while the closest requests for different actions reach 0.891 ("what
+         * time is it" / "whats the date today"). 0.93 sits between them, and
+         * `CorrectionCalibrationTest` keeps it there.
          */
-        const val RECALL = 0.88f
+        const val RECALL = 0.93f
 
         /** Picks after which an action that changes or sends something runs without asking. */
         const val CONFIRMED = 2
