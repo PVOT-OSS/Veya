@@ -64,4 +64,12 @@ class UtteranceTest {
         assertEquals("Samantha says hi", utterance.original("samantha says hi"))
         assertEquals("says hi", utterance.original("says hi"))
     }
+
+    @Test
+    fun keepsTheCapitalsOfTheWholeWordsTheUserTyped() {
+        assertEquals("Al", Utterance("call me Al").typed("al"))
+        assertEquals("Sam Lee", Utterance("text Sam Lee saying hi").typed("sam lee"))
+        assertEquals("ok", Utterance("OKAY ok").typed("ok"))
+        assertEquals("missing", Utterance("call me Al").typed("missing"))
+    }
 }

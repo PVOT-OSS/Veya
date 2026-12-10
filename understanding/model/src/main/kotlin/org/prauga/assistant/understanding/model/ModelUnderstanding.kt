@@ -319,8 +319,7 @@ private constructor(
         val text = utterance.normalized
         slotNames.forEachIndexed { slot, name ->
             if (spanStart[slot] >= 0 && name in action.slots) {
-                entities[name] =
-                    original(utterance.raw, text.substring(spanStart[slot], spanEnd[slot]))
+                entities[name] = utterance.typed(text.substring(spanStart[slot], spanEnd[slot]))
             }
         }
         return Verdict.Act(action.intentId, confidence.coerceIn(0f, 1f), entities)
@@ -329,12 +328,6 @@ private constructor(
     /** Nothing Veya does fits, but the writer could answer: hand it the request as typed. */
     private fun write(probability: Float, utterance: Utterance): Verdict.Act =
         Verdict.Act(WRITER_ACTION, probability.coerceIn(0f, 1f), mapOf(SUBJECT to utterance.raw))
-
-    /** [value] with the capitals the user typed, when it appears in [raw]. */
-    private fun original(raw: String, value: String): String {
-        val start = raw.indexOf(value, ignoreCase = true)
-        return if (start < 0) value else raw.substring(start, start + value.length)
-    }
 
     override fun close() = encoder.close()
 

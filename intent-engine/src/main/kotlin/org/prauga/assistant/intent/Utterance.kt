@@ -9,6 +9,26 @@ class Utterance(val raw: String, fillers: Fillers = Fillers.NONE) {
     val normalized: String = fillers.normalize(raw)
 
     /**
+     * [fragment] with the capitals the user typed: the first place it stands as whole words in
+     * [raw] ("Al" in "call me Al", not the "al" in "call"), else the first place at all, else
+     * [fragment] itself.
+     */
+    fun typed(fragment: String): String {
+        if (fragment.isEmpty()) return fragment
+        var first = -1
+        var at = raw.indexOf(fragment, ignoreCase = true)
+        while (at >= 0) {
+            if (first < 0) first = at
+            val end = at + fragment.length
+            val before = at == 0 || !raw[at - 1].isLetterOrDigit()
+            val after = end == raw.length || !raw[end].isLetterOrDigit()
+            if (before && after) return raw.substring(at, end)
+            at = raw.indexOf(fragment, at + 1, ignoreCase = true)
+        }
+        return if (first < 0) fragment else raw.substring(first, first + fragment.length)
+    }
+
+    /**
      * What the user typed for [tail], the end of [normalized]: with the capitals, fillers and
      * closing punctuation that normalizing dropped, so a message says exactly what the user wrote.
      * [tail] itself when it can't be traced back.

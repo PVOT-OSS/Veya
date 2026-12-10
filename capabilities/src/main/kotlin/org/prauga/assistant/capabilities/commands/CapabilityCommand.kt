@@ -67,7 +67,7 @@ abstract class CapabilityCommand(
 
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
-        val subject = found.entities[SUBJECT]?.let { original(utterance.raw, it) }
+        val subject = found.entities[SUBJECT]?.let { utterance.typed(it) }
         if (!understands(subject)) return null
         return if (subject == null) found
         else found.copy(entities = found.entities + (SUBJECT to subject))
@@ -118,12 +118,6 @@ abstract class CapabilityCommand(
             rest to subject.substring(app)
         }
         return (split + (subject to null)).distinct()
-    }
-
-    /** [fragment] as the user typed it, so names keep their capitals. */
-    private fun original(raw: String, fragment: String): String {
-        val start = raw.indexOf(fragment, ignoreCase = true)
-        return if (start < 0) fragment else raw.substring(start, start + fragment.length)
     }
 
     companion object {

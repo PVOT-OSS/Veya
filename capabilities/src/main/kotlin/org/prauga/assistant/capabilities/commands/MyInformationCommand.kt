@@ -47,10 +47,7 @@ private constructor(
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
         val value = found.entities[VALUE] ?: return found
-        val start = utterance.raw.indexOf(value, ignoreCase = true)
-        val original =
-            if (start < 0) value else utterance.raw.substring(start, start + value.length)
-        return found.copy(entities = found.entities + (VALUE to original))
+        return found.copy(entities = found.entities + (VALUE to utterance.typed(value)))
     }
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)

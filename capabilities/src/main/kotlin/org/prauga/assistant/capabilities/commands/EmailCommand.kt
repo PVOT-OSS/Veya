@@ -69,8 +69,8 @@ private constructor(
             entities[name] =
                 when (name) {
                     BODY -> utterance.original(value)
-                    TO -> original(utterance.raw, value.trimEnd(::notWord)).ifEmpty { value }
-                    else -> original(utterance.raw, value)
+                    TO -> utterance.typed(value.trimEnd(::notWord)).ifEmpty { value }
+                    else -> utterance.typed(value)
                 }
         }
         return found.copy(entities = entities)
@@ -181,12 +181,6 @@ private constructor(
         if (words.isEmpty()) return null
         val lead = bodyLeads.at(words.map { it.lowercase() }, 0)?.consumed ?: 0
         return words.drop(lead).joinToString(" ").trimStart(':', ' ').ifEmpty { null }
-    }
-
-    /** [fragment] as the user typed it, so names and addresses keep their capitals. */
-    private fun original(raw: String, fragment: String): String {
-        val start = raw.indexOf(fragment, ignoreCase = true)
-        return if (start < 0) fragment else raw.substring(start, start + fragment.length)
     }
 
     companion object {
