@@ -125,7 +125,7 @@ class IntentEngineTest {
                 [intent torch]
                 0.95 (turn|switch) on (the )?(flashlight|torch)
                 """
-                    .trimIndent()
+                    .trimIndent(),
             )
         val alarm = MatcherHandler("alarm", PatternMatcher.from("alarm", phrases.phrases("alarm")))
         val torch = MatcherHandler("torch", PatternMatcher.from("torch", phrases.phrases("torch")))

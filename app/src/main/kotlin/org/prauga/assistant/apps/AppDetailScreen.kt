@@ -132,7 +132,7 @@ private fun AccessCard(row: AppRow, onEvent: (AppsEvent) -> Unit) {
         Note(
             row.declaredCeiling?.let {
                 stringResource(R.string.apps_detail_declared_ceiling, sensitivityLabel(it))
-            } ?: stringResource(R.string.apps_detail_ceiling_unknown)
+            } ?: stringResource(R.string.apps_detail_ceiling_unknown),
         )
     }
 }
@@ -233,7 +233,7 @@ internal fun sensitivityLabel(sensitivity: Sensitivity): String =
             Sensitivity.PUBLIC -> R.string.sensitivity_public
             Sensitivity.PERSONAL -> R.string.sensitivity_personal
             Sensitivity.SENSITIVE -> R.string.sensitivity_sensitive
-        }
+        },
     )
 
 private val ROW_MIN_HEIGHT = 48.dp

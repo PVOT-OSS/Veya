@@ -74,10 +74,10 @@ class VocabularyStore(context: Context) : VocabularySource {
                                         JSONObject()
                                             .put(KEY, flag.key)
                                             .put(SYNONYMS, JSONArray(flag.synonyms))
-                                    }
+                                    },
                                 ),
                             )
-                    }
+                    },
                 ),
             )
             .toString()

@@ -31,7 +31,7 @@ class DeviceInfoHandler(private val context: Context, lexicon: Lexicon) : Intent
                 Build.MODEL,
                 Build.VERSION.RELEASE,
                 Build.VERSION.SDK_INT,
-            )
+            ),
         )
 
     companion object {

@@ -95,11 +95,11 @@ class DeviceHandlersTest {
     fun answersDeviceInfoAndTime() = runTest {
         val info = (engine.resolve("device info") as Resolution.Matched).candidate
         assertTrue(
-            (info.handler.execute(info.match) as IntentOutcome.Reply).text.contains("Android")
+            (info.handler.execute(info.match) as IntentOutcome.Reply).text.contains("Android"),
         )
         val time = (engine.resolve("what time is it") as Resolution.Matched).candidate
         assertTrue(
-            (time.handler.execute(time.match) as IntentOutcome.Reply).text.startsWith("It's ")
+            (time.handler.execute(time.match) as IntentOutcome.Reply).text.startsWith("It's "),
         )
     }
 
@@ -293,7 +293,7 @@ class DeviceHandlersTest {
             PackageInfo().apply {
                 packageName = FINDER
                 applicationInfo = info
-            }
+            },
         )
         packages.addOrUpdateActivity(activity)
         packages.addIntentFilterForActivity(

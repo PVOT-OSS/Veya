@@ -23,7 +23,7 @@ internal class AppsSource(
             .filter { it.second > SearchRank.NONE }
             .distinctBy { it.first }
             .sortedWith(
-                compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first.length }
+                compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first.length },
             )
             .map { SearchHit(it.first, it.second, group) }
             .toList()

@@ -86,7 +86,7 @@ class ContextEngineTest {
                     item("new", title = "Trip", content = "pack milk", timestamp = 900),
                     item("other", title = "Ideas", timestamp = 950),
                 )
-            }
+            },
         )
         val result = engine.query(ContextQuery(text = "milk groceries"))
         assertEquals(listOf("old", "new", "other"), result.items.map { it.id })
@@ -119,7 +119,7 @@ class ContextEngineTest {
                     ),
                     item("c2", "Alex", "lunch?", "com.example.chat", timestamp = 50),
                 )
-            }
+            },
         )
         val result = engine.query(ContextQuery(text = "sam", limit = 3, newestFirst = true))
         assertEquals(listOf("c1", "m30", "m29"), result.items.map { it.id })
@@ -137,7 +137,7 @@ class ContextEngineTest {
                     item("secret", sensitivity = Sensitivity.SENSITIVE),
                     item("pub", sensitivity = Sensitivity.PUBLIC),
                 )
-            }
+            },
         )
         assertEquals(setOf("ok", "pub"), engine.query(ContextQuery()).items.map { it.id }.toSet())
     }
@@ -148,7 +148,7 @@ class ContextEngineTest {
         engine.register(
             FakeProvider("notes", maxSensitivity = Sensitivity.PUBLIC) {
                 listOf(item("personal"), item("pub", sensitivity = Sensitivity.PUBLIC))
-            }
+            },
         )
         assertEquals(listOf("pub"), engine.query(ContextQuery()).items.map { it.id })
     }
@@ -159,7 +159,7 @@ class ContextEngineTest {
         engine.register(
             FakeProvider("notes", packageName = "com.example.notes") {
                 listOf(item("mine"), item("spoofed", packageName = "com.bank.app"))
-            }
+            },
         )
         assertEquals(listOf("mine"), engine.query(ContextQuery()).items.map { it.id })
     }
@@ -174,7 +174,7 @@ class ContextEngineTest {
                     item("valid", expiresAt = 2_000, timestamp = 800),
                     item("old", timestamp = 10),
                 )
-            }
+            },
         )
         assertEquals(
             setOf("valid", "old"),
@@ -196,7 +196,7 @@ class ContextEngineTest {
                     item("doc", type = "file", packageName = "com.example.files"),
                     item("dir", type = "folder", packageName = "com.example.files"),
                 )
-            }
+            },
         )
         assertEquals(
             listOf("doc"),
@@ -235,7 +235,7 @@ class ContextEngineTest {
         engine.register(FakeProvider("slow", delayMillis = 5_000) { listOf(item("late")) })
         engine.register(FakeProvider("broken", failure = true) { emptyList() })
         engine.register(
-            FakeProvider("notes", packageName = "com.example.notes") { listOf(item("fast")) }
+            FakeProvider("notes", packageName = "com.example.notes") { listOf(item("fast")) },
         )
         val result = engine.query(ContextQuery())
         assertEquals(listOf("fast"), result.items.map { it.id })
@@ -254,7 +254,7 @@ class ContextEngineTest {
         engine.register(
             FakeProvider("notes") {
                 List(100) { item("n$it", title = "  title $it  ", content = "x".repeat(5_000)) }
-            }
+            },
         )
         val items = engine.query(ContextQuery(limit = 50)).items
         assertEquals(ContextEngine.DEFAULT_MAX_ITEMS_PER_PROVIDER, items.size)
@@ -262,7 +262,7 @@ class ContextEngineTest {
             items.all {
                 it.content.length == ContextEngine.DEFAULT_MAX_CONTENT_CHARS &&
                     !it.title.startsWith(" ")
-            }
+            },
         )
     }
 
@@ -315,7 +315,7 @@ class ContextEngineTest {
                     item("c", type = "list"),
                     item("secret", sensitivity = Sensitivity.SENSITIVE),
                 )
-            }
+            },
         )
         logged.register(FakeProvider("off") { listOf(item("x", packageName = "com.example.off")) })
         logged.query(ContextQuery())

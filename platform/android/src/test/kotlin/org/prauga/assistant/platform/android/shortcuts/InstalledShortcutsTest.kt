@@ -44,7 +44,7 @@ class InstalledShortcutsTest {
             PackageInfo().apply {
                 packageName = "org.fit"
                 applicationInfo = ApplicationInfo().apply { packageName = "org.fit" }
-            }
+            },
         )
         pm.addOrUpdateActivity(launcher)
         pm.addIntentFilterForActivity(
@@ -56,14 +56,14 @@ class InstalledShortcutsTest {
                 packageName = "org.fit"
                 name = "org.fit.Start"
                 exported = true
-            }
+            },
         )
         pm.addOrUpdateActivity(
             ActivityInfo().apply {
                 packageName = "org.fit"
                 name = "org.fit.Private"
                 exported = false
-            }
+            },
         )
         pm.addResolveInfoForIntent(
             Intent(Intent.ACTION_VIEW, Uri.parse("fit://log")),

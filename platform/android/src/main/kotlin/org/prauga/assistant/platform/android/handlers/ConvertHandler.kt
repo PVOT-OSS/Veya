@@ -40,7 +40,7 @@ class ConvertHandler(private val context: Context, lexicon: Lexicon) : IntentHan
         val format = NumberFormat.getInstance(context.resources.configuration.locales[0])
         format.maximumFractionDigits = MAX_FRACTION_DIGITS
         return IntentOutcome.Reply(
-            context.getString(R.string.convert_result, source, format.format(value), target)
+            context.getString(R.string.convert_result, source, format.format(value), target),
         )
     }
 

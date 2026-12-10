@@ -70,8 +70,8 @@ fun VoiceSettingsScreen(
                     Body(
                         stringResource(
                             if (state.recognitionAvailable) R.string.voice_input_available
-                            else R.string.voice_input_missing
-                        )
+                            else R.string.voice_input_missing,
+                        ),
                     )
                 }
             }
@@ -91,8 +91,8 @@ fun VoiceSettingsScreen(
                     Body(
                         stringResource(
                             if (state.lockScreen) R.string.lock_screen_on
-                            else R.string.lock_screen_off
-                        )
+                            else R.string.lock_screen_off,
+                        ),
                     )
                 }
             }
@@ -154,8 +154,8 @@ private fun AssistantSection(
                     true -> R.string.assistant_role_held
                     false -> R.string.assistant_role_not_held
                     null -> R.string.assistant_role_unknown
-                }
-            )
+                },
+            ),
         )
         if (held == true) {
             TextButton(onClick = { onEvent(AssistantRoleEvent.Change) }) {

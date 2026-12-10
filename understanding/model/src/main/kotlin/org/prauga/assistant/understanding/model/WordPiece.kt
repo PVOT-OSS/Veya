@@ -153,7 +153,7 @@ private constructor(
                     normalizer["clean_text"] == true &&
                     normalizer["handle_chinese_chars"] == true &&
                     normalizer["strip_accents"] == false &&
-                    normalizer["lowercase"] == true
+                    normalizer["lowercase"] == true,
             ) {
                 "Unsupported normalizer"
             }

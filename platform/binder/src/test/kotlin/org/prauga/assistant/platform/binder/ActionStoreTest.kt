@@ -31,7 +31,7 @@ class ActionStoreTest {
                     "Adds an item",
                     listOf(CardSlot("item", "text")),
                     listOf("add {item} to my list", "buy {item}", "i need {item}"),
-                )
+                ),
             ),
         )
 

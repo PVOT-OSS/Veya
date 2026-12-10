@@ -108,10 +108,9 @@ private constructor(
     fun useAppCards(cards: List<AppCard>) {
         synchronized(cardLock) {
             val kept = HashMap<String, FloatArray>(cards.size * 2)
-            val vectors =
-                cards.map { appCard ->
-                    kept.getOrPut(appCard.text) { embedded[appCard.text] ?: embed(appCard.text) }
-                }
+            val vectors = cards.map { appCard ->
+                kept.getOrPut(appCard.text) { embedded[appCard.text] ?: embed(appCard.text) }
+            }
             embedded = kept
             index = ActionIndex(builtIn + cards.map { it.action }.zip(vectors), dimension)
         }
@@ -204,7 +203,7 @@ private constructor(
                     listOf(
                         act(index.actions[best], top, utterance),
                         act(index.actions[second], next, utterance),
-                    )
+                    ),
                 )
             }
         }

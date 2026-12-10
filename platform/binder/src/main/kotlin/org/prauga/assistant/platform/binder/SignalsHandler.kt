@@ -72,7 +72,7 @@ internal class SignalsHandler(
         if (shown.isEmpty()) {
             return IntentOutcome.Reply(
                 if (from == null) context.getString(R.string.signals_none)
-                else context.getString(R.string.signals_none_from, from)
+                else context.getString(R.string.signals_none_from, from),
             )
         }
         return IntentOutcome.Reply(
@@ -81,10 +81,10 @@ internal class SignalsHandler(
                 shown.forEach { item ->
                     append('\n')
                     append(
-                        context.getString(R.string.signals_line, title(item), provenance.of(item))
+                        context.getString(R.string.signals_line, title(item), provenance.of(item)),
                     )
                 }
-            }
+            },
         )
     }
 

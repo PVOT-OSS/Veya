@@ -81,7 +81,7 @@ class QuickReplyHandlerTest {
                             it.title.contains(text, ignoreCase = true)
                     }
                 }
-            }
+            },
         )
     }
 
@@ -98,7 +98,7 @@ class QuickReplyHandlerTest {
                         IntentOption(body, "text", mapOf("to" to to, "body" to body))
                     },
                     clock = { now },
-                )
+                ),
             ),
             object : PlatformGate {
                 override val sdkInt = 35
@@ -258,7 +258,7 @@ class QuickReplyHandlerTest {
             listOf(
                 ContextTypeInfo("message", "Messages", listOf("messages", "texts")),
                 ContextTypeInfo("note", "Notes", listOf("notes")),
-            )
+            ),
         )
         val outcome = reply("reply to sam") as IntentOutcome.Choices
         assertEquals("Sam Lee said “Lunch?” (Messages, 2 h ago).", outcome.text)

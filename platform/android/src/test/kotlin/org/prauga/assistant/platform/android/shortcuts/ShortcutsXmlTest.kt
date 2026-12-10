@@ -59,7 +59,7 @@ class ShortcutsXmlTest {
                   </shortcut>
                 </shortcuts>
                 """
-                    .trimIndent()
+                    .trimIndent(),
             )
         assertEquals(
             listOf(
@@ -67,7 +67,7 @@ class ShortcutsXmlTest {
                     "run",
                     "Start a run",
                     listOf(DeclaredIntent("android.intent.action.VIEW", null, null, "fit://run")),
-                )
+                ),
             ),
             actions.shortcuts,
         )

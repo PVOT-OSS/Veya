@@ -35,7 +35,9 @@ class DateMathHandler(
     override val descriptor =
         IntentDescriptor(
             id,
-            context.getString(if (until) R.string.intent_date_until else R.string.intent_date_which),
+            context.getString(
+                if (until) R.string.intent_date_until else R.string.intent_date_which,
+            ),
         )
 
     private val matcher = PatternMatcher.from(id, lexicon.phrases(id))

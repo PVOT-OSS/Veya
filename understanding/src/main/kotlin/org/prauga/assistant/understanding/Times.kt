@@ -40,7 +40,7 @@ class Times(
                 meridiems.keys
                     .sortedByDescending { it.length }
                     .joinToString("|") { Regex.escape(it) } +
-                ")?"
+                ")?",
         )
 
     private class Clock(val hour: Int, val minute: Int, val afterNoon: Boolean?)

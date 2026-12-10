@@ -24,7 +24,7 @@ class FakeMyInformationStore : MyInformationStore {
         val relation = Relation(Relation.key(name), value)
         state.update { information ->
             information.copy(
-                relations = information.relations.filter { it.name != relation.name } + relation
+                relations = information.relations.filter { it.name != relation.name } + relation,
             )
         }
         return relation

@@ -67,10 +67,10 @@ private constructor(
                 val relation =
                     information.relation(name)
                         ?: return IntentOutcome.Reply(
-                            context.getString(R.string.me_relation_unknown, name)
+                            context.getString(R.string.me_relation_unknown, name),
                         )
                 IntentOutcome.Reply(
-                    context.getString(R.string.me_relation, relation.name, relation.value)
+                    context.getString(R.string.me_relation, relation.name, relation.value),
                 )
             }
             Kind.SAVE -> save(match, card)
@@ -92,7 +92,7 @@ private constructor(
             phoneFields.whole(words) -> {
                 if (PhoneNumbers.read(value) == null) {
                     return IntentOutcome.Failed(
-                        context.getString(R.string.me_save_not_number, value)
+                        context.getString(R.string.me_save_not_number, value),
                     )
                 }
                 store.setCard(card.copy(phone = value))
@@ -101,7 +101,7 @@ private constructor(
             emailFields.whole(words) -> {
                 if (!Addresses.starts(value) || ' ' in value) {
                     return IntentOutcome.Failed(
-                        context.getString(R.string.me_save_not_email, value)
+                        context.getString(R.string.me_save_not_email, value),
                     )
                 }
                 store.setCard(card.copy(email = value))
@@ -110,7 +110,7 @@ private constructor(
             else -> {
                 val saved = store.saveRelation(name, value)
                 IntentOutcome.Reply(
-                    context.getString(R.string.me_saved_relation, saved.name, saved.value)
+                    context.getString(R.string.me_saved_relation, saved.name, saved.value),
                 )
             }
         }
@@ -118,7 +118,7 @@ private constructor(
 
     private fun known(value: String, @StringRes found: Int, @StringRes unknown: Int) =
         IntentOutcome.Reply(
-            if (value.isBlank()) context.getString(unknown) else context.getString(found, value)
+            if (value.isBlank()) context.getString(unknown) else context.getString(found, value),
         )
 
     private fun WordTable.whole(words: List<String>): Boolean = at(words, 0)?.consumed == words.size

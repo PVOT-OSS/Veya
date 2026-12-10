@@ -36,7 +36,7 @@ class OpenSettingsHandler(
         val opened = launcher.launch(Intent(page.action))
         return if (opened) {
             IntentOutcome.Reply(
-                context.getString(R.string.settings_opening, context.getString(page.label))
+                context.getString(R.string.settings_opening, context.getString(page.label)),
             )
         } else {
             IntentOutcome.Failed(context.getString(R.string.settings_unavailable))

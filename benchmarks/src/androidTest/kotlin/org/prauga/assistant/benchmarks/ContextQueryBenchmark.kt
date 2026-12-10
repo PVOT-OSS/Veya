@@ -49,7 +49,7 @@ class ContextQueryBenchmark {
                             timestamp = i.toLong(),
                         )
                     },
-                )
+                ),
             )
         }
         return engine

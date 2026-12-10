@@ -62,37 +62,36 @@ internal fun appsState(
             app.packageName to app.actions.shortcuts.map { it.label }
         }
     val supported = sdk.mapTo(HashSet()) { it.packageName }
-    val rows =
-        labels.map { (packageName, label) ->
-            val grant = grants[packageName] ?: ContextGrant.Denied
-            AppRow(
-                packageName = packageName,
-                label = label,
-                supportsVeya = packageName in supported,
-                enabled = grant.enabled,
-                runsActions = grant.actions,
-                limit = grant.maxSensitivity,
-                declaredCeiling =
-                    declared.connected
-                        .filter { it.packageName == packageName }
-                        .maxOfOrNull { it.maxSensitivity },
-                jobs =
-                    map.available
-                        .filter { capability ->
-                            map.appsFor(capability).any { it.packageName == packageName }
-                        }
-                        .map { capability ->
-                            AppJob(
-                                capability,
-                                preferred = preferred[capability] == packageName,
-                                phoneDefault = map.defaults[capability] == packageName,
-                            )
-                        },
-                actions = declared.actions[packageName]?.actions?.map { it.name }.orEmpty(),
-                dataTypes = declared.vocabulary[packageName]?.types?.map { it.label }.orEmpty(),
-                shortcuts = shortcuts[packageName].orEmpty(),
-            )
-        }
+    val rows = labels.map { (packageName, label) ->
+        val grant = grants[packageName] ?: ContextGrant.Denied
+        AppRow(
+            packageName = packageName,
+            label = label,
+            supportsVeya = packageName in supported,
+            enabled = grant.enabled,
+            runsActions = grant.actions,
+            limit = grant.maxSensitivity,
+            declaredCeiling =
+                declared.connected
+                    .filter { it.packageName == packageName }
+                    .maxOfOrNull { it.maxSensitivity },
+            jobs =
+                map.available
+                    .filter { capability ->
+                        map.appsFor(capability).any { it.packageName == packageName }
+                    }
+                    .map { capability ->
+                        AppJob(
+                            capability,
+                            preferred = preferred[capability] == packageName,
+                            phoneDefault = map.defaults[capability] == packageName,
+                        )
+                    },
+            actions = declared.actions[packageName]?.actions?.map { it.name }.orEmpty(),
+            dataTypes = declared.vocabulary[packageName]?.types?.map { it.label }.orEmpty(),
+            shortcuts = shortcuts[packageName].orEmpty(),
+        )
+    }
     return AppsUiState(
         scanning = map === CapabilityMap.Empty,
         apps = rows.sortedWith(compareBy<AppRow>({ !it.supportsVeya }, { it.label.lowercase() })),

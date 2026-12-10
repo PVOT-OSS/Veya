@@ -151,13 +151,12 @@ class QuickReplyHandler(
         types: Set<String>,
     ): ValueChoice<ContextItem> {
         val name = who.trim()
-        val matching =
-            items.filter {
-                (types.isEmpty() || it.type in types) &&
-                    it.content.isNotBlank() &&
-                    it.title.contains(name, ignoreCase = true) &&
-                    (from == null || it.source.packageName == from)
-            }
+        val matching = items.filter {
+            (types.isEmpty() || it.type in types) &&
+                it.content.isNotBlank() &&
+                it.title.contains(name, ignoreCase = true) &&
+                (from == null || it.source.packageName == from)
+        }
         val exact = matching.filter { it.title.trim().equals(name, ignoreCase = true) }
         return ValueResolver.resolve(
             exact
@@ -171,7 +170,7 @@ class QuickReplyHandler(
                         it.timestamp,
                         key = person + '\n' + it.content.trim(),
                     )
-                }
+                },
         )
     }
 

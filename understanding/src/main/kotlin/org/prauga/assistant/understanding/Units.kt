@@ -15,8 +15,9 @@ import java.math.RoundingMode
 class Units(lexicon: Lexicon, private val numbers: Numbers = Numbers(lexicon)) {
     private class Unit(val kind: String, val size: BigDecimal, val zero: BigDecimal)
 
-    private val tables: List<Pair<String, WordTable>> =
-        KINDS.map { it to lexicon.optional("unit.$it") }
+    private val tables: List<Pair<String, WordTable>> = KINDS.map {
+        it to lexicon.optional("unit.$it")
+    }
     private val temperatureZero = lexicon.optional("unit.temperature.zero")
     private val temperatureDegree = lexicon.optional("unit.temperature.degree")
     private val compact = Regex("(\\d+(?:\\.\\d+)?)([^\\d\\s.].*)")
@@ -73,11 +74,10 @@ class Units(lexicon: Lexicon, private val numbers: Numbers = Numbers(lexicon)) {
         return found
     }
 
-    private fun expand(tokens: List<String>): List<String> =
-        tokens.flatMap { token ->
-            val match = compact.matchEntire(token)
-            if (match != null) listOf(match.groupValues[1], match.groupValues[2]) else listOf(token)
-        }
+    private fun expand(tokens: List<String>): List<String> = tokens.flatMap { token ->
+        val match = compact.matchEntire(token)
+        if (match != null) listOf(match.groupValues[1], match.groupValues[2]) else listOf(token)
+    }
 
     private companion object {
         val MATH = MathContext.DECIMAL128

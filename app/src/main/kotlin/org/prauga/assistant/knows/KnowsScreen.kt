@@ -161,7 +161,7 @@ private fun AppCard(app: AppKnowledge, onForget: () -> Unit) {
                             pluralStringResource(R.plurals.knows_items, read.items, read.items),
                             last,
                         )
-                    }
+                    },
                 )
             }
             app.stored.forEach { stored ->
@@ -170,7 +170,7 @@ private fun AppCard(app: AppKnowledge, onForget: () -> Unit) {
                         R.string.knows_stored_line,
                         stored.type,
                         pluralStringResource(R.plurals.knows_items, stored.items, stored.items),
-                    )
+                    ),
                 )
             }
             if (app.signals > 0) {

@@ -53,13 +53,12 @@ class Durations(lexicon: Lexicon, private val numbers: Numbers = Numbers(lexicon
         return Duration.ofMillis((seconds * MILLIS).toLong())
     }
 
-    internal fun expand(tokens: List<String>): List<String> =
-        tokens.flatMap { token ->
-            val match = compact.matchEntire(token)
-            if (match != null && match.groupValues[2] in units)
-                listOf(match.groupValues[1], match.groupValues[2])
-            else listOf(token)
-        }
+    internal fun expand(tokens: List<String>): List<String> = tokens.flatMap { token ->
+        val match = compact.matchEntire(token)
+        if (match != null && match.groupValues[2] in units)
+            listOf(match.groupValues[1], match.groupValues[2])
+        else listOf(token)
+    }
 
     private companion object {
         const val HALF = 0.5

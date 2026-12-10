@@ -17,7 +17,7 @@ internal interface AccessLogDao {
         SELECT packageName, MAX(label) AS label, type, SUM(count) AS items, COUNT(*) AS reads,
           MAX(readAt) AS lastReadAt
         FROM access_log GROUP BY packageName, type ORDER BY lastReadAt DESC
-        """
+        """,
     )
     fun summary(): Flow<List<AccessSummary>>
 

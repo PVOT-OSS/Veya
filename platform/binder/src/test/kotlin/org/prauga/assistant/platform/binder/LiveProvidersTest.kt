@@ -278,7 +278,7 @@ class LiveProvidersTest {
                 Sensitivity.PUBLIC,
                 null,
                 false,
-            )
+            ),
         )
         grants.set(messages.packageName, ContextGrant.Denied)
         runCurrent()
@@ -449,7 +449,7 @@ class LiveProvidersTest {
                     Protocol.SENSITIVITY_PERSONAL,
                     emptyArray(),
                     emptyArray(),
-                )
+                ),
             )
         }
 
@@ -465,7 +465,7 @@ class LiveProvidersTest {
                     arrayOf("Chats", "x".repeat(100)),
                     arrayOf("unread"),
                     arrayOf(arrayOf("New")),
-                )
+                ),
             )
 
         override fun actions(): Array<ActionParcel> {

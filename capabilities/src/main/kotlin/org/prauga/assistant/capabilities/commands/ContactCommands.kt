@@ -37,7 +37,7 @@ private constructor(
         IntentDescriptor(
             id,
             context.getString(
-                if (text) R.string.command_text_contact else R.string.command_call_contact
+                if (text) R.string.command_text_contact else R.string.command_call_contact,
             ),
             requiredPermissions = setOf(Manifest.permission.READ_CONTACTS),
         )
@@ -77,7 +77,7 @@ private constructor(
                     // A call takes no words after the name, as for a person with one number.
                     if (!text && found.rest.isNotEmpty())
                         return IntentOutcome.Failed(
-                            context.getString(R.string.contact_not_found, subject)
+                            context.getString(R.string.contact_not_found, subject),
                         )
                     else found.pick(match.entities[NUMBER]) ?: return whichNumber(found, match)
                 is ContactMatch.Found.Several ->
@@ -86,11 +86,11 @@ private constructor(
                             R.string.contact_several,
                             subject,
                             found.names.joinToString(", "),
-                        )
+                        ),
                     )
                 ContactMatch.Found.None ->
                     return IntentOutcome.Failed(
-                        context.getString(R.string.contact_not_found, subject)
+                        context.getString(R.string.contact_not_found, subject),
                     )
             }
         return open(person, match, saved = false)
@@ -104,7 +104,7 @@ private constructor(
     ): IntentOutcome {
         if (!text && person.rest.isNotEmpty()) {
             return IntentOutcome.Failed(
-                context.getString(R.string.contact_not_found, match.entities[SUBJECT].orEmpty())
+                context.getString(R.string.contact_not_found, match.entities[SUBJECT].orEmpty()),
             )
         }
         val intent =
@@ -134,13 +134,13 @@ private constructor(
                         person.name,
                         person.value,
                         opened.label,
-                    )
+                    ),
                 )
             AppRouter.Opened.Chooser ->
                 IntentOutcome.Reply(context.getString(R.string.command_choose))
             AppRouter.Opened.Nothing ->
                 IntentOutcome.Failed(
-                    context.getString(R.string.command_no_app, descriptor.displayName)
+                    context.getString(R.string.command_no_app, descriptor.displayName),
                 )
         }
     }

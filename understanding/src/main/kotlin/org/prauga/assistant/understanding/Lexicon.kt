@@ -215,8 +215,9 @@ private constructor(
         /** The device's languages plus English, which is always understood. */
         fun load(locales: List<Locale>): Lexicon {
             val languages = (locales.map { it.language } + ENGLISH).distinct()
-            val sources =
-                languages.mapNotNull { language -> read(language)?.let { language to it } }
+            val sources = languages.mapNotNull { language ->
+                read(language)?.let { language to it }
+            }
             return merge(
                 sources.map { it.first },
                 sources.map { it.second },

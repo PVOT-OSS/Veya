@@ -17,7 +17,7 @@ import androidx.room.PrimaryKey
                 parentColumns = ["id"],
                 childColumns = ["conversationId"],
                 onDelete = ForeignKey.CASCADE,
-            )
+            ),
         ],
     indices = [Index("conversationId", "createdAt")],
 )

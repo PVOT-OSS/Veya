@@ -45,7 +45,7 @@ class CalculateHandler(private val context: Context, lexicon: Lexicon) : IntentH
         return when (val result = arithmetic.evaluate(expression)) {
             is Arithmetic.Result.Value ->
                 IntentOutcome.Reply(
-                    context.getString(R.string.calculate_result, expression, format(result.value))
+                    context.getString(R.string.calculate_result, expression, format(result.value)),
                 )
             Arithmetic.Result.DivideByZero ->
                 IntentOutcome.Failed(context.getString(R.string.calculate_divide_by_zero))

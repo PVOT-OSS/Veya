@@ -50,10 +50,10 @@ internal class ContextReplies(
                                 title,
                                 item.content,
                                 provenance.of(item),
-                            )
+                            ),
                     )
                 }
-            }
+            },
         )
     }
 
@@ -61,14 +61,14 @@ internal class ContextReplies(
     suspend fun find(query: ContextQuery, keep: (ContextItem) -> Boolean): Found {
         if (!readiness.anyEnabled() && engine.providers.value.isEmpty()) {
             return Found.Status(
-                IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled))
+                IntentOutcome.Reply(context.getString(R.string.context_nothing_enabled)),
             )
         }
         readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
         val result = engine.query(query)
         if (result.items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
             return Found.Status(
-                IntentOutcome.Reply(context.getString(R.string.context_unreachable))
+                IntentOutcome.Reply(context.getString(R.string.context_unreachable)),
             )
         }
         return Found.Items(result.items.filter(keep))

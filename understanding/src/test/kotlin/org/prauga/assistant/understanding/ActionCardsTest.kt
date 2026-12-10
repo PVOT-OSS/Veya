@@ -93,7 +93,7 @@ class ActionCardsTest {
                 slot count: number
                 example: add {item} to {list}
                 """
-                    .trimIndent()
+                    .trimIndent(),
             )
         assertEquals(
             "action: list.add\nsays: Add to a list\n" +

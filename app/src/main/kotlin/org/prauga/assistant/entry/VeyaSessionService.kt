@@ -51,7 +51,7 @@ class VeyaSessionService : VoiceInteractionSessionService() {
             val text = ScreenText.of(structure)
             open(
                 if (text.isEmpty() || app == null || app == context.packageName) null
-                else AppScreen(app, text)
+                else AppScreen(app, text),
             )
         }
 

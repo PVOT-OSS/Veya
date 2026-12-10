@@ -29,7 +29,7 @@ internal class SummarizeTextHandler(
                         TEXT,
                         required = true,
                         context.getString(R.string.summary_question),
-                    )
+                    ),
                 ),
         )
 

@@ -54,12 +54,11 @@ class AssistSheetActivity : PvotBaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val screen = if (savedInstanceState == null) Entries.of(intent) as? Entry.OnScreen else null
-        val opened =
-            screen?.let {
-                val title = title(it.screen.app)
-                accessLog.record(listOf(ContextRead(it.screen.app, title, ScreenSettings.TYPE, 1)))
-                ConversationEvent.Screen(title, it.screen.text)
-            }
+        val opened = screen?.let {
+            val title = title(it.screen.app)
+            accessLog.record(listOf(ContextRead(it.screen.app, title, ScreenSettings.TYPE, 1)))
+            ConversationEvent.Screen(title, it.screen.text)
+        }
         setPvotContent { PvotAppTheme { AskSheet(opened, onClose = ::finish) } }
     }
 
@@ -93,7 +92,7 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClose,
-            )
+            ),
     ) {
         Surface(
             Modifier.align(Alignment.BottomCenter)

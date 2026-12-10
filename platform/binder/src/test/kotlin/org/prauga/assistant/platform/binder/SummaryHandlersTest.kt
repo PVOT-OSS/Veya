@@ -256,7 +256,7 @@ class SummaryHandlersTest {
         assertTrue(
             summary,
             summary.startsWith(
-                context.resources.getQuantityString(R.plurals.summary_items_header, 5, 5)
+                context.resources.getQuantityString(R.plurals.summary_items_header, 5, 5),
             ),
         )
         assertTrue(summary, !summary.contains("Alex"))
@@ -286,14 +286,14 @@ class SummaryHandlersTest {
         assertTrue(
             intents.suggest("sumarize my unred mesages").none {
                 it.handler.descriptor.id == SummarizeContextHandler.ID
-            }
+            },
         )
         connectMessages()
         assertEquals(Resolution.NoMatch, intents.resolve("sumarize my unred mesages"))
         assertTrue(
             intents.suggest("sumarize my unred mesages").any {
                 it.handler.descriptor.id == SummarizeContextHandler.ID
-            }
+            },
         )
     }
 

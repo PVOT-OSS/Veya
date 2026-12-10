@@ -49,7 +49,7 @@ private constructor(
                         TO,
                         required = true,
                         context.getString(R.string.command_email_question),
-                    )
+                    ),
                 ),
             requiredPermissions =
                 if (address) emptySet() else setOf(Manifest.permission.READ_CONTACTS),
@@ -99,7 +99,7 @@ private constructor(
                                 R.string.contact_several,
                                 to,
                                 found.names.joinToString(", "),
-                            )
+                            ),
                         )
                     ContactMatch.Found.None ->
                         return IntentOutcome.Failed(context.getString(R.string.email_not_found, to))
@@ -127,13 +127,13 @@ private constructor(
                             person.name,
                             person.value,
                             opened.label,
-                        )
+                        ),
                 )
             AppRouter.Opened.Chooser ->
                 IntentOutcome.Reply(context.getString(R.string.command_choose))
             AppRouter.Opened.Nothing ->
                 IntentOutcome.Failed(
-                    context.getString(R.string.command_no_app, descriptor.displayName)
+                    context.getString(R.string.command_no_app, descriptor.displayName),
                 )
         }
     }
@@ -219,7 +219,15 @@ private constructor(
                     address = false,
                     relations,
                 ),
-                EmailCommand(context, router, lexicon, directory, writer, address = true, relations),
+                EmailCommand(
+                    context,
+                    router,
+                    lexicon,
+                    directory,
+                    writer,
+                    address = true,
+                    relations,
+                ),
             )
     }
 }

@@ -58,7 +58,7 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
             is Entry.Run -> {
                 conversation.onEvent(ConversationEvent.NewConversation)
                 conversation.onEvent(
-                    ConversationEvent.Submit(resources.getString(entry.request.text))
+                    ConversationEvent.Submit(resources.getString(entry.request.text)),
                 )
             }
             is Entry.Share -> conversation.onEvent(ConversationEvent.Share(entry.text))

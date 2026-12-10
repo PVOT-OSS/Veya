@@ -149,9 +149,9 @@ fun HomeScreen(
                 .height(PILL_CLEARANCE)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, MaterialTheme.colorScheme.background)
-                    )
-                )
+                        listOf(Color.Transparent, MaterialTheme.colorScheme.background),
+                    ),
+                ),
         )
         AskPill({ onAsk(null) }, Modifier.align(Alignment.BottomCenter))
     }
@@ -177,7 +177,7 @@ fun HomeScreen(
                     onClick = {
                         opened = null
                         onAsk(example)
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.home_capability_try))
                 }

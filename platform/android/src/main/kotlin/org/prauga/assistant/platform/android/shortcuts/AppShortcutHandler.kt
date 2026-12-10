@@ -118,8 +118,9 @@ class AppShortcutHandler(
     }
 
     private fun build(apps: List<AppDeclared>, now: Long): Index {
-        val entries =
-            apps.flatMap { app -> app.actions.shortcuts.map { Entry(app, it, normal(it.label)) } }
+        val entries = apps.flatMap { app ->
+            app.actions.shortcuts.map { Entry(app, it, normal(it.label)) }
+        }
         val lists =
             mapOf(
                 LABELS to entries.map { it.label }.filter { it.isNotEmpty() }.distinct(),

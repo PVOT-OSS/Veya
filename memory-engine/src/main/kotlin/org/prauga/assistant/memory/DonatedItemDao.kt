@@ -26,13 +26,13 @@ internal interface DonatedItemDao {
     suspend fun count(packageName: String): Int
 
     @Query(
-        "SELECT COUNT(*) FROM donated_items WHERE packageName = :packageName AND itemId IN (:itemIds)"
+        "SELECT COUNT(*) FROM donated_items WHERE packageName = :packageName AND itemId IN (:itemIds)",
     )
     suspend fun countExisting(packageName: String, itemIds: List<String>): Int
 
     @Query(
         "SELECT packageName, MAX(sourceLabel) AS label, type, COUNT(*) AS items FROM donated_items " +
-            "GROUP BY packageName, type ORDER BY packageName, type"
+            "GROUP BY packageName, type ORDER BY packageName, type",
     )
     fun stored(): Flow<List<StoredSummary>>
 
@@ -46,7 +46,7 @@ internal interface DonatedItemDao {
           AND (d.expiresAt IS NULL OR d.expiresAt > :now) AND d.timestamp >= :since
           AND (:anyType OR d.type IN (:types))
         ORDER BY d.timestamp DESC LIMIT :limit
-        """
+        """,
     )
     suspend fun search(
         packageName: String,
@@ -64,7 +64,7 @@ internal interface DonatedItemDao {
         WHERE packageName = :packageName AND (expiresAt IS NULL OR expiresAt > :now) AND timestamp >= :since
           AND (:anyType OR type IN (:types))
         ORDER BY timestamp DESC LIMIT :limit
-        """
+        """,
     )
     suspend fun recent(
         packageName: String,

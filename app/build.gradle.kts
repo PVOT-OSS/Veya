@@ -121,7 +121,7 @@ val bundleUnderstandingModel =
             modelSource.map {
                 if (it.isEmpty()) files()
                 else fileTree(it) { include("SHA256SUMS", "*.json", "veya-*.tflite") }
-            }
+            },
         )
         output.set(layout.buildDirectory.dir("generated/understanding-model"))
     }

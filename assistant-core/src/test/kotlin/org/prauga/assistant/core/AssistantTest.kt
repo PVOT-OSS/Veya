@@ -44,7 +44,7 @@ class AssistantTest {
                             pattern,
                             confidence,
                             *parameters.map { it.name }.toTypedArray(),
-                        )
+                        ),
                     ),
                 )
 
@@ -368,7 +368,7 @@ class AssistantTest {
                         object : IntentHandler by alarm {
                             override fun closeness(utterance: Utterance) =
                                 if ("alrm" in utterance.normalized) 1f else 0f
-                        }
+                        },
                     ),
                     object : PlatformGate {
                         override val sdkInt = 36

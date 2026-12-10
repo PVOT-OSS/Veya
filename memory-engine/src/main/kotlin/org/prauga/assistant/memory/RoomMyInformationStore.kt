@@ -41,7 +41,7 @@ internal constructor(private val dao: MyInformationDao, private val clock: () ->
                         phone = clean.phone,
                         email = clean.email,
                         updatedAt = clock(),
-                    )
+                    ),
                 )
             }
             refresh()

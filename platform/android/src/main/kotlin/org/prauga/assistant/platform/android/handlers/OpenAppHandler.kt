@@ -28,7 +28,7 @@ class OpenAppHandler(
             context.getString(R.string.intent_open_app),
             parameters =
                 listOf(
-                    IntentParameter(APP, required = true, context.getString(R.string.app_question))
+                    IntentParameter(APP, required = true, context.getString(R.string.app_question)),
                 ),
         )
 

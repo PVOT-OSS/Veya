@@ -33,7 +33,7 @@ class HomeStateTest {
         assertTrue(homeState(CapabilityMap.Empty, emptyList(), emptyMap(), emptyList()).scanning)
         assertFalse(
             homeState(CapabilityMap(emptyList(), emptyMap()), emptyList(), emptyMap(), emptyList())
-                .scanning
+                .scanning,
         )
     }
 

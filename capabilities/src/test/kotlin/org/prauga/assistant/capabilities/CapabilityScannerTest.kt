@@ -39,7 +39,7 @@ class CapabilityScannerTest {
             PackageInfo().apply {
                 this.packageName = packageName
                 applicationInfo = info
-            }
+            },
         )
         return info
     }

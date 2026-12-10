@@ -65,7 +65,7 @@ constructor(
                 name = card.name.ifBlank { current.name },
                 phone = card.phone.ifBlank { current.phone },
                 email = card.email.ifBlank { current.email },
-            )
+            ),
         )
     }
 }

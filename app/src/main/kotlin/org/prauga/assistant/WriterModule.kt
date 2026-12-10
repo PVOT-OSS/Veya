@@ -51,11 +51,10 @@ object WriterModule {
         gpu: GpuRecord,
         @ApplicationScope scope: CoroutineScope,
     ): ModelWriter {
-        val sourceCheck =
-            SourceCheck.of {
-                val locales = context.resources.configuration.locales
-                Lexicon.load((0 until locales.size()).map { locales[it] })
-            }
+        val sourceCheck = SourceCheck.of {
+            val locales = context.resources.configuration.locales
+            Lexicon.load((0 until locales.size()).map { locales[it] })
+        }
         return ModelWriter(
             engine,
             store,

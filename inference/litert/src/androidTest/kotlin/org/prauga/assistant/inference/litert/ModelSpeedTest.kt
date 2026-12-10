@@ -211,8 +211,10 @@ class ModelSpeedTest {
     private fun List<InferenceStats>.summary(): String {
         val setup = mapNotNull { it.setupMillis }.sorted()
         val ttft = mapNotNull { it.timeToFirstChunkMillis }.sorted()
-        val total =
-            mapNotNull { s -> s.timeToFirstChunkMillis?.let { it + (s.setupMillis ?: 0) } }.sorted()
+        val total = mapNotNull { s ->
+            s.timeToFirstChunkMillis?.let { it + (s.setupMillis ?: 0) }
+        }
+            .sorted()
         val prefill = mapNotNull { it.prefillTokensPerSecond }.sorted()
         val decode = mapNotNull { it.decodeTokensPerSecond }.sorted()
         return "setupMs=${setup.median()} firstWordAfterSetupMs=${ttft.median()} firstWordTotalMs=${total.median()} " +

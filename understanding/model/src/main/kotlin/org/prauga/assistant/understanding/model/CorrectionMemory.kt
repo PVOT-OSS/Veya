@@ -131,10 +131,9 @@ class CorrectionMemory(
         val text = utterance.normalized
         var found = byText[text]?.takeIf { !unread || it.vector == null }
         if (found == null && nearby && text.length >= NEAR_LENGTH) {
-            found =
-                examples.lastOrNull {
-                    (!unread || it.vector == null) && withinOneEdit(it.text, text)
-                }
+            found = examples.lastOrNull {
+                (!unread || it.vector == null) && withinOneEdit(it.text, text)
+            }
         }
         found ?: return Verdict.Abstain
         val act = Verdict.Act(found.intentId, 1f, found.fixed)

@@ -227,7 +227,7 @@ class LoadedUnderstandingTest {
                     AppActionHandler.ID,
                     setOf("text"),
                     mapOf(AppActionHandler.APP to "org.notes", AppActionHandler.ACTION to "add"),
-                )
+                ),
             ),
             cards.map { it.action },
         )

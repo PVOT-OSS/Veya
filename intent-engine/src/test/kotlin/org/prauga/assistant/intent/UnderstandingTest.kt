@@ -86,7 +86,7 @@ class UnderstandingTest {
                     Verdict.Act("device.battery", 0.5f),
                     Verdict.Act("command.unknown", 0.3f),
                     Verdict.Act("command.timer", 0.2f, mapOf("subject" to "5 min")),
-                )
+                ),
             )
         val resolution = engine(Recording(ask)).resolve("power 5 min") as Resolution.Ambiguous
         assertEquals(
@@ -128,7 +128,7 @@ class UnderstandingTest {
     fun askingWithOneKnownOptionActsOnIt() {
         val ask =
             Verdict.Ask(
-                listOf(Verdict.Act("command.unknown", 0.5f), Verdict.Act("device.battery", 0.4f))
+                listOf(Verdict.Act("command.unknown", 0.5f), Verdict.Act("device.battery", 0.4f)),
             )
         val resolution = engine(Recording(ask)).resolve("juice left") as Resolution.Matched
         assertEquals("device.battery", resolution.candidate.match.intentId)

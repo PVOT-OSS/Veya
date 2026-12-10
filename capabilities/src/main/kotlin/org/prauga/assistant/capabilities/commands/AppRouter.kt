@@ -57,12 +57,12 @@ class AppRouter(
                 context.startActivity(
                     Intent(intent)
                         .setPackage(target.packageName)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
                 Opened.App(target.label)
             } else {
                 context.startActivity(
-                    Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
                 Opened.Chooser
             }

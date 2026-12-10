@@ -132,10 +132,9 @@ class Arithmetic(lexicon: Lexicon, private val numbers: Numbers = Numbers(lexico
                 }
                 else -> {
                     val filler = fillers.at(pieces, index)
-                    val word =
-                        words.firstNotNullOfOrNull { (table, op) ->
-                            table.at(pieces, index)?.let { it to op }
-                        }
+                    val word = words.firstNotNullOfOrNull { (table, op) ->
+                        table.at(pieces, index)?.let { it to op }
+                    }
                     val number = if (word == null) numbers.read(pieces, index) else null
                     when {
                         word != null &&
@@ -176,7 +175,7 @@ class Arithmetic(lexicon: Lexicon, private val numbers: Numbers = Numbers(lexico
                 left =
                     Value(
                         if (op == Op.PLUS) left.number.add(amount, MATH)
-                        else left.number.subtract(amount, MATH)
+                        else left.number.subtract(amount, MATH),
                     )
             }
             return left

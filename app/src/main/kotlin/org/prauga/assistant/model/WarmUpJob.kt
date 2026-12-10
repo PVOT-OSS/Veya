@@ -37,14 +37,13 @@ class WarmUpJob : JobService() {
     private var running: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
-        running =
-            scope.launch {
-                try {
-                    writer.warm(keepLoaded = false)
-                } finally {
-                    jobFinished(params, false)
-                }
+        running = scope.launch {
+            try {
+                writer.warm(keepLoaded = false)
+            } finally {
+                jobFinished(params, false)
             }
+        }
         return true
     }
 
@@ -85,7 +84,7 @@ constructor(
                 .setRequiresCharging(true)
                 .setRequiresDeviceIdle(true)
                 .setPeriodic(TimeUnit.DAYS.toMillis(1))
-                .build()
+                .build(),
         )
     }
 

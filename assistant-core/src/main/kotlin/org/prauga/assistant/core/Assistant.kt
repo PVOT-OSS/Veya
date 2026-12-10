@@ -161,7 +161,7 @@ class Assistant(
                         )
                     } else {
                         AssistantEvent.NeedsUnlock(resolution.candidate.toChoice())
-                    }
+                    },
                 )
             is Resolution.MissingParameter -> {
                 val filled = fromScreen(conversationId, resolution.candidate)
@@ -172,7 +172,7 @@ class Assistant(
                         AssistantEvent.MissingDetail(
                             resolution.candidate.toChoice(),
                             resolution.parameter,
-                        )
+                        ),
                     )
                 }
             }
@@ -240,7 +240,7 @@ class Assistant(
                     AssistantEvent.Clarify(
                         outcome.options.map { IntentChoice(it.intentId, it.label, it.entities) },
                         outcome.question,
-                    )
+                    ),
                 )
             }
         }

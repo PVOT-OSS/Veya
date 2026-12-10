@@ -84,8 +84,9 @@ class LoadedUnderstanding(
         scope.launch {
             changing.withLock {
                 val current = model
-                val vector =
-                    current?.let { usable("Correction not embedded") { it.embed(utterance) } }
+                val vector = current?.let {
+                    usable("Correction not embedded") { it.embed(utterance) }
+                }
                 corrections.learn(utterance.normalized, intentId, fixed, vector, current?.version)
                 current?.useCorrections(corrections.all, corrections::asks)
                 save()

@@ -166,8 +166,9 @@ internal object ContactMatch {
             }
             if (exact.size > 1) return Found.Several(exact.map { name(it[0]) }.distinct())
         }
-        val byFirstName =
-            people.filter { name(it[0]).split(SPACES)[0].equals(words[0], ignoreCase = true) }
+        val byFirstName = people.filter {
+            name(it[0]).split(SPACES)[0].equals(words[0], ignoreCase = true)
+        }
         return when (byFirstName.size) {
             0 -> Found.None
             1 -> person(name(byFirstName[0][0]), candidates(byFirstName[0]), words.drop(1))

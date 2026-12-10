@@ -95,11 +95,11 @@ class ActionStore(context: Context) : ActionSource {
                                 JSONArray(
                                     action.slots.map {
                                         JSONObject().put(NAME, it.name).put(KIND, it.kind)
-                                    }
+                                    },
                                 ),
                             )
                             .put(EXAMPLES, JSONArray(action.examples))
-                    }
+                    },
                 ),
             )
             .toString()

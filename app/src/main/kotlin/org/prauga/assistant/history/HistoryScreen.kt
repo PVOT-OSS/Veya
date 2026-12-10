@@ -105,7 +105,8 @@ private fun ConversationList(
                     IconButton(onClick = { onDelete(conversation.id) }) {
                         Icon(
                             painterResource(R.drawable.ic_delete),
-                            contentDescription = stringResource(R.string.action_delete_conversation),
+                            contentDescription =
+                                stringResource(R.string.action_delete_conversation),
                         )
                     }
                 }

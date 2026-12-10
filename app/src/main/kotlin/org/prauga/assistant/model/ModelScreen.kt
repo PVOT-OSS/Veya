@@ -174,7 +174,7 @@ private fun ModelCard(row: ModelRow, onRemove: () -> Unit) {
                 }
                 Text(
                     stringResource(
-                        if (row.inUse) R.string.model_in_use else R.string.model_waiting
+                        if (row.inUse) R.string.model_in_use else R.string.model_waiting,
                     ),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,

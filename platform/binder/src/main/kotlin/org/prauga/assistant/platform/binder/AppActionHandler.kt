@@ -85,12 +85,12 @@ class AppActionHandler(
                 IntentOutcome.Reply(
                     if (run.text.isEmpty())
                         context.getString(R.string.action_done_quietly, action.name, label)
-                    else context.getString(R.string.action_done, label, run.text)
+                    else context.getString(R.string.action_done, label, run.text),
                 )
             is ActionRun.Failed ->
                 IntentOutcome.Failed(
                     if (run.text.isEmpty()) context.getString(R.string.action_failed, label)
-                    else context.getString(R.string.action_failed_reason, label, run.text)
+                    else context.getString(R.string.action_failed_reason, label, run.text),
                 )
             ActionRun.Unknown ->
                 IntentOutcome.Failed(context.getString(R.string.action_unknown, label))

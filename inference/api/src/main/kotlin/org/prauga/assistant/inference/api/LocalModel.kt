@@ -15,8 +15,9 @@ enum class ModelFormat(val extension: String) {
     LITERT_LM("litertlm");
 
     companion object {
-        fun forFileName(name: String): ModelFormat? =
-            entries.firstOrNull { name.endsWith(".${it.extension}", ignoreCase = true) }
+        fun forFileName(name: String): ModelFormat? = entries.firstOrNull {
+            name.endsWith(".${it.extension}", ignoreCase = true)
+        }
     }
 }
 

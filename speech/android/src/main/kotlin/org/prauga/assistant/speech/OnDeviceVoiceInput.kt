@@ -25,7 +25,7 @@ internal constructor(
     private val recognizers: () -> Recognizer,
 ) : VoiceInput {
     constructor(
-        context: Context
+        context: Context,
     ) : this(
         available = {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
@@ -59,7 +59,7 @@ internal constructor(
                     val text = best(results)
                     trySend(
                         if (text == null) VoiceEvent.Failed(VoiceFailure.NOTHING_HEARD)
-                        else VoiceEvent.Heard(text)
+                        else VoiceEvent.Heard(text),
                     )
                     close()
                 }

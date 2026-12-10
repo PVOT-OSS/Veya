@@ -33,7 +33,7 @@ internal constructor(
                 text = message.text,
                 intentId = message.intentId,
                 createdAt = message.createdAt,
-            )
+            ),
         )
     }
 

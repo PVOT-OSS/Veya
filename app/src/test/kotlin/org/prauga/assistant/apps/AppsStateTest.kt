@@ -72,7 +72,7 @@ class AppsStateTest {
     fun showsTheGrantTheJobsAndWhatTheAppDeclared() {
         val grants =
             mapOf(
-                "org.prauga.messages" to ContextGrant(true, Sensitivity.SENSITIVE, actions = false)
+                "org.prauga.messages" to ContextGrant(true, Sensitivity.SENSITIVE, actions = false),
             )
         val declared =
             DeclaredByApps(
@@ -83,7 +83,7 @@ class AppsStateTest {
                                 "org.prauga.messages",
                                 "Messages",
                                 listOf(AppAction("reply", "Reply", "", emptyList(), emptyList())),
-                            )
+                            ),
                     ),
                 vocabulary =
                     mapOf(
@@ -92,7 +92,7 @@ class AppsStateTest {
                                 "org.prauga.messages",
                                 "Messages",
                                 listOf(ContextTypeInfo("message", "Messages", emptyList())),
-                            )
+                            ),
                     ),
                 connected =
                     listOf(
@@ -102,7 +102,7 @@ class AppsStateTest {
                             "Messages",
                             setOf("message"),
                             Sensitivity.PERSONAL,
-                        )
+                        ),
                     ),
             )
         val row =
@@ -133,7 +133,7 @@ class AppsStateTest {
     @Test
     fun saysItIsStillScanningBeforeTheFirstScan() {
         assertTrue(
-            appsState(CapabilityMap.Empty, sdk, emptyMap(), emptyMap(), DeclaredByApps()).scanning
+            appsState(CapabilityMap.Empty, sdk, emptyMap(), emptyMap(), DeclaredByApps()).scanning,
         )
     }
 
@@ -150,7 +150,7 @@ class AppsStateTest {
                             "selfie",
                             "Selfie",
                             listOf(DeclaredIntent(null, null, null, "cam://selfie")),
-                        )
+                        ),
                     ),
                     emptyList(),
                 ),

@@ -212,7 +212,7 @@ class LiveProviders(
             }
         if (connections[component.packageName] !== connection) return
         vocabulary?.put(
-            AppVocabulary(component.packageName, component.label, descriptor.vocabulary)
+            AppVocabulary(component.packageName, component.label, descriptor.vocabulary),
         )
         declared(remote, version)?.let {
             actions?.put(AppActions(component.packageName, component.label, it))

@@ -80,7 +80,7 @@ class DraftMessageCommand(
                     TextCommand.ID,
                     match.confidence,
                     mapOf(TextCommand.NUMBER to to, CapabilityCommand.SUBJECT to body),
-                )
+                ),
             )
         }
         return texting.execute(
@@ -88,7 +88,7 @@ class DraftMessageCommand(
                 ContactCommand.TEXT_ID,
                 match.confidence,
                 mapOf(ContactCommand.SUBJECT to to, ContactCommand.BODY to body),
-            )
+            ),
         )
     }
 

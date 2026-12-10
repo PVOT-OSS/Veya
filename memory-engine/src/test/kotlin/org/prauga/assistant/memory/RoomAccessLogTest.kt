@@ -41,7 +41,7 @@ class RoomAccessLogTest {
             listOf(
                 ContextRead("org.prauga.messages", "Messages", "message", 3),
                 ContextRead("org.prauga.notes", "Notes", "note", 1),
-            )
+            ),
         )
         log.summary.first { it.size == 2 }
         now += 1_000

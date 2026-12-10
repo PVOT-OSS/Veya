@@ -27,7 +27,7 @@ class LexiconTest {
                 0.8 open {app}( please)?
                 0.7 call {number=\+?\d[\d ]+\d}
                 """
-                    .trimIndent()
+                    .trimIndent(),
             )
         val (light, open, call) = lexicon.phrases("torch.on")
         assertTrue(light.pattern.matches("turn on the flash light"))
@@ -74,7 +74,7 @@ class LexiconTest {
                 [words duration.and.half]
                 demie
                 """
-                    .trimIndent()
+                    .trimIndent(),
             )
         val durations = Durations(french)
         assertEquals(Duration.ofMinutes(90), durations.parse("une heure et demie"))
@@ -114,7 +114,7 @@ class LexiconTest {
                 0.9 .*\bbattery\b.*
                 0.9 call {number=\+?[\d(][\d ()-]*\d}
                 """
-                    .trimIndent()
+                    .trimIndent(),
             )
         assertEquals(
             listOf(

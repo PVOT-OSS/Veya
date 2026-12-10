@@ -208,7 +208,7 @@ class SignalStore(
                         .put(SENSITIVITY, signal.sensitivity.name)
                         .put(TITLE, signal.title.orEmpty())
                         .put(NOTIFY, signal.notify)
-                }
+                },
             )
             .toString()
 

@@ -37,7 +37,7 @@ class CalendarHandler(
         IntentDescriptor(
             id,
             context.getString(
-                if (next) R.string.intent_calendar_next else R.string.intent_calendar_day
+                if (next) R.string.intent_calendar_next else R.string.intent_calendar_day,
             ),
             requiredPermissions = setOf(Manifest.permission.READ_CALENDAR),
         )
@@ -66,7 +66,7 @@ class CalendarHandler(
             } ?: return IntentOutcome.Reply(context.getString(R.string.calendar_next_none))
         val whenText = DateUtils.formatDateTime(context, upcoming.begin, NEXT_FORMAT)
         return IntentOutcome.Reply(
-            context.getString(R.string.calendar_next, title(upcoming), whenText)
+            context.getString(R.string.calendar_next, title(upcoming), whenText),
         )
     }
 
@@ -95,7 +95,7 @@ class CalendarHandler(
                 dayText,
                 found.size,
                 listed,
-            )
+            ),
         )
     }
 

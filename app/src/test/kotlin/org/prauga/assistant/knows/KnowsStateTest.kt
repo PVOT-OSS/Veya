@@ -36,7 +36,7 @@ class KnowsStateTest {
                                 "org.prauga.messages",
                                 "Messages",
                                 listOf(ContextTypeInfo("message", "Messages", emptyList())),
-                            )
+                            ),
                     ),
             )
         assertEquals(listOf("Messages", "Notes", "Tasks"), apps.map { it.label })

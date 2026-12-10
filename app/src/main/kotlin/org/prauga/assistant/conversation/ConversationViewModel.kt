@@ -137,19 +137,18 @@ constructor(
         }
         replyVoice.stop()
         updateVoice { VoiceUiState(available = true, listening = true) }
-        listening =
-            viewModelScope.launch {
-                voiceInput.listen().collect { event ->
-                    when (event) {
-                        is VoiceEvent.Partial -> updateVoice { it.copy(heard = event.text) }
-                        is VoiceEvent.Heard -> {
-                            stopListening(failure = null)
-                            submit(event.text, byVoice = true)
-                        }
-                        is VoiceEvent.Failed -> stopListening(event.failure)
+        listening = viewModelScope.launch {
+            voiceInput.listen().collect { event ->
+                when (event) {
+                    is VoiceEvent.Partial -> updateVoice { it.copy(heard = event.text) }
+                    is VoiceEvent.Heard -> {
+                        stopListening(failure = null)
+                        submit(event.text, byVoice = true)
                     }
+                    is VoiceEvent.Failed -> stopListening(event.failure)
                 }
             }
+        }
     }
 
     private fun stopListening(failure: VoiceFailure?) {
@@ -186,14 +185,13 @@ constructor(
     private fun run(events: Flow<AssistantEvent>) {
         turn?.cancel()
         session.update { it.copy(busy = true, prompt = null, lastReplyLatencyMillis = null) }
-        turn =
-            viewModelScope.launch {
-                try {
-                    events.flowOn(io).collect(::handle)
-                } finally {
-                    session.update { it.copy(busy = false) }
-                }
+        turn = viewModelScope.launch {
+            try {
+                events.flowOn(io).collect(::handle)
+            } finally {
+                session.update { it.copy(busy = false) }
             }
+        }
     }
 
     private fun handle(event: AssistantEvent) {
@@ -216,7 +214,7 @@ constructor(
                 session.update {
                     it.copy(
                         prompt =
-                            ConversationPrompt.Clarify(event.choices, event.question, event.more)
+                            ConversationPrompt.Clarify(event.choices, event.question, event.more),
                     )
                 }
             }
@@ -233,7 +231,7 @@ constructor(
                                 event.choice,
                                 event.parameter.name,
                                 event.parameter.question,
-                            )
+                            ),
                     )
                 }
             }

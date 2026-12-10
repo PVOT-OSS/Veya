@@ -193,7 +193,7 @@ private fun microphone(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             onEvent(
                 if (granted) ConversationEvent.StartListening
-                else ConversationEvent.MicrophoneDenied
+                else ConversationEvent.MicrophoneDenied,
             )
         }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { onEvent(ConversationEvent.CancelListening) }
@@ -387,7 +387,7 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
                         prompt.question
                             ?: stringResource(
                                 if (prompt.choices.isEmpty()) R.string.teach_title
-                                else R.string.clarify_title
+                                else R.string.clarify_title,
                             ),
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -403,7 +403,7 @@ private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) 
                 is ConversationPrompt.MissingDetail ->
                     Text(
                         prompt.question
-                            ?: stringResource(R.string.missing_detail, prompt.choice.displayName)
+                            ?: stringResource(R.string.missing_detail, prompt.choice.displayName),
                     )
                 is ConversationPrompt.Permission ->
                     PermissionPrompt(prompt.choice, prompt.permissions, onEvent)
@@ -521,8 +521,8 @@ private fun InputBar(
             placeholder = {
                 Text(
                     stringResource(
-                        if (voice.listening) R.string.voice_listening else R.string.input_hint
-                    )
+                        if (voice.listening) R.string.voice_listening else R.string.input_hint,
+                    ),
                 )
             },
             maxLines = 4,
@@ -537,7 +537,7 @@ private fun InputBar(
                     contentDescription =
                         stringResource(
                             if (voice.listening) R.string.action_stop_listening
-                            else R.string.action_speak
+                            else R.string.action_speak,
                         ),
                 )
             }

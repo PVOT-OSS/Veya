@@ -91,7 +91,7 @@ internal constructor(
                             registration.types,
                             dao,
                             clock,
-                        )
+                        ),
                     )
                 }
             }
@@ -121,7 +121,7 @@ internal constructor(
                 MetadataCodec.encode(
                     metadata.entries.take(MAX_METADATA_ENTRIES).associate {
                         it.key.take(MAX_METADATA_CHARS) to it.value.take(MAX_METADATA_CHARS)
-                    }
+                    },
                 ),
         )
 

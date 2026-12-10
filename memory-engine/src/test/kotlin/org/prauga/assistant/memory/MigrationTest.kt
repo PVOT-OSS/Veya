@@ -26,10 +26,10 @@ class MigrationTest {
     fun conversationsSurviveTheMoveToVersionTwo() {
         helper.createDatabase(NAME, 1).use { db ->
             db.execSQL(
-                "INSERT INTO conversations (id, title, createdAt, updatedAt) VALUES ('c1', 'battery', 1, 2)"
+                "INSERT INTO conversations (id, title, createdAt, updatedAt) VALUES ('c1', 'battery', 1, 2)",
             )
             db.execSQL(
-                "INSERT INTO messages (conversationId, kind, text, intentId, createdAt) VALUES ('c1', 'USER', 'battery', NULL, 1)"
+                "INSERT INTO messages (conversationId, kind, text, intentId, createdAt) VALUES ('c1', 'USER', 'battery', NULL, 1)",
             )
         }
         helper.runMigrationsAndValidate(NAME, 2, true).use { db ->
@@ -48,7 +48,7 @@ class MigrationTest {
     fun conversationsSurviveTheMoveToVersionThree() {
         helper.createDatabase(NAME, 2).use { db ->
             db.execSQL(
-                "INSERT INTO conversations (id, title, createdAt, updatedAt) VALUES ('c1', 'battery', 1, 2)"
+                "INSERT INTO conversations (id, title, createdAt, updatedAt) VALUES ('c1', 'battery', 1, 2)",
             )
         }
         helper.runMigrationsAndValidate(NAME, 3, true).use { db ->

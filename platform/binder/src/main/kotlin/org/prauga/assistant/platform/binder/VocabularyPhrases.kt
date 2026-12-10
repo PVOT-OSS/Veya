@@ -41,8 +41,9 @@ internal class VocabularyPhrases(
             (app == null || item.source.label.contains(app, ignoreCase = true)) &&
                 flagKeys.all { item.metadata[it] == true.toString() }
 
-        fun flagged(item: ContextItem): Boolean =
-            flagKeys.any { key -> item.metadata[key] == true.toString() }
+        fun flagged(item: ContextItem): Boolean = flagKeys.any { key ->
+            item.metadata[key] == true.toString()
+        }
     }
 
     private class Index(

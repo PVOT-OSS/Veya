@@ -106,16 +106,15 @@ private fun HistoryCard(
     onDelete: () -> Unit,
 ) {
     val periods = Retention.entries
-    val labels =
-        periods.map {
-            stringResource(
-                when (it) {
-                    Retention.FOREVER -> R.string.privacy_keep_forever
-                    Retention.THREE_MONTHS -> R.string.privacy_keep_three_months
-                    Retention.THIRTY_DAYS -> R.string.privacy_keep_thirty_days
-                }
-            )
-        }
+    val labels = periods.map {
+        stringResource(
+            when (it) {
+                Retention.FOREVER -> R.string.privacy_keep_forever
+                Retention.THREE_MONTHS -> R.string.privacy_keep_three_months
+                Retention.THIRTY_DAYS -> R.string.privacy_keep_thirty_days
+            },
+        )
+    }
     PvotCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(PvotSpacing.L),

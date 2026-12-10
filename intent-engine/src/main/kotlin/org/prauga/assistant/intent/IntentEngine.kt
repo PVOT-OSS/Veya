@@ -11,8 +11,9 @@ class IntentEngine(
     private val ambiguityMargin: Float = DEFAULT_AMBIGUITY_MARGIN,
     private val understanding: Understanding = Understanding.NONE,
 ) {
-    private val handlers: List<IntentHandler> =
-        handlers.filter { it.descriptor.supports(gate.sdkInt) }
+    private val handlers: List<IntentHandler> = handlers.filter {
+        it.descriptor.supports(gate.sdkInt)
+    }
 
     init {
         val ids = handlers.map { it.descriptor.id }
@@ -54,8 +55,9 @@ class IntentEngine(
                 .filter { it.match.confidence >= acceptThreshold }
                 .sortedByDescending { it.match.confidence }
         val top = candidates.firstOrNull() ?: return Resolution.NoMatch
-        val close =
-            candidates.filter { top.match.confidence - it.match.confidence < ambiguityMargin }
+        val close = candidates.filter {
+            top.match.confidence - it.match.confidence < ambiguityMargin
+        }
         if (close.size > 1) return Resolution.Ambiguous(close)
         return check(top)
     }
@@ -92,8 +94,9 @@ class IntentEngine(
     }
 
     /** Every action the user can pick to show Veya what a request meant, in no particular order. */
-    fun everything(): List<Candidate> =
-        handlers.flatMap { handler -> handler.teachable().map { Candidate(handler, it) } }
+    fun everything(): List<Candidate> = handlers.flatMap { handler ->
+        handler.teachable().map { Candidate(handler, it) }
+    }
 
     /** The intents that can take [text] shared from another app, most fitting first. */
     fun offers(text: String): List<Candidate> {

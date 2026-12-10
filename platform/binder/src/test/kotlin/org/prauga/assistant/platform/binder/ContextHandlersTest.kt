@@ -127,7 +127,7 @@ class ContextHandlersTest {
         val descriptor = provider.descriptor
         grants.set(descriptor.packageName, ContextGrant(true, Sensitivity.SENSITIVE))
         vocabulary.put(
-            AppVocabulary(descriptor.packageName, descriptor.label, descriptor.vocabulary)
+            AppVocabulary(descriptor.packageName, descriptor.label, descriptor.vocabulary),
         )
         if (connected) engine.register(provider)
     }
@@ -142,7 +142,7 @@ class ContextHandlersTest {
                     message("m1", "Sam", "Dinner at 8?", true),
                     message("m2", "Alex", "Package arrives", false),
                 ),
-            )
+            ),
         )
         install(
             app(
@@ -158,9 +158,9 @@ class ContextHandlersTest {
                         notesSource,
                         5L,
                         sensitivity = Sensitivity.PERSONAL,
-                    )
+                    ),
                 ),
-            )
+            ),
         )
     }
 
@@ -175,7 +175,7 @@ class ContextHandlersTest {
     fun understandsWordsTheAppsDeclared() {
         registerApps()
         assertTrue(
-            reply("any unread texts").contains("Sam, unread: Dinner at 8? (Messages, 2 h ago)")
+            reply("any unread texts").contains("Sam, unread: Dinner at 8? (Messages, 2 h ago)"),
         )
         assertEquals(setOf("message"), queries.last().types)
         assertTrue(!reply("show me my new texts").contains("Alex"))
@@ -195,7 +195,7 @@ class ContextHandlersTest {
         assertEquals("sam", queries.last().text)
         assertTrue(
             reply("unread texts in Notes")
-                .startsWith(context.getString(R.string.context_nothing_of, "unread texts"))
+                .startsWith(context.getString(R.string.context_nothing_of, "unread texts")),
         )
     }
 
@@ -224,7 +224,7 @@ class ContextHandlersTest {
                 "org.prauga.recorder",
                 "Recorder",
                 listOf(
-                    ContextTypeInfo("recording", "Recordings", listOf("recordings", "voice notes"))
+                    ContextTypeInfo("recording", "Recordings", listOf("recordings", "voice notes")),
                 ),
                 listOf(
                     ContextItem(
@@ -235,9 +235,9 @@ class ContextHandlersTest {
                         ContextSource("org.prauga.recorder", "Recorder"),
                         1L,
                         sensitivity = Sensitivity.PERSONAL,
-                    )
+                    ),
                 ),
-            )
+            ),
         )
         assertTrue(reply("show my recordings").contains("Standup (Recorder, 2 h ago)"))
         assertTrue(reply("voice notes about standup").contains("Standup"))

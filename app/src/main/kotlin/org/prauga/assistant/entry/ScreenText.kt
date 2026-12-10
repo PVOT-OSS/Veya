@@ -46,7 +46,7 @@ object ScreenText {
         return read(
             (0 until structure.windowNodeCount).map {
                 Node(structure.getWindowNodeAt(it).rootViewNode)
-            }
+            },
         )
     }
 

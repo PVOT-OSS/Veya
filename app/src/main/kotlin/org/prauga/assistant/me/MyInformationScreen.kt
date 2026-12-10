@@ -234,7 +234,7 @@ private fun RelationEditor(onEvent: (MyInformationEvent) -> Unit) {
                         name = ""
                         value = ""
                     }
-                }
+                },
             ) {
                 Text(stringResource(R.string.me_relation_add))
             }

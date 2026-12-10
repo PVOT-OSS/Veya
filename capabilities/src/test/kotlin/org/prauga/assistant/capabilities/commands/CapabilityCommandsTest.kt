@@ -119,7 +119,7 @@ class CapabilityCommandsTest {
             PackageInfo().apply {
                 this.packageName = packageName
                 applicationInfo = info
-            }
+            },
         )
         val component = ComponentName(packageName, activity.name)
         packages.addOrUpdateActivity(activity)
@@ -749,7 +749,7 @@ class CapabilityCommandsTest {
         assertFalse(
             (outcome as IntentOutcome.Failed)
                 .text
-                .contains("is a phone number, not an email address")
+                .contains("is a phone number, not an email address"),
         )
     }
 

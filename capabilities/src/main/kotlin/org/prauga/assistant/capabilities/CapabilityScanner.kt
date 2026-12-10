@@ -27,16 +27,15 @@ class CapabilityScanner(private val packages: PackageManager, private val ownPac
                 ?.takeIf { it in found && capability in found.getValue(it) }
                 ?.let { defaults[capability] = it }
         }
-        val apps =
-            found.map { (packageName, capabilities) ->
-                val info = infos.getValue(packageName)
-                AppProfile(
-                    packageName,
-                    info.loadLabel(packages).toString(),
-                    kindOf(info),
-                    capabilities,
-                )
-            }
+        val apps = found.map { (packageName, capabilities) ->
+            val info = infos.getValue(packageName)
+            AppProfile(
+                packageName,
+                info.loadLabel(packages).toString(),
+                kindOf(info),
+                capabilities,
+            )
+        }
         return CapabilityMap(apps.sortedBy { it.label.lowercase() }, defaults)
     }
 

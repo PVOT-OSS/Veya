@@ -98,7 +98,7 @@ abstract class CapabilityCommand(
                     IntentOutcome.Reply(context.getString(R.string.command_choose))
                 AppRouter.Opened.Nothing ->
                     IntentOutcome.Failed(
-                        context.getString(R.string.command_no_app, descriptor.displayName)
+                        context.getString(R.string.command_no_app, descriptor.displayName),
                     )
             }
         }
@@ -109,15 +109,14 @@ abstract class CapabilityCommand(
     private fun readings(subject: String?): List<Pair<String?, String?>> {
         if (subject == null) return listOf(null to null)
         val lower = subject.lowercase()
-        val split =
-            appTails.mapNotNull { phrase ->
-                val found = phrase.pattern.matchEntire(lower) ?: return@mapNotNull null
-                val app = found.groups[APP]?.range ?: return@mapNotNull null
-                val rest =
-                    if (REST in phrase.slots) found.groups[REST]?.range?.let(subject::substring)
-                    else null
-                rest to subject.substring(app)
-            }
+        val split = appTails.mapNotNull { phrase ->
+            val found = phrase.pattern.matchEntire(lower) ?: return@mapNotNull null
+            val app = found.groups[APP]?.range ?: return@mapNotNull null
+            val rest =
+                if (REST in phrase.slots) found.groups[REST]?.range?.let(subject::substring)
+                else null
+            rest to subject.substring(app)
+        }
         return (split + (subject to null)).distinct()
     }
 

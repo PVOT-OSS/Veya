@@ -46,7 +46,7 @@ class PhoneSearchHandler(
                         QUERY,
                         required = true,
                         context.getString(R.string.search_question),
-                    )
+                    ),
                 ),
         )
 
@@ -99,7 +99,7 @@ class PhoneSearchHandler(
         if (hits.isEmpty()) {
             return IntentOutcome.Reply(
                 if (named == null) context.getString(R.string.search_nothing, query)
-                else context.getString(R.string.search_nothing_in, query, named)
+                else context.getString(R.string.search_nothing_in, query, named),
             )
         }
         return IntentOutcome.Reply(reply(query, hits))
@@ -125,7 +125,12 @@ class PhoneSearchHandler(
 
     private fun reply(query: String, hits: List<SearchHit>): String = buildString {
         append(
-            context.resources.getQuantityString(R.plurals.search_found, hits.size, hits.size, query)
+            context.resources.getQuantityString(
+                R.plurals.search_found,
+                hits.size,
+                hits.size,
+                query,
+            ),
         )
         for (group in SearchResults.group(hits, PER_GROUP, TOTAL)) {
             append('\n')

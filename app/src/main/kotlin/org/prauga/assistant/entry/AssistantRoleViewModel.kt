@@ -39,7 +39,7 @@ constructor(
                     val request = withContext(io) { role.request() }
                     effects.send(
                         request?.let(AssistantRoleEffect::Request)
-                            ?: AssistantRoleEffect.OpenSettings
+                            ?: AssistantRoleEffect.OpenSettings,
                     )
                 }
                 AssistantRoleEvent.Change -> effects.send(AssistantRoleEffect.OpenSettings)

@@ -17,15 +17,14 @@ object AppMatcher {
     ): LaunchableApp? {
         val wanted = simplify(query)
         if (wanted.isEmpty()) return null
-        val scored =
-            apps.mapNotNull { app ->
-                val label = simplify(app.label)
-                if (wholeWords && " $label ".indexOf(" $wanted ") < 0) null
-                else score(wanted, label)?.let { app to it }
-            }
+        val scored = apps.mapNotNull { app ->
+            val label = simplify(app.label)
+            if (wholeWords && " $label ".indexOf(" $wanted ") < 0) null
+            else score(wanted, label)?.let { app to it }
+        }
         return scored
             .maxWithOrNull(
-                compareBy<Pair<LaunchableApp, Int>> { it.second }.thenBy { -it.first.label.length }
+                compareBy<Pair<LaunchableApp, Int>> { it.second }.thenBy { -it.first.label.length },
             )
             ?.first
     }

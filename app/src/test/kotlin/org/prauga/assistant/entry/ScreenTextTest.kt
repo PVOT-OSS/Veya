@@ -28,7 +28,7 @@ class ScreenTextTest {
                         Node("hidden", visible = false, children = listOf(Node("also hidden"))),
                         Node("Dinner with Sam"),
                         Node(""),
-                    )
+                    ),
             )
         assertEquals("Dinner with Sam\nFriday 8pm", ScreenText.read(listOf(screen)))
     }
@@ -55,8 +55,8 @@ class ScreenTextTest {
         assertTrue(ScreenText.isPassword(text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))
         assertTrue(
             ScreenText.isPassword(
-                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            )
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+            ),
         )
         assertFalse(ScreenText.isPassword(text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
         assertFalse(ScreenText.isPassword(InputType.TYPE_CLASS_NUMBER))

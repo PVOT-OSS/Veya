@@ -82,7 +82,7 @@ class AndroidSignalNotifier(private val context: Context) : SignalNotifier {
                         .setSmallIcon(R.drawable.ic_signal)
                         .setContentTitle(signal.label)
                         .setContentText(context.getString(R.string.signal_untitled))
-                        .build()
+                        .build(),
                 )
         }
         try {
@@ -104,7 +104,7 @@ class AndroidSignalNotifier(private val context: Context) : SignalNotifier {
             NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
                 .setName(context.getString(R.string.signal_channel_name))
                 .setDescription(context.getString(R.string.signal_channel_description))
-                .build()
+                .build(),
         )
     }
 

@@ -66,6 +66,6 @@ internal fun appKnowledge(
         }
         .sortedWith(
             compareByDescending<AppKnowledge> { app -> app.reads.maxOfOrNull { it.lastReadAt } }
-                .thenBy { it.label.lowercase() }
+                .thenBy { it.label.lowercase() },
         )
 }

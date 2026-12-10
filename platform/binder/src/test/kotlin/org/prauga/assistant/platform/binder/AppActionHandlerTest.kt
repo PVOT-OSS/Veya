@@ -89,7 +89,7 @@ class AppActionHandlerTest {
                         ),
                     ),
                 ),
-            )
+            ),
         )
     }
 
@@ -176,7 +176,7 @@ class AppActionHandlerTest {
                         listOf("buy {item} for {who}", "gift {item} to {who}", "send {who} {item}"),
                     ),
                 ),
-            )
+            ),
         )
         enable()
         execute(resolve("buy flowers for Sam"))

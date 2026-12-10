@@ -105,7 +105,7 @@ object AssistantModule {
             locales = {
                 val locales = context.resources.configuration.locales
                 (0 until locales.size()).map { locales[it] }
-            }
+            },
         ) { lexicon ->
             val lookup = ContextLookup(contextEngine, live)
             IntentEngine(

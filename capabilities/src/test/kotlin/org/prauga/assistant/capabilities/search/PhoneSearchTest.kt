@@ -183,7 +183,7 @@ class PhoneSearchTest {
         assertTrue(
             engine.suggest("serch my phone for milk").any {
                 it.match.intentId == PhoneSearchHandler.ID
-            }
+            },
         )
     }
 
@@ -270,12 +270,12 @@ class PhoneSearchTest {
             }
         val search = handler(recording)
         search.execute(
-            IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "jazz", "app" to "spotify"))
+            IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "jazz", "app" to "spotify")),
         )
         assertEquals(listOf(SearchScope.CONNECTED), looked)
         looked.clear()
         search.execute(
-            IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "milk", "app" to "apps"))
+            IntentMatch(PhoneSearchHandler.ID, 1f, mapOf("query" to "milk", "app" to "apps")),
         )
         assertEquals(setOf(SearchScope.APPS, SearchScope.CONNECTED), looked.toSet())
     }

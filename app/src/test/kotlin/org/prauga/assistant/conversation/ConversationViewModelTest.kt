@@ -309,11 +309,13 @@ class ConversationViewModelTest {
             messages.update { it + (conversationId to it[conversationId].orEmpty() + stored) }
         }
 
-        override fun conversations(): Flow<List<ConversationSummary>> =
-            messages.map { map -> map.keys.map { ConversationSummary(it, it, 0) } }
+        override fun conversations(): Flow<List<ConversationSummary>> = messages.map { map ->
+            map.keys.map { ConversationSummary(it, it, 0) }
+        }
 
-        override fun messages(conversationId: String): Flow<List<StoredMessage>> =
-            messages.map { it[conversationId].orEmpty() }
+        override fun messages(conversationId: String): Flow<List<StoredMessage>> = messages.map {
+            it[conversationId].orEmpty()
+        }
 
         override suspend fun delete(conversationId: String) {
             messages.update { it - conversationId }

@@ -28,7 +28,7 @@ class VocabularyStoreTest {
                     "Messages",
                     listOf("texts", "sms"),
                     listOf(ContextFlagInfo("unread", listOf("unread", "new"))),
-                )
+                ),
             ),
         )
 

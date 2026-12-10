@@ -23,11 +23,13 @@ class InMemoryConversationStore : ConversationStore {
         messages.update { it + (conversationId to it[conversationId].orEmpty() + message) }
     }
 
-    override fun conversations(): Flow<List<ConversationSummary>> =
-        titles.map { map -> map.map { ConversationSummary(it.key, it.value, 0) } }
+    override fun conversations(): Flow<List<ConversationSummary>> = titles.map { map ->
+        map.map { ConversationSummary(it.key, it.value, 0) }
+    }
 
-    override fun messages(conversationId: String): Flow<List<StoredMessage>> =
-        messages.map { it[conversationId].orEmpty() }
+    override fun messages(conversationId: String): Flow<List<StoredMessage>> = messages.map {
+        it[conversationId].orEmpty()
+    }
 
     override suspend fun delete(conversationId: String) {
         titles.update { it - conversationId }

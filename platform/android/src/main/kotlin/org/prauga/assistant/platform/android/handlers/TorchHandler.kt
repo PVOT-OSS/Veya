@@ -43,7 +43,7 @@ class TorchHandler(private val context: Context, lexicon: Lexicon, private val o
                 } ?: return IntentOutcome.Failed(context.getString(R.string.torch_unavailable))
             cameras.setTorchMode(cameraId, on)
             IntentOutcome.Reply(
-                context.getString(if (on) R.string.torch_on else R.string.torch_off)
+                context.getString(if (on) R.string.torch_on else R.string.torch_off),
             )
         } catch (e: CameraAccessException) {
             IntentOutcome.Failed(context.getString(R.string.torch_busy))
