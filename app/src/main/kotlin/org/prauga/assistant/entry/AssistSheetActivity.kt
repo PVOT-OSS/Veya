@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -131,7 +133,7 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
         )
         return
     }
-    TypingSheet(onClose) {
+    TypingSheet(state.voice.level, state.voice.listening, onClose) {
         ConversationScreen(
             conversation,
             draft = null,
@@ -147,7 +149,12 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TypingSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+private fun TypingSheet(
+    level: Float,
+    listening: Boolean,
+    onClose: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     Box(
         Modifier.fillMaxSize()
             .background(SCRIM)
@@ -173,7 +180,17 @@ private fun TypingSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
-            content()
+            Column {
+                VeyaOrb(
+                    level,
+                    active = listening,
+                    modifier =
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .padding(top = PvotSpacing.S)
+                            .size(SHEET_ORB_SIZE),
+                )
+                content()
+            }
         }
     }
 }
@@ -206,14 +223,16 @@ private fun VoiceOverlay(
         ) {
             if (said.isNotEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(CORNER),
+                    shape = RoundedCornerShape(PILL),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.widthIn(max = PILL_WIDTH),
                 ) {
                     Text(
                         said,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(PvotSpacing.L),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.M),
                     )
                 }
             }
@@ -268,4 +287,7 @@ private fun OrbRow(level: Float, listening: Boolean, onOrb: () -> Unit, onType: 
 private const val SHEET_HEIGHT = 0.7f
 private val CORNER = 28.dp
 private val ORB_SIZE = 96.dp
+private val SHEET_ORB_SIZE = 40.dp
+private val PILL = 28.dp
+private val PILL_WIDTH = 320.dp
 private val SCRIM = Color.Black.copy(alpha = 0.32f)
