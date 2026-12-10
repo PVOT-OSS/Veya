@@ -7,7 +7,9 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import org.prauga.assistant.MainActivity
+import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.lockscreen.LockScreenActivity
+import org.prauga.assistant.suggest.AndroidSuggestionNotifier
 import timber.log.Timber
 
 /** Reads the [Entry] an intent from another app or the system asks for. */
@@ -52,8 +54,11 @@ object Entries {
             .setAction(ACTION_RUN)
             .putExtra(EXTRA_REQUEST, request.key)
 
-    /** Null for an intent that asks for nothing, or one replayed from the recent apps. */
-    fun of(intent: Intent): Entry? {
+    /**
+     * Null for an intent that asks for nothing, or one replayed from the recent apps. A tapped
+     * suggestion is found by its token in [suggestion].
+     */
+    fun of(intent: Intent, suggestion: (token: String) -> IntentChoice? = { null }): Entry? {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         return when (intent.action) {
             Intent.ACTION_SEND ->
@@ -64,6 +69,11 @@ object Entries {
             Intent.ACTION_VOICE_COMMAND -> Entry.Ask
             ACTION_RUN ->
                 ShortcutRequest.of(extra(intent, EXTRA_REQUEST)?.toString())?.let(Entry::Run)
+            AndroidSuggestionNotifier.ACTION_SUGGESTION ->
+                extra(intent, AndroidSuggestionNotifier.EXTRA_TOKEN)
+                    ?.toString()
+                    ?.let(suggestion)
+                    ?.let(Entry::Suggested)
             else -> null
         }
     }

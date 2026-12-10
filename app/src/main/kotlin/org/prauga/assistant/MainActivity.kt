@@ -15,17 +15,20 @@ import javax.inject.Inject
 import org.prauga.assistant.entry.Entries
 import org.prauga.assistant.entry.Entry
 import org.prauga.assistant.entry.LauncherShortcuts
+import org.prauga.assistant.suggest.SuggestionInbox
 
 @AndroidEntryPoint
 class MainActivity : PvotBaseActivity() {
     @Inject lateinit var shortcuts: LauncherShortcuts
+
+    @Inject lateinit var suggestions: SuggestionInbox
 
     private var entry by mutableStateOf<Entry?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) shortcuts.publish()
-        if (savedInstanceState == null) entry = Entries.of(intent)
+        if (savedInstanceState == null) entry = Entries.of(intent, suggestions::take)
         setPvotContent {
             PvotAppTheme { AppScaffold(entry, onEntryTaken = { entry = null }, onExit = ::finish) }
         }
@@ -34,6 +37,6 @@ class MainActivity : PvotBaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        entry = Entries.of(intent)
+        entry = Entries.of(intent, suggestions::take)
     }
 }

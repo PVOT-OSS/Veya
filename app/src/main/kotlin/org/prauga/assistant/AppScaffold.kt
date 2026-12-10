@@ -73,6 +73,10 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
                 )
             }
             is Entry.Share -> conversation.onEvent(ConversationEvent.Share(entry.text))
+            is Entry.Suggested -> {
+                conversation.onEvent(ConversationEvent.NewConversation)
+                conversation.onEvent(ConversationEvent.Run(entry.choice))
+            }
         }
         stack = listOf(Screen.ASK)
         onEntryTaken()

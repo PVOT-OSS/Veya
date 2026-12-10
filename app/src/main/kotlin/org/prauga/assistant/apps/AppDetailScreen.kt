@@ -104,26 +104,19 @@ private fun AccessCard(row: AppRow, onEvent: (AppsEvent) -> Unit) {
         ) {
             onEvent(AppsEvent.SetActions(row.packageName, it))
         }
-        val askToNotify =
-            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted
-                ->
-                if (granted) onEvent(AppsEvent.SetNotify(row.packageName, true))
-            }
-        val context = LocalContext.current
-        SwitchRow(
+        NotifyingSwitch(
             stringResource(R.string.apps_detail_notify),
             stringResource(R.string.apps_detail_notify_hint),
             row.notify,
-        ) { on ->
-            val needsPermission =
-                on &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS,
-                    ) != PackageManager.PERMISSION_GRANTED
-            if (needsPermission) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else onEvent(AppsEvent.SetNotify(row.packageName, on))
+        ) {
+            onEvent(AppsEvent.SetNotify(row.packageName, it))
+        }
+        NotifyingSwitch(
+            stringResource(R.string.apps_detail_suggest),
+            stringResource(R.string.apps_detail_suggest_hint),
+            row.suggest,
+        ) {
+            onEvent(AppsEvent.SetSuggest(row.packageName, it))
         }
         Text(
             stringResource(R.string.apps_detail_limit),
@@ -141,6 +134,32 @@ private fun AccessCard(row: AppRow, onEvent: (AppsEvent) -> Unit) {
                 stringResource(R.string.apps_detail_declared_ceiling, sensitivityLabel(it))
             } ?: stringResource(R.string.apps_detail_ceiling_unknown),
         )
+    }
+}
+
+/** A switch that, turned on, first asks for the notification permission where Android needs it. */
+@Composable
+private fun NotifyingSwitch(
+    title: String,
+    hint: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val askToNotify =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) onChange(true)
+        }
+    val context = LocalContext.current
+    SwitchRow(title, hint, checked) { on ->
+        val needsPermission =
+            on &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else onChange(on)
     }
 }
 

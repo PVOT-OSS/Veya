@@ -28,6 +28,9 @@
     <string name="suggestion_time">What time is it?</string>
     <string name="suggestion_open_camera">Open Camera</string>
     <string name="suggested_title">Suggested for now</string>
+    <string name="suggestion_channel_name">Suggestions from your apps</string>
+    <string name="suggestion_channel_description">Quiet suggestions of what you usually do when an app you allowed tells Veya something new</string>
+    <string name="suggestion_notification_text">%1$s has something new</string>
 
     <string name="unanswered">I didn\'t catch that. Try saying it another way, or ask “what can you do”.</string>
     <string name="unanswered_conversation">I\'m glad you\'re talking to me. Chatting isn\'t something I\'m good at yet, but I\'m always here to help with your phone: ask “what can you do” to see how.</string>
@@ -136,6 +139,8 @@
     <string name="apps_detail_actions">Run its actions</string>
     <string name="apps_detail_notify">Notify me about its updates</string>
     <string name="apps_detail_notify_hint">A quiet notification when this app tells Veya something worth knowing. Sensitive ones show only the app\'s name on the lock screen.</string>
+    <string name="apps_detail_suggest">Suggest what I usually do</string>
+    <string name="apps_detail_suggest_hint">When this app tells Veya something new, a quiet notification suggests the action you most often run with it at this time of day. Once per update, and never at night.</string>
     <string name="apps_detail_actions_hint">Veya can ask this app to do the things it offers below.</string>
     <string name="apps_detail_limit">Share up to</string>
     <string name="apps_detail_declared_ceiling">The app marks what it shares as up to %1$s. Veya uses the lower of the two.</string>

@@ -3,6 +3,8 @@
 
 package org.prauga.assistant.entry
 
+import org.prauga.assistant.core.IntentChoice
+
 /** What Veya was opened for, when it was opened from outside its own screens. */
 sealed interface Entry {
     /** The assist gesture, the power button or a Veya shortcut: a new question, ready to type. */
@@ -13,6 +15,9 @@ sealed interface Entry {
 
     /** Text shared from another app, to offer what Veya can do with it. */
     data class Share(val text: String) : Entry
+
+    /** A suggestion the user tapped in a notification, to run. */
+    data class Suggested(val choice: IntentChoice) : Entry
 
     /** The assist gesture over another app, with what that app showed. */
     data class OnScreen(val screen: AppScreen) : Entry

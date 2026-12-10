@@ -89,6 +89,7 @@ object BinderModule {
         grants: IntegrationGrants,
         store: SignalStore,
         notifications: SignalNotificationSettings,
+        follower: SignalFollower,
     ): SignalIntake {
         val packages = context.packageManager
         return SignalIntake(
@@ -104,6 +105,7 @@ object BinderModule {
             mayNotify = notifications::isOn,
             notifier = AndroidSignalNotifier(context),
             retentionMillis = store.retentionMillis,
+            follower = follower,
         )
     }
 

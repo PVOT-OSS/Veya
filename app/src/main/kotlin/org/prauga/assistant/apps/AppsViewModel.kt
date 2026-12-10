@@ -91,6 +91,11 @@ constructor(
             .combine(notifications.enabled) { state, notifying ->
                 state.copy(apps = state.apps.map { it.copy(notify = it.packageName in notifying) })
             }
+            .combine(notifications.suggesting) { state, suggesting ->
+                state.copy(
+                    apps = state.apps.map { it.copy(suggest = it.packageName in suggesting) },
+                )
+            }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -115,6 +120,7 @@ constructor(
                 grants.set(event.packageName, current.copy(actions = event.allowed))
             }
             is AppsEvent.SetNotify -> notifications.set(event.packageName, event.notify)
+            is AppsEvent.SetSuggest -> notifications.setSuggest(event.packageName, event.suggest)
             is AppsEvent.SetLimit -> {
                 val current = grants.grant(event.packageName)
                 grants.set(event.packageName, current.copy(maxSensitivity = event.limit))

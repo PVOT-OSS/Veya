@@ -20,17 +20,40 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.prauga.assistant.context.Sensitivity
 
 /**
- * Which apps may raise a notification with their signals: none until the user turns one on. The
- * per-app access screen shows [enabled] and calls [set]; on Android 13 and later it should also ask
- * for the notification permission when the first app is turned on.
+ * Which apps may raise a notification with their signals, and which may have Veya suggest an action
+ * when they send one: none until the user turns one on. On Android 13 and later the per-app access
+ * screen also asks for the notification permission when the first switch is turned on.
  */
 class SignalNotificationSettings(context: Context) {
-    private val preferences: SharedPreferences =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    private val state = MutableStateFlow(preferences.all.filterValues { it == true }.keys.toSet())
+    private val notify = PackageSwitches(context, FILE)
+    private val suggest = PackageSwitches(context, SUGGEST_FILE)
 
     /** The apps whose signals may notify the user. */
-    val enabled: StateFlow<Set<String>> = state.asStateFlow()
+    val enabled: StateFlow<Set<String>> = notify.on
+
+    /** The apps whose signals may bring a suggested action. */
+    val suggesting: StateFlow<Set<String>> = suggest.on
+
+    fun isOn(packageName: String): Boolean = notify.isOn(packageName)
+
+    fun set(packageName: String, on: Boolean) = notify.set(packageName, on)
+
+    fun suggests(packageName: String): Boolean = suggest.isOn(packageName)
+
+    fun setSuggest(packageName: String, on: Boolean) = suggest.set(packageName, on)
+
+    private companion object {
+        const val FILE = "signal_notifications"
+        const val SUGGEST_FILE = "signal_suggestions"
+    }
+}
+
+private class PackageSwitches(context: Context, file: String) {
+    private val preferences: SharedPreferences =
+        context.getSharedPreferences(file, Context.MODE_PRIVATE)
+    private val state = MutableStateFlow(preferences.all.filterValues { it == true }.keys.toSet())
+
+    val on: StateFlow<Set<String>> = state.asStateFlow()
 
     fun isOn(packageName: String): Boolean = packageName in state.value
 
@@ -39,10 +62,6 @@ class SignalNotificationSettings(context: Context) {
         if (isOn(packageName) == on) return
         state.value = if (on) state.value + packageName else state.value - packageName
         preferences.edit { if (on) putBoolean(packageName, true) else remove(packageName) }
-    }
-
-    private companion object {
-        const val FILE = "signal_notifications"
     }
 }
 

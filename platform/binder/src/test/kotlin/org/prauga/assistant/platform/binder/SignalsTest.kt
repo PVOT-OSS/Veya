@@ -33,6 +33,7 @@ class SignalsTest {
     private val engine = ContextEngine(grants, clock = { now })
     private val store = SignalStore(context, engine, { now }, maxPerApp = 3, maxTotal = 5)
     private val shown = mutableListOf<Signal>()
+    private val followed = mutableListOf<Signal>()
     private val notifying = mutableSetOf<String>()
     private var nanos = 0L
     private val intake =
@@ -51,6 +52,7 @@ class SignalsTest {
             notifier = { shown += it },
             retentionMillis = store.retentionMillis,
             clock = { now },
+            follower = { followed += it },
         )
 
     private fun parcel(
@@ -177,6 +179,25 @@ class SignalsTest {
         intake.receive(MESSAGES_UID, MESSAGES, parcel(itemId = "b", notify = false))
         intake.receive(MESSAGES_UID, MESSAGES, parcel(itemId = "c", notify = true))
         assertEquals(listOf("c"), shown.map { it.itemId })
+    }
+
+    @Test
+    fun onlyKeptSignalsAreFollowed() {
+        enable()
+        intake.receive(MESSAGES_UID, MESSAGES, parcel(itemId = "a"))
+        intake.receive(MESSAGES_UID, MESSAGES, parcel(itemId = ""))
+        assertEquals(listOf("a"), followed.map { it.itemId })
+    }
+
+    @Test
+    fun suggestionsAreOffUntilTheUserTurnsThemOnApartFromNotifications() {
+        val settings = SignalNotificationSettings(context)
+        assertFalse(settings.suggests(MESSAGES))
+        settings.setSuggest(MESSAGES, true)
+        assertTrue(SignalNotificationSettings(context).suggests(MESSAGES))
+        assertFalse(SignalNotificationSettings(context).isOn(MESSAGES))
+        assertEquals(setOf(MESSAGES), settings.suggesting.value)
+        assertEquals(emptySet<String>(), settings.enabled.value)
     }
 
     @Test

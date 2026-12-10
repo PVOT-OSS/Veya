@@ -13,6 +13,8 @@ sealed interface AppsEvent {
 
     data class SetNotify(val packageName: String, val notify: Boolean) : AppsEvent
 
+    data class SetSuggest(val packageName: String, val suggest: Boolean) : AppsEvent
+
     data class SetLimit(val packageName: String, val limit: Sensitivity) : AppsEvent
 
     data class SetPreferred(

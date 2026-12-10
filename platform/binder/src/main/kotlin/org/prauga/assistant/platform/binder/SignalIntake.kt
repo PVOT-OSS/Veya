@@ -18,6 +18,15 @@ enum class SignalVerdict {
     TOO_SENSITIVE,
 }
 
+/** Told of every signal Veya kept, after it was kept. */
+fun interface SignalFollower {
+    fun follow(signal: Signal)
+
+    companion object {
+        val NONE = SignalFollower {}
+    }
+}
+
 /**
  * Where every signal enters Veya, whether it came over binder or as a broadcast. The caller must
  * own the package it speaks for, the user must have turned that app on, the app must stay within
@@ -34,6 +43,7 @@ class SignalIntake(
     private val notifier: SignalNotifier,
     private val retentionMillis: Long,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val follower: SignalFollower = SignalFollower.NONE,
 ) {
     fun receive(uid: Int, packageName: String, parcel: SignalParcel): SignalVerdict {
         if (packagesForUid(uid)?.contains(packageName) != true) return SignalVerdict.CALLER_MISMATCH
@@ -66,6 +76,7 @@ class SignalIntake(
             )
         log.add(signal)
         if (signal.notify && mayNotify(packageName)) notifier.show(signal)
+        follower.follow(signal)
         return SignalVerdict.STORED
     }
 

@@ -27,6 +27,8 @@ data class AppRow(
     val runsActions: Boolean = true,
     /** Whether updates the app marks as worth telling raise a quiet notification. */
     val notify: Boolean = false,
+    /** Whether its updates may bring a quiet suggestion of what the user usually does. */
+    val suggest: Boolean = false,
     val limit: Sensitivity = Sensitivity.PUBLIC,
     /** The highest sensitivity the app itself marks what it shares with, once it connected. */
     val declaredCeiling: Sensitivity? = null,

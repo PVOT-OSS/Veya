@@ -10,6 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
+import javax.inject.Provider
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,6 +42,7 @@ import org.prauga.assistant.me.ContactCardReader
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.MemoryEngine
+import org.prauga.assistant.memory.Moment
 import org.prauga.assistant.memory.RoomAccessLog
 import org.prauga.assistant.memory.RoomHabits
 import org.prauga.assistant.memory.RoomMyInformationStore
@@ -56,9 +58,15 @@ import org.prauga.assistant.platform.binder.ContextLookup
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
 import org.prauga.assistant.platform.binder.QuickReplyHandler
+import org.prauga.assistant.platform.binder.SignalFollower
+import org.prauga.assistant.platform.binder.SignalNotificationSettings
 import org.prauga.assistant.platform.binder.VocabularyStore
+import org.prauga.assistant.suggest.AndroidSuggestionNotifier
+import org.prauga.assistant.suggest.SignalSuggestions
 import org.prauga.assistant.suggest.SuggestedForNow
 import org.prauga.assistant.understanding.Lexicon
+import org.prauga.assistant.suggest.SuggestedSignals
+import org.prauga.assistant.suggest.SuggestionInbox
 import org.prauga.assistant.understanding.Writer
 import org.prauga.assistant.understanding.model.CorrectionFile
 import org.prauga.assistant.understanding.model.CorrectionMemory
@@ -285,6 +293,29 @@ object AssistantModule {
             SuggestedForNow.quarterHours(),
             SuggestedForNow.labelBy { engines() },
             io,
+        )
+
+    @Provides @Singleton fun suggestionInbox(): SuggestionInbox = SuggestionInbox()
+
+    @Provides
+    @Singleton
+    fun signalSuggestions(
+        @ApplicationContext context: Context,
+        settings: SignalNotificationSettings,
+        habits: RoomHabits,
+        // The engines reach the signal intake through the live providers, which need this.
+        engines: Provider<LanguageEngines>,
+        inbox: SuggestionInbox,
+        @ApplicationScope scope: CoroutineScope,
+    ): SignalFollower =
+        SignalSuggestions(
+            allowed = settings::suggests,
+            habits = { habits.current.value },
+            now = { Moment.at(System.currentTimeMillis()) },
+            label = SuggestedForNow.labelBy { engines.get()() },
+            firstTime = SuggestedSignals(context)::firstTime,
+            notifier = AndroidSuggestionNotifier(context, inbox),
+            scope = scope,
         )
 
     @Provides

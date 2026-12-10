@@ -12,7 +12,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.prauga.assistant.MainActivity
+import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.lockscreen.LockScreenActivity
+import org.prauga.assistant.suggest.AndroidSuggestionNotifier
+import org.prauga.assistant.suggest.SuggestionInbox
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -22,6 +25,19 @@ import org.robolectric.annotation.Config
 class EntriesTest {
     private fun send(text: CharSequence?, type: String = "text/plain") =
         Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_TEXT, text)
+
+    @Test
+    fun aSuggestionRunsOnlyWithTheTokenVeyaGaveItsNotification() {
+        val inbox = SuggestionInbox()
+        val choice = IntentChoice("torch.on", "Torch", emptyMap())
+        val token = inbox.put(choice)
+        fun tapped(token: String) =
+            Intent(AndroidSuggestionNotifier.ACTION_SUGGESTION)
+                .putExtra(AndroidSuggestionNotifier.EXTRA_TOKEN, token)
+        assertNull(Entries.of(tapped("guessed"), inbox::take))
+        assertEquals(Entry.Suggested(choice), Entries.of(tapped(token), inbox::take))
+        assertNull(Entries.of(tapped(token), inbox::take))
+    }
 
     @Test
     fun sharedTextIsOfferedTrimmed() {
