@@ -7,7 +7,11 @@ plugins {
     alias(libs.plugins.pvot.android.application)
     alias(libs.plugins.pvot.android.compose)
     alias(libs.plugins.pvot.hilt)
+    alias(libs.plugins.dependency.guard)
 }
+
+// Every library the release ships is listed in app/dependencies; a change must update the list.
+dependencyGuard { configuration("releaseRuntimeClasspath") }
 
 android {
     namespace = "org.prauga.assistant"

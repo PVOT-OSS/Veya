@@ -53,7 +53,7 @@ spotless {
             "**/*.properties",
             "**/*.pro",
         )
-        targetExclude(generated + "local.properties")
+        targetExclude(generated + "local.properties" + "*/dependencies/**")
         trimTrailingWhitespace()
         endWithNewline()
     }
