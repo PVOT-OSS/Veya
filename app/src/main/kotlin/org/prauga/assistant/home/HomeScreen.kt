@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -99,7 +101,8 @@ fun HomeScreen(
  * The orb, which starts listening when tapped, a greeting for the time of day and a privacy line.
  */
 @Composable
-private fun Presence(onListen: () -> Unit) {
+internal fun Presence(onListen: () -> Unit) {
+    val speak = stringResource(R.string.action_speak)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         VeyaOrb(
             level = 0f,
@@ -109,9 +112,10 @@ private fun Presence(onListen: () -> Unit) {
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClickLabel = stringResource(R.string.action_speak),
+                        role = Role.Button,
                         onClick = onListen,
-                    ),
+                    )
+                    .semantics { contentDescription = speak },
         )
         Spacer(Modifier.size(HERO_GAP))
         Text(

@@ -44,7 +44,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -198,7 +202,7 @@ private fun TypingSheet(
 }
 
 @Composable
-private fun VoiceOverlay(
+internal fun VoiceOverlay(
     state: ConversationUiState,
     onOrb: () -> Unit,
     onType: () -> Unit,
@@ -228,7 +232,11 @@ private fun VoiceOverlay(
                 Surface(
                     shape = RoundedCornerShape(PILL),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.widthIn(max = PILL_WIDTH),
+                    // TalkBack reads what was heard and Veya's answer as they change.
+                    modifier =
+                        Modifier.widthIn(max = PILL_WIDTH).semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        },
                 ) {
                     Text(
                         said,
@@ -266,6 +274,10 @@ private fun OrbRow(level: Float, listening: Boolean, onOrb: () -> Unit, onType: 
                 stringResource(R.string.action_type_instead),
             )
         }
+        val orb =
+            stringResource(
+                if (listening) R.string.action_stop_listening else R.string.action_speak,
+            )
         VeyaOrb(
             level,
             active = listening,
@@ -275,14 +287,10 @@ private fun OrbRow(level: Float, listening: Boolean, onOrb: () -> Unit, onType: 
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClickLabel =
-                            stringResource(
-                                if (listening) R.string.action_stop_listening
-                                else R.string.action_speak,
-                            ),
                         role = Role.Button,
                         onClick = onOrb,
-                    ),
+                    )
+                    .semantics { contentDescription = orb },
         )
     }
 }
