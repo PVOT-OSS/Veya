@@ -265,6 +265,7 @@
     <string name="knows_no_name">No name</string>
     <string name="knows_nothing">Nothing stored</string>
     <string name="knows_delete">Delete</string>
+    <string name="knows_delete_what">Delete %1$s</string>
     <string name="knows_delete_title">Delete %1$s?</string>
     <string name="knows_delete_body">This is deleted from this phone and can\'t be undone.</string>
     <string name="assistant_role_row">Digital assistant</string>
