@@ -16,6 +16,7 @@ import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.RoomAccessLog
+import org.prauga.assistant.memory.RoomHabits
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.model.WarmUpSchedule
 import org.prauga.assistant.platform.binder.LiveProviders
@@ -45,6 +46,8 @@ class VeyaApplication : Application() {
 
     @Inject lateinit var accessLog: RoomAccessLog
 
+    @Inject lateinit var habits: RoomHabits
+
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
@@ -66,6 +69,7 @@ class VeyaApplication : Application() {
         while (scope.isActive) {
             retention.prune()
             accessLog.prune()
+            habits.prune()
             delay(DAY_MILLIS)
         }
     }

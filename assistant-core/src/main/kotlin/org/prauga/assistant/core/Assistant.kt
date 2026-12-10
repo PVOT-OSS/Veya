@@ -19,6 +19,7 @@ class Assistant(
     private val clock: () -> Long = System::currentTimeMillis,
     private val nanoTime: () -> Long = System::nanoTime,
     private val allows: (intentId: String) -> Boolean = { true },
+    private val log: ActionLog = ActionLog.NONE,
     /**
      * What answers a request nothing matched that reads as conversation, such as the writer when
      * one is ready; null to answer it warmly instead.
@@ -31,8 +32,9 @@ class Assistant(
         clock: () -> Long = System::currentTimeMillis,
         nanoTime: () -> Long = System::nanoTime,
         allows: (intentId: String) -> Boolean = { true },
+        log: ActionLog = ActionLog.NONE,
         chat: (request: String) -> IntentMatch? = { null },
-    ) : this({ engine }, store, clock, nanoTime, allows, chat)
+    ) : this({ engine }, store, clock, nanoTime, allows, log, chat)
 
     /**
      * Per conversation, the request Veya last answered with choices of what it may have meant, and
@@ -267,6 +269,14 @@ class Assistant(
                     conversationId,
                     StoredMessage(MessageKind.REPLY, outcome.text, clock(), intentId),
                 )
+                if (candidate.handler.descriptor.habit) {
+                    log.ran(
+                        intentId,
+                        candidate.match.entities.filterKeys {
+                            it.startsWith(IntentEngine.ACTION_ENTITY)
+                        },
+                    )
+                }
                 emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
             }
             is IntentOutcome.Failed -> {

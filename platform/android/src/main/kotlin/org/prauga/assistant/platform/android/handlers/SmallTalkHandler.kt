@@ -35,7 +35,8 @@ private constructor(
         COMPLAINT("talk.complaint", R.string.intent_talk_complaint),
     }
 
-    override val descriptor = IntentDescriptor(kind.id, context.getString(kind.label))
+    override val descriptor =
+        IntentDescriptor(kind.id, context.getString(kind.label), habit = false)
 
     private val matcher = PatternMatcher.from(kind.id, lexicon.phrases(kind.id))
 

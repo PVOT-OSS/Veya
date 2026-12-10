@@ -45,6 +45,10 @@ interface IntentHandler {
     fun teachable(): List<IntentMatch> = listOf(IntentMatch(descriptor.id, 1f))
 }
 
+/**
+ * A [habit] is an action worth learning when the user runs it; small talk and open questions are
+ * not, so they are never suggested back.
+ */
 data class IntentDescriptor(
     val id: String,
     val displayName: String,
@@ -52,6 +56,7 @@ data class IntentDescriptor(
     val requiredPermissions: Set<String> = emptySet(),
     val minSdk: Int = 1,
     val maxSdk: Int? = null,
+    val habit: Boolean = true,
 ) {
     fun supports(sdkInt: Int): Boolean = sdkInt >= minSdk && (maxSdk == null || sdkInt <= maxSdk)
 }

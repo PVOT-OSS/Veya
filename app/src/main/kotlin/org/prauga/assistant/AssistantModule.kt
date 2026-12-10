@@ -42,6 +42,7 @@ import org.prauga.assistant.memory.DonatedContextStore
 import org.prauga.assistant.memory.HistoryRetention
 import org.prauga.assistant.memory.MemoryEngine
 import org.prauga.assistant.memory.RoomAccessLog
+import org.prauga.assistant.memory.RoomHabits
 import org.prauga.assistant.memory.RoomMyInformationStore
 import org.prauga.assistant.platform.android.AndroidPlatformGate
 import org.prauga.assistant.platform.android.DeviceHandlers
@@ -201,8 +202,9 @@ object AssistantModule {
         store: ConversationStore,
         lockScreen: LockScreenPolicy,
         writer: Writer,
+        habits: RoomHabits,
     ): Assistant =
-        Assistant(engines, store, allows = lockScreen::allows) { request ->
+        Assistant(engines, store, allows = lockScreen::allows, log = habits) { request ->
             if (!writer.ready) null
             else
                 IntentMatch(
@@ -257,6 +259,11 @@ object AssistantModule {
     @Singleton
     fun accessLog(memory: MemoryEngine, @ApplicationScope scope: CoroutineScope): RoomAccessLog =
         memory.accessLog(scope)
+
+    @Provides
+    @Singleton
+    fun habits(memory: MemoryEngine, @ApplicationScope scope: CoroutineScope): RoomHabits =
+        memory.habits(scope)
 
     @Provides
     @Singleton

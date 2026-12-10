@@ -32,10 +32,12 @@ class AssistantTest {
         confidence: Float = 0.9f,
         permissions: Set<String> = emptySet(),
         parameters: List<IntentParameter> = emptyList(),
+        habit: Boolean = true,
         outcome: (IntentMatch) -> IntentOutcome = { IntentOutcome.Reply("$id ok") },
     ) =
         object : IntentHandler {
-            override val descriptor = IntentDescriptor(id, "name of $id", parameters, permissions)
+            override val descriptor =
+                IntentDescriptor(id, "name of $id", parameters, permissions, habit = habit)
             private val matcher =
                 PatternMatcher(
                     id,
@@ -58,6 +60,7 @@ class AssistantTest {
         granted: Set<String> = emptySet(),
         understanding: Understanding = Understanding.NONE,
         allows: (String) -> Boolean = { true },
+        log: ActionLog = ActionLog.NONE,
     ): Assistant {
         val gate =
             object : PlatformGate {
@@ -72,7 +75,29 @@ class AssistantTest {
             clock = { 1L },
             nanoTime = { nanos.also { nanos += 3_000_000 } },
             allows = allows,
+            log = log,
         )
+    }
+
+    @Test
+    fun aSucceededActionIsLoggedWithOnlyTheEntitiesThatNameIt() = runTest {
+        val ran = mutableListOf<Pair<String, Map<String, String>>>()
+        val assistant =
+            assistant(
+                handler("note", "note"),
+                handler("fail", "fail", outcome = { IntentOutcome.Failed("no") }),
+                handler("hello", "hello", habit = false),
+                log = { id, action -> ran += id to action },
+            )
+        assistant
+            .choose(
+                store.startConversation("t", 0),
+                IntentChoice("note", "", mapOf("@app" to "org.notes", "subject" to "milk")),
+            )
+            .toList()
+        assistant.submit(null, "fail").toList()
+        assistant.submit(null, "hello").toList()
+        assertEquals(listOf("note" to mapOf("@app" to "org.notes")), ran)
     }
 
     @Test

@@ -41,18 +41,18 @@ class RoomHabitsTest {
 
     @Test
     fun countsEachActionByPartOfDayAndWeekendKeepingOnlyActionEntities() = runTest {
-        habits.record(
+        habits.ran(
             "app.action",
             mapOf("@app" to "org.notes", "@action" to "add", "subject" to "milk"),
         )
         habits.habits.first { it.sumOf(Habit::count) == 1 }
         now += 1_000
         moment = Moment(20, PartOfDay.EVENING, weekend = true)
-        habits.record(
+        habits.ran(
             "app.action",
             mapOf("@action" to "add", "@app" to "org.notes", "subject" to "eggs"),
         )
-        habits.record("torch.on", emptyMap())
+        habits.ran("torch.on", emptyMap())
         val all = habits.habits.first { it.sumOf(Habit::count) == 3 }
         val notes = all.first()
         assertEquals("app.action", notes.intentId)
@@ -69,10 +69,10 @@ class RoomHabitsTest {
 
     @Test
     fun keepsNinetyDaysAndForgetsEverything() = runTest {
-        habits.record("torch.on", emptyMap())
+        habits.ran("torch.on", emptyMap())
         habits.habits.first { it.isNotEmpty() }
         now += TimeUnit.DAYS.toMillis(RoomHabits.KEEP_DAYS) + 1
-        habits.record("battery", emptyMap())
+        habits.ran("battery", emptyMap())
         habits.habits.first { it.size == 2 }
         assertEquals(1, habits.prune())
         assertEquals(listOf("battery"), habits.habits.first().map { it.intentId })

@@ -25,7 +25,8 @@ class WriterAnswerHandler(
     lexicon: Lexicon,
     private val writer: Writer,
 ) : IntentHandler {
-    override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_writer_answer))
+    override val descriptor =
+        IntentDescriptor(ID, context.getString(R.string.intent_writer_answer), habit = false)
 
     private val matcher = PatternMatcher.from(ID, lexicon.phrases(ID))
 
