@@ -22,11 +22,13 @@ class ConvertHandler(private val context: Context, lexicon: Lexicon) : IntentHan
     private val matcher = PatternMatcher.from(ID, lexicon.phrases(ID))
     private val units = Units(lexicon)
 
-    override fun match(utterance: Utterance): IntentMatch? {
-        val found = matcher.match(utterance) ?: return null
-        val source = found.entities[SOURCE] ?: return null
-        val target = found.entities[TARGET] ?: return null
-        return found.takeIf { units.convert(source, target) != null }
+    override fun match(utterance: Utterance): IntentMatch? =
+        matcher.match(utterance)?.takeIf(::reads)
+
+    override fun reads(match: IntentMatch): Boolean {
+        val source = match.entities[SOURCE] ?: return false
+        val target = match.entities[TARGET] ?: return false
+        return units.convert(source, target) != null
     }
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)

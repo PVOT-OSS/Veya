@@ -75,6 +75,12 @@ abstract class CapabilityCommand(
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
 
+    override fun reads(match: IntentMatch): Boolean {
+        val subject = match.entities[SUBJECT]
+        return understands(subject) &&
+            readings(subject).any { (text, _) -> request(text, match) != null }
+    }
+
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val subject = match.entities[SUBJECT]
         var refusal: Refusal? = null

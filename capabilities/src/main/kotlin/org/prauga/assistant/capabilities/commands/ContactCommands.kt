@@ -14,6 +14,7 @@ import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.understanding.Lexicon
@@ -39,6 +40,11 @@ private constructor(
             context.getString(
                 if (text) R.string.command_text_contact else R.string.command_call_contact,
             ),
+            parameters =
+                listOfNotNull(
+                    IntentParameter(SUBJECT, required = false),
+                    IntentParameter(BODY, required = false, verbatim = true).takeIf { text },
+                ),
             requiredPermissions = setOf(Manifest.permission.READ_CONTACTS),
         )
 
@@ -48,7 +54,7 @@ private constructor(
     override fun match(utterance: Utterance): IntentMatch? {
         val found = matcher.match(utterance) ?: return null
         val subject = found.entities[SUBJECT] ?: return null
-        if (subject.first().isDigit() || subject.first() == '+') return null
+        if (!names(subject)) return null
         val start = utterance.raw.indexOf(subject, ignoreCase = true)
         val original =
             if (start < 0) subject else utterance.raw.substring(start, start + subject.length)
@@ -56,6 +62,14 @@ private constructor(
     }
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
+
+    override fun reads(match: IntentMatch): Boolean = match.entities[SUBJECT]?.let(::names) == true
+
+    /** False for a number, which [CallCommand] and [TextCommand] take. */
+    private fun names(subject: String): Boolean {
+        val first = subject.trimStart().firstOrNull() ?: return false
+        return !first.isDigit() && first != '+'
+    }
 
     override suspend fun execute(match: IntentMatch): IntentOutcome {
         val said = match.entities[SUBJECT].orEmpty()

@@ -29,6 +29,12 @@ interface IntentHandler {
      */
     fun missing(match: IntentMatch): IntentParameter? = null
 
+    /**
+     * True when this intent's parsers read every detail of [match]; asked when a follow-up ("make
+     * it 15") puts a new value in one of them. Details no parser checks read anything.
+     */
+    fun reads(match: IntentMatch): Boolean = true
+
     /** What to call [match] when offering it as a choice; the intent's own name by default. */
     fun label(match: IntentMatch): String = descriptor.displayName
 

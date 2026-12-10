@@ -14,6 +14,7 @@ import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.IntentParameter
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.Utterance
 import org.prauga.assistant.platform.android.R
@@ -39,16 +40,20 @@ class CalendarHandler(
             context.getString(
                 if (next) R.string.intent_calendar_next else R.string.intent_calendar_day,
             ),
+            parameters =
+                if (next) emptyList() else listOf(IntentParameter(SUBJECT, required = false)),
             requiredPermissions = setOf(Manifest.permission.READ_CALENDAR),
         )
 
     private val matcher = PatternMatcher.from(id, lexicon.phrases(id))
     private val dates = Dates(lexicon)
 
-    override fun match(utterance: Utterance): IntentMatch? {
-        val found = matcher.match(utterance) ?: return null
-        val subject = found.entities[SUBJECT] ?: return found
-        return found.takeIf { dates.parse(subject, ZonedDateTime.now(clock)) != null }
+    override fun match(utterance: Utterance): IntentMatch? =
+        matcher.match(utterance)?.takeIf(::reads)
+
+    override fun reads(match: IntentMatch): Boolean {
+        val subject = match.entities[SUBJECT] ?: return true
+        return dates.parse(subject, ZonedDateTime.now(clock)) != null
     }
 
     override fun closeness(utterance: Utterance): Float = matcher.closeness(utterance)
