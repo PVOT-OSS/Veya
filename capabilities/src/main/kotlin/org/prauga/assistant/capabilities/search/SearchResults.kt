@@ -6,6 +6,9 @@ package org.prauga.assistant.capabilities.search
 internal object SearchResults {
     class Group(val name: String, val shown: List<SearchHit>, val more: Int)
 
+    val BEST_FIRST: Comparator<SearchHit> =
+        compareByDescending<SearchHit> { it.rank }.thenBy { it.excess }
+
     /**
      * Groups keep the order of [hits] when their best ranks tie, and each group's hits are best
      * first. Slots are dealt one per group in turn, so a strong group can't crowd out the others.
@@ -15,7 +18,7 @@ internal object SearchResults {
         for (hit in hits) byGroup.getOrPut(hit.group) { ArrayList() } += hit
         val groups =
             byGroup.values
-                .map { list -> list.sortedByDescending { it.rank } }
+                .map { list -> list.sortedWith(BEST_FIRST) }
                 .sortedByDescending { it[0].rank }
         val counts = IntArray(groups.size)
         var left = total

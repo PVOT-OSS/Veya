@@ -22,8 +22,14 @@ internal class ConnectedAppsSource(
 
     override suspend fun search(query: String): List<SearchHit> =
         find(ContextQuery(text = query, limit = LIMIT)).map { item ->
-            val rank = maxOf(SearchRank.of(query, item.title), SearchRank.of(query, item.content))
-            SearchHit(title(item), maxOf(rank, SearchRank.CONTAINS), item.source.label)
+            val rank =
+                maxOf(SearchRank.of(query, item.title), SearchRank.ofDetail(query, item.content))
+            SearchHit(
+                title(item),
+                maxOf(rank, SearchRank.CONTAINS),
+                item.source.label,
+                SearchRank.excess(query, item.title),
+            )
         }
 
     private fun title(item: ContextItem): String {

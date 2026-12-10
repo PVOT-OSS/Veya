@@ -40,9 +40,10 @@ internal class CalendarSource(
             .distinctBy { it.title }
             .mapNotNull { event ->
                 val rank = SearchRank.of(query, event.title)
-                if (rank == SearchRank.NONE) null else SearchHit(title(event), rank, group)
+                if (rank == SearchRank.NONE) null
+                else SearchHit(title(event), rank, group, SearchRank.excess(query, event.title))
             }
-            .sortedByDescending { it.rank }
+            .sortedWith(SearchResults.BEST_FIRST)
             .toList()
     }
 

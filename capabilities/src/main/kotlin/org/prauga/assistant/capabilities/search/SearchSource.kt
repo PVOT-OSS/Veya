@@ -17,7 +17,8 @@ enum class SearchScope {
     fun covers(other: SearchScope): Boolean = other == this || (this == APPS && other == CONNECTED)
 }
 
-data class SearchHit(val title: String, val rank: Int, val group: String)
+/** [excess] is how far the matched text's length is from the query's: lower wins a tied [rank]. */
+data class SearchHit(val title: String, val rank: Int, val group: String, val excess: Int = 0)
 
 /**
  * One place a search looks. Sources may do IO; each runs on its own and gives up after

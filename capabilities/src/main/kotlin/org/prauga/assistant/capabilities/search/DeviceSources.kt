@@ -19,18 +19,22 @@ internal class AppsSource(
         val group = context.getString(R.string.search_source_apps)
         return apps()
             .asSequence()
-            .map { it.label to SearchRank.of(query, it.label) }
-            .filter { it.second > SearchRank.NONE }
-            .distinctBy { it.first }
-            .sortedWith(
-                compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first.length },
-            )
-            .map { SearchHit(it.first, it.second, group) }
+            .map { it.label }
+            .distinct()
+            .mapNotNull { label ->
+                val rank = SearchRank.of(query, label)
+                if (rank == SearchRank.NONE) null
+                else SearchHit(label, rank, group, SearchRank.excess(query, label))
+            }
+            .sortedWith(SearchResults.BEST_FIRST)
             .toList()
     }
 }
 
-/** Settings pages, found by their names and by the lexicon words that open them. */
+/**
+ * Settings pages, found by their names and by the lexicon words that open them; a page whose name
+ * matches comes before one found by its words.
+ */
 internal class SettingsSource(private val context: Context, lexicon: Lexicon) : SearchSource {
     override val scope = SearchScope.SETTINGS
 
@@ -42,14 +46,20 @@ internal class SettingsSource(private val context: Context, lexicon: Lexicon) : 
         return SettingsPage.entries
             .mapNotNull { page ->
                 val label = context.getString(page.label)
-                val rank =
-                    maxOf(
-                        SearchRank.of(query, label),
-                        words[page].orEmpty().maxOfOrNull { SearchRank.of(query, it) }
-                            ?: SearchRank.NONE,
-                    )
-                if (rank == SearchRank.NONE) null else SearchHit(label, rank, group)
+                var rank = SearchRank.of(query, label)
+                var matched = label
+                if (rank == SearchRank.NONE) {
+                    for (word in words[page].orEmpty()) {
+                        val found = SearchRank.ofDetail(query, word)
+                        if (found > rank) {
+                            rank = found
+                            matched = word
+                        }
+                    }
+                }
+                if (rank == SearchRank.NONE) null
+                else SearchHit(label, rank, group, SearchRank.excess(query, matched))
             }
-            .sortedByDescending { it.rank }
+            .sortedWith(SearchResults.BEST_FIRST)
     }
 }

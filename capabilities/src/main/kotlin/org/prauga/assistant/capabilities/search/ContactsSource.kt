@@ -32,9 +32,9 @@ internal class ContactsSource(
             .asSequence()
             .map { it.name }
             .distinct()
-            .map { SearchHit(it, SearchRank.of(query, it), group) }
+            .map { SearchHit(it, SearchRank.of(query, it), group, SearchRank.excess(query, it)) }
             .filter { it.rank > SearchRank.NONE }
-            .sortedWith(compareByDescending<SearchHit> { it.rank }.thenBy { it.title })
+            .sortedWith(SearchResults.BEST_FIRST.thenBy { it.title })
             .toList()
     }
 }

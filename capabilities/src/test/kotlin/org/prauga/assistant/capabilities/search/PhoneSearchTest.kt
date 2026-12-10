@@ -507,13 +507,47 @@ class PhoneSearchTest {
 
     @Test
     fun ranksExactThenPrefixThenWordThenAnywhere() {
-        assertEquals(SearchRank.EXACT, SearchRank.of("milk", "Milk"))
-        assertEquals(SearchRank.PREFIX, SearchRank.of("milk", "Milk Tracker"))
-        assertEquals(SearchRank.WORD, SearchRank.of("milk", "Sam Milk"))
-        assertEquals(SearchRank.WORD, SearchRank.of("milk", "oat-milk"))
-        assertEquals(SearchRank.CONTAINS, SearchRank.of("milk", "Buttermilk"))
-        assertEquals(SearchRank.NONE, SearchRank.of("milk", "Mil"))
+        assertEquals(SearchRank.EXACT, SearchRank.kind("milk", "Milk"))
+        assertEquals(SearchRank.PREFIX, SearchRank.kind("milk", "Milk Tracker"))
+        assertEquals(SearchRank.WORD, SearchRank.kind("milk", "Sam Milk"))
+        assertEquals(SearchRank.WORD, SearchRank.kind("milk", "oat-milk"))
+        assertEquals(SearchRank.CONTAINS, SearchRank.kind("milk", "Buttermilk"))
+        assertEquals(SearchRank.NONE, SearchRank.kind("milk", "Mil"))
+        assertEquals(SearchRank.NONE, SearchRank.kind("milk", "Eggs"))
+    }
+
+    @Test
+    fun aMatchInTheNameBeatsOneInADetail() {
+        assertTrue(SearchRank.of("milk", "Buttermilk") > SearchRank.ofDetail("milk", "Milk"))
         assertEquals(SearchRank.NONE, SearchRank.of("milk", "Eggs"))
+        assertEquals(SearchRank.NONE, SearchRank.ofDetail("milk", "Eggs"))
+        val found = runBlocking {
+            ConnectedAppsSource(context) {
+                    listOf(
+                        ContextItem("n1", "note", "Shopping", "milk", notes, 1L),
+                        ContextItem("n2", "note", "Buttermilk pancakes", "", notes, 2L),
+                    )
+                }
+                .search("milk")
+        }
+        assertEquals("Buttermilk pancakes", found.sortedWith(SearchResults.BEST_FIRST)[0].title)
+    }
+
+    @Test
+    fun ofEqualRanksTheCloserLengthComesFirst() = runBlocking {
+        val apps = listOf("Wi-Fi calling", "Wi-Fi")
+        val source = AppsSource(context) { apps.map { LaunchableApp(it, it.lowercase()) } }
+        assertEquals(listOf("Wi-Fi", "Wi-Fi calling"), source.search("wi").map { it.title })
+        val grouped =
+            SearchResults.group(
+                listOf(
+                    SearchHit("Wi-Fi calling", SearchRank.PREFIX, "Settings", 10),
+                    SearchHit("Wi-Fi", SearchRank.PREFIX, "Settings", 3),
+                ),
+                perGroup = 3,
+                total = 8,
+            )
+        assertEquals(listOf("Wi-Fi", "Wi-Fi calling"), grouped.single().shown.map { it.title })
     }
 
     private companion object {
