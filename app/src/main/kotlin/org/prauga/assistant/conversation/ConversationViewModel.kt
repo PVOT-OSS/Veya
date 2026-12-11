@@ -6,6 +6,7 @@ package org.prauga.assistant.conversation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.tracing.Trace
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -53,6 +54,7 @@ constructor(
     private val conversationId: StateFlow<String?> = savedState.getStateFlow(KEY_CONVERSATION, null)
     private val session = MutableStateFlow(Session(voice = VoiceUiState(voiceInput.isAvailable)))
     private var turn: Job? = null
+    private var turns = 0
     private var listening: Job? = null
 
     init {
@@ -193,10 +195,13 @@ constructor(
     private fun run(events: Flow<AssistantEvent>) {
         turn?.cancel()
         session.update { it.copy(busy = true, prompt = null, lastReplyLatencyMillis = null) }
+        val cookie = ++turns
+        Trace.beginAsyncSection(TURN_TRACE, cookie)
         turn = viewModelScope.launch {
             try {
                 events.flowOn(io).collect(::handle)
             } finally {
+                Trace.endAsyncSection(TURN_TRACE, cookie)
                 session.update { it.copy(busy = false) }
             }
         }
@@ -271,6 +276,8 @@ constructor(
     )
 
     private companion object {
+        /** The span `:macrobenchmark` reads to time a request until Veya has acted on it. */
+        const val TURN_TRACE = "veya.turn"
         const val KEY_CONVERSATION = "conversation"
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }

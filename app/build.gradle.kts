@@ -50,6 +50,13 @@ android {
             // LiteRT-LM ships no 32-bit library and x86_64 is only for emulators: phones get arm64.
             ndk { abiFilters += "arm64-v8a" }
         }
+        // A release that can be installed and profiled, for :macrobenchmark only.
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".bench"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 }
 
@@ -62,6 +69,7 @@ dependencies {
     implementation(project(":inference:writer"))
     implementation(project(":speech:android"))
     implementation(libs.timber)
+    implementation(libs.androidx.tracing)
     implementation(libs.pvot.design.system)
     implementation(libs.pvot.core.ui)
     implementation(libs.androidx.core.ktx)

@@ -61,6 +61,8 @@ include(":understanding:model")
 
 include(":benchmarks")
 
+include(":macrobenchmark")
+
 include(":quality:konsist")
 
 // The SDK lives in its own Apache-2.0 repository.
