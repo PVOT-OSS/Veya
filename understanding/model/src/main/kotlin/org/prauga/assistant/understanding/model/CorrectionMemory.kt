@@ -149,13 +149,12 @@ class CorrectionMemory(
         const val CAPACITY = 500
 
         /**
-         * The cosine at or above which a stored request counts as the same request. Among the 35
-         * real request embeddings of the decision goldens (model 0.2.4), rephrasings of one action
-         * score 0.94 to 0.97, while the closest requests for different actions reach 0.891 ("what
-         * time is it" / "whats the date today"). 0.93 sits between them, and
-         * `CorrectionCalibrationTest` keeps it there.
+         * The cosine at or above which a stored request counts as the same request: model 0.2.5's
+         * own `correction_recall`, fitted so at most 1 in 10,000 pairs of requests for different
+         * actions are that close. `CorrectionCalibrationTest` checks it against the decision
+         * goldens.
          */
-        const val RECALL = 0.93f
+        const val RECALL = 0.92f
 
         /** Picks after which an action that changes or sends something runs without asking. */
         const val CONFIRMED = 2

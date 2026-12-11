@@ -130,7 +130,7 @@ abstract class BundleUnderstandingModel : DefaultTask() {
 }
 
 val modelSource =
-    providers.gradleProperty("veya.modelDir").orElse("../Veya-model/exports/phase-2.4").map {
+    providers.gradleProperty("veya.modelDir").orElse("../Veya-model/exports/phase-2.5").map {
         if (it.isEmpty()) it else rootProject.file(it).absolutePath
     }
 
