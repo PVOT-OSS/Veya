@@ -21,6 +21,29 @@ adb uninstall org.prauga.assistant.benchmarks.test
 adb shell rm -rf /data/local/tmp/veya-model
 ```
 
+## Startup and commands (`:macrobenchmark`)
+
+Cold start, cold start straight into asking (`ACTION_ASSIST`), and a command until the app it opens has
+drawn: Veya's turn (`veya.turn`, the request until Veya has acted) plus the system's
+`launching: <app>` span. The two overlap, so their sum is an upper bound. Runs on the `benchmark`
+build type: a release that is signed with the debug key and profileable.
+
+```sh
+./gradlew :macrobenchmark:connectedBenchmarkAndroidTest
+adb uninstall org.prauga.assistant.bench; adb uninstall org.prauga.assistant.macrobenchmark
+```
+
+### 2026-12-11 — Pixel 10a, Android 17, model 0.2.5, thermal status 0, 10 runs each
+
+| Benchmark | min | median | max | Budget | Status |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Cold start → home drawn | 226 ms | 241 ms | 261 ms | 400 ms | within |
+| Cold start → ask screen drawn | 220 ms | 236 ms | 268 ms | 400 ms | within |
+| `open clock` → Clock drawn (Clock running) | 87 ms | 100 ms | 131 ms | 150 ms | within |
+| of which Veya's turn | 54 ms | 63 ms | 83 ms | | |
+| of which Clock's launch | 32 ms | 37 ms | 48 ms | | |
+| `open clock` with Clock not running | | 283 ms | | | Clock's own cold start is 214 ms |
+
 ## 2026-12-11 — Pixel 10a, Android 17 (CP3A.261005.005), model phase 2.4
 
 | Benchmark | p50 | p99 | bytes/op | Budget (p99) | Status |
