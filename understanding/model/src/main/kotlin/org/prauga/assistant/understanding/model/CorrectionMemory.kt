@@ -164,12 +164,16 @@ class CorrectionMemory(
 
         private const val CONFIRMATION_FILE = "needs-confirmation.txt"
 
+        // Absolute, because release builds rename and move this class away from the file.
+        private const val CONFIRMATION_PATH =
+            "/org/prauga/assistant/understanding/model/$CONFIRMATION_FILE"
+
         /**
          * The actions that change or send something, from the data file `needs-confirmation.txt`:
          * one action id per line, `#` starts a comment.
          */
         fun needsConfirmation(): Set<String> =
-            requireNotNull(CorrectionMemory::class.java.getResource(CONFIRMATION_FILE)) {
+            requireNotNull(CorrectionMemory::class.java.getResource(CONFIRMATION_PATH)) {
                     "Missing $CONFIRMATION_FILE"
                 }
                 .readText()
