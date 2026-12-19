@@ -12,6 +12,7 @@ import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.Resolution
+import org.prauga.assistant.intent.split
 
 class Assistant(
     private val engines: () -> IntentEngine,
@@ -82,6 +83,11 @@ class Assistant(
         val guess = previous?.request
         if (guess != null && engine.rejects(trimmed)) {
             wrong(id, previous, guess)
+            return@flow
+        }
+        val parts = engine.split(trimmed)
+        if (parts != null) {
+            parts.forEach { respond(id, it, started) }
             return@flow
         }
         val resolution =

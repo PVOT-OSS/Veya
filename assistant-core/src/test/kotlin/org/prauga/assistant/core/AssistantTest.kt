@@ -17,6 +17,7 @@ import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.IntentParameter
+import org.prauga.assistant.intent.Joiners
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Rejections
@@ -78,6 +79,7 @@ class AssistantTest {
                 gate,
                 understanding = understanding,
                 rejections = Rejections.of(Lexicon.english()),
+                joiners = Joiners.of(Lexicon.english()),
             ),
             store,
             clock = { 1L },
@@ -85,6 +87,30 @@ class AssistantTest {
             allows = allows,
             log = log,
             order = order,
+        )
+    }
+
+    @Test
+    fun twoRequestsSaidAsOneBothRunInTheOrderSaid() = runTest {
+        val assistant =
+            assistant(
+                handler("torch", "turn on the torch"),
+                handler(
+                    "alarm",
+                    "set an alarm for (?<time>\\d+)",
+                    parameters = listOf(IntentParameter("time", required = true)),
+                    outcome = { IntentOutcome.Reply("alarm ${it.entities["time"]}") },
+                ),
+            )
+        val events = assistant.submit(null, "turn on the torch and set an alarm for 7").toList()
+        val id = events.filterIsInstance<AssistantEvent.TurnStarted>().single().conversationId
+        assertEquals(
+            listOf("torch ok", "alarm 7"),
+            events.filterIsInstance<AssistantEvent.Reply>().map { it.text },
+        )
+        assertEquals(
+            listOf("turn on the torch and set an alarm for 7", "torch ok", "alarm 7"),
+            store.messages(id).first().map { it.text },
         )
     }
 

@@ -37,6 +37,7 @@ import org.prauga.assistant.intent.ConversationCues
 import org.prauga.assistant.intent.FollowUps
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.Joiners
 import org.prauga.assistant.intent.LanguageEngines
 import org.prauga.assistant.intent.Rejections
 import org.prauga.assistant.intent.Utterance
@@ -186,6 +187,7 @@ object AssistantModule {
                 followUps = FollowUps.of(lexicon),
                 conversation = ConversationCues.of(lexicon),
                 rejections = Rejections.of(lexicon),
+                joiners = Joiners.of(lexicon),
             )
         }
 
