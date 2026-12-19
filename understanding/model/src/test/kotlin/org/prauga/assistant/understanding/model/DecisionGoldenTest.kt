@@ -122,7 +122,7 @@ class DecisionGoldenTest {
         val candidates =
             listOfNotNull(System.getenv(MODEL_DIR)?.let(::File)) +
                 generateSequence(File("").absoluteFile) { it.parentFile }
-                    .map { File(it, RELEASE) }
+                    .flatMap { File(it, RELEASES).listFiles().orEmpty().asSequence() }
                     .toList()
         return candidates.firstOrNull { directory ->
             pins.all { (name, sum) ->
@@ -148,7 +148,7 @@ class DecisionGoldenTest {
         const val REQUEST_LENGTH = 64
         const val CARD_LENGTH = 128
         const val MODEL_DIR = "VEYA_MODEL_DIR"
-        const val RELEASE = "Veya-model/exports/phase-2.1"
+        const val RELEASES = "Veya-model/models"
         const val ACT = "act"
         const val ASK = "ask"
     }

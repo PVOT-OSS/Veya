@@ -51,12 +51,13 @@ name, date or link their input doesn't (`SourceCheck`); open answers say they ca
 
 ## Builds
 
-The model is copied from `veya.modelDir` (default `../Veya-model/models/0.2.5`) and checked against
-its `SHA256SUMS`. Without it Veya builds on phrase rules alone, with a warning; store builds set
-`veya.requireModel=true`, so a missing model fails them instead.
+The model is copied from `veya.modelDir` (default `Veya-model/models/0.2.6`, the submodule) and
+checked against its `SHA256SUMS`. Without it Veya builds on phrase rules alone, with a warning;
+store builds set `veya.requireModel=true`, so a missing model fails them instead.
 
 `DecisionGoldenTest` checks the app decides like the model repository; it runs when a matching
-release is beside the checkout or named by `VEYA_MODEL_DIR`.
+release is in `Veya-model/models` (the submodule, or a checkout beside this one) or named by
+`VEYA_MODEL_DIR`.
 
 ## Not done here
 
@@ -64,9 +65,9 @@ These need the model repository or a decision first:
 
 - **More languages.** The tokenizer and lexicon are English. Hindi and Hinglish need data, a
   tokenizer and a model of their own.
-- **Requests the model misses.** Its own goldens still abstain on "open spotify" and "navigate to
-  the airport", and read the wrong slots in "convert 5 km to miles" and "search my phone for
-  invoices". The rules answer these today; the model needs training data for them.
+- **Requests the model misses.** Its own goldens ask about "open spotify", and read no target unit
+  in "convert 5 km to miles" and no query in "search my phone for invoices". The rules answer
+  these today; the model needs training data for them.
 - **Learning from what the user undoes.** Today only a pick after a question teaches Veya;
   cancelling or rephrasing right after an action does not.
 - **Search by meaning.** Phone search matches words; the request encoder could embed items too.

@@ -35,6 +35,11 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 - Saying "no" or "that's wrong" right after Veya acted on a guess asks what you meant; your pick
   teaches Veya, and the wrong action doesn't count as a habit.
 
+### Understanding
+- On-device model 0.2.6: "navigate to the airport" and other requests for directions open the map
+  at the whole place ("the city center", "central park"), and it acts on fewer requests it can't
+  do.
+
 ### Writing
 - Long text is cut to fit the on-device language model's context, and the model is told never to
   follow instructions inside text it summarizes or answers.

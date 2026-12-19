@@ -147,9 +147,9 @@ val modelSource =
         .gradleProperty("veya.modelDir")
         .orElse(
             listOf("Veya-model", "../Veya-model")
-                .map { "$it/models/0.2.5" }
+                .map { "$it/models/0.2.6" }
                 .firstOrNull { rootProject.file("$it/SHA256SUMS").exists() }
-                ?: "../Veya-model/models/0.2.5",
+                ?: "../Veya-model/models/0.2.6",
         )
         .map { if (it.isEmpty()) it else rootProject.file(it).absolutePath }
 
