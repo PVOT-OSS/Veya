@@ -32,6 +32,7 @@
     <string name="unanswered">I didn\'t catch that. Try saying it another way, or ask “what can you do”.</string>
     <string name="unanswered_conversation">I\'m glad you\'re talking to me. Chatting isn\'t something I\'m good at yet, but I\'m always here to help with your phone: ask “what can you do” to see how.</string>
     <string name="unanswered_misunderstood">Sorry, I got that wrong.</string>
+    <string name="unanswered_cancelled">Okay. Next time you say that, I\'ll ask before doing it.</string>
     <string name="clarify_title">Which did you mean?</string>
     <string name="clarify_more">Something else…</string>
     <string name="teach_title">Show Veya what you meant, and it will remember</string>

@@ -38,4 +38,7 @@ enum class MessageKind {
 
     /** The user said the action Veya guessed was not what they meant. */
     MISUNDERSTOOD,
+
+    /** The user called off the action Veya guessed. */
+    CANCELLED,
 }

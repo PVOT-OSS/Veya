@@ -11,7 +11,9 @@ import org.prauga.assistant.intent.Candidate
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.Rejection
 import org.prauga.assistant.intent.Resolution
+import org.prauga.assistant.intent.doubt
 
 class Assistant(
     private val engines: () -> IntentEngine,
@@ -80,10 +82,7 @@ class Assistant(
         val engine = engines()
         val previous = last[id]?.takeIf { clock() - it.at <= FOLLOW_UP_MILLIS }
         val guess = previous?.request
-        if (guess != null && engine.rejects(trimmed)) {
-            wrong(id, previous, guess)
-            return@flow
-        }
+        if (guess != null && takeBack(id, previous, guess, engine.rejects(trimmed))) return@flow
         val resolution =
             if (previous == null) engine.resolve(trimmed)
             else engine.follow(trimmed, previous.match)
@@ -260,27 +259,44 @@ class Assistant(
     }
 
     /**
-     * The user said the action Veya guessed for [request] was wrong: offers what else it may have
-     * meant, and the one they pick teaches Veya, as after any question.
+     * The user took back the action Veya guessed for [request] by [rejection]; false when they
+     * didn't. Either way it was no habit. When it was wrong, Veya offers what else they may have
+     * meant, and the one they pick teaches Veya, as after any question; when they called it off,
+     * Veya asks before acting on that guess for the request again.
      */
-    private suspend fun FlowCollector<AssistantEvent>.wrong(
+    private suspend fun FlowCollector<AssistantEvent>.takeBack(
         conversationId: String,
         ran: Ran,
         request: String,
-    ) {
+        rejection: Rejection?,
+    ): Boolean {
+        rejection ?: return false
         last.remove(conversationId)
         if (ran.logged) log.tookBack(ran.match.intentId, ran.match.entities.actionOnly())
-        val choices =
-            order.reorder(
-                engines()
-                    .suggest(request)
-                    .filterNot { it.match.intentId == ran.match.intentId }
-                    .map { it.toChoice() },
-            )
-        store.append(conversationId, StoredMessage(MessageKind.MISUNDERSTOOD, "", clock()))
-        emit(AssistantEvent.Unanswered(UnansweredReason.MISUNDERSTOOD))
-        corrections[conversationId] = Correctable(request, choices)
-        emit(AssistantEvent.Clarify(choices, more = true))
+        when (rejection) {
+            Rejection.CANCELLED -> {
+                engines().doubt(request, ran.match.intentId, ran.match.entities)
+                store.append(conversationId, StoredMessage(MessageKind.CANCELLED, "", clock()))
+                emit(AssistantEvent.Unanswered(UnansweredReason.CANCELLED))
+            }
+            Rejection.WRONG -> {
+                val choices =
+                    order.reorder(
+                        engines()
+                            .suggest(request)
+                            .filterNot { it.match.intentId == ran.match.intentId }
+                            .map { it.toChoice() },
+                    )
+                store.append(
+                    conversationId,
+                    StoredMessage(MessageKind.MISUNDERSTOOD, "", clock()),
+                )
+                emit(AssistantEvent.Unanswered(UnansweredReason.MISUNDERSTOOD))
+                corrections[conversationId] = Correctable(request, choices)
+                emit(AssistantEvent.Clarify(choices, more = true))
+            }
+        }
+        return true
     }
 
     /**

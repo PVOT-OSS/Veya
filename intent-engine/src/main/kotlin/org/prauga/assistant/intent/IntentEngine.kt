@@ -6,10 +6,10 @@ package org.prauga.assistant.intent
 class IntentEngine(
     handlers: List<IntentHandler>,
     private val gate: PlatformGate,
-    private val fillers: Utterance.Fillers = Utterance.Fillers.NONE,
+    internal val fillers: Utterance.Fillers = Utterance.Fillers.NONE,
     private val acceptThreshold: Float = DEFAULT_ACCEPT_THRESHOLD,
     private val ambiguityMargin: Float = DEFAULT_AMBIGUITY_MARGIN,
-    private val understanding: Understanding = Understanding.NONE,
+    internal val understanding: Understanding = Understanding.NONE,
     private val followUps: FollowUps = FollowUps.NONE,
     private val conversation: ConversationCues = ConversationCues.NONE,
     private val rejections: Rejections = Rejections.NONE,
@@ -140,12 +140,13 @@ class IntentEngine(
     }
 
     /**
-     * Whether [text] says the action Veya just ran isn't what the user meant ("no", "that's
-     * wrong"), by the lexicon's phrases.
+     * How [text] takes back the action Veya just ran, by the lexicon's phrases: it isn't what the
+     * user meant ("no", "that's wrong") or they call it off ("cancel", "never mind"); null when it
+     * doesn't.
      */
-    fun rejects(text: String): Boolean {
+    fun rejects(text: String): Rejection? {
         val utterance = Utterance(text, fillers)
-        return utterance.normalized.isNotEmpty() && rejections.heard(utterance)
+        return if (utterance.normalized.isEmpty()) null else rejections.heard(utterance)
     }
 
     /** Up to [limit] intents [text] comes close to, closest first; for when nothing matched. */
