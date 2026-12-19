@@ -20,9 +20,15 @@ interface VoiceOutput {
 
     /**
      * Speaks [phrases] in order, each at its own pitch and pace, then calls [onDone] on the main
-     * thread, also when nothing could be said.
+     * thread, also when nothing could be said. With [after], they wait for what is being said
+     * instead of cutting it off.
      */
-    fun speak(phrases: List<Phrase>, voiceName: String?, onDone: (() -> Unit)? = null)
+    fun speak(
+        phrases: List<Phrase>,
+        voiceName: String?,
+        onDone: (() -> Unit)? = null,
+        after: Boolean = false,
+    )
 
     fun stop()
 }

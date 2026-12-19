@@ -22,14 +22,26 @@ class OfflineVoiceOutput(context: Context) : VoiceOutput {
     private var engine: TextToSpeech? = null
     private var ready = false
     private var pending: Spoken? = null
-    private var finishing: Spoken? = null
+    private val finishing = HashMap<String, () -> Unit>()
+    private var said = 0
     private val main = Handler(Looper.getMainLooper())
 
     private class Spoken(
         val phrases: List<Phrase>,
         val voiceName: String?,
         val onDone: (() -> Unit)?,
-    )
+        val after: Boolean,
+    ) {
+        fun then(next: Spoken): Spoken {
+            val done = listOfNotNull(onDone, next.onDone)
+            return Spoken(
+                phrases + next.phrases,
+                voiceName,
+                done.ifEmpty { null }?.let { { done.forEach { it() } } },
+                after,
+            )
+        }
+    }
 
     override val voices: StateFlow<List<OfflineVoice>> = listed.asStateFlow()
 
@@ -37,15 +49,20 @@ class OfflineVoiceOutput(context: Context) : VoiceOutput {
         engine()
     }
 
-    override fun speak(phrases: List<Phrase>, voiceName: String?, onDone: (() -> Unit)?) {
-        val spoken = Spoken(phrases.filter { it.text.isNotBlank() }, voiceName, onDone)
+    override fun speak(
+        phrases: List<Phrase>,
+        voiceName: String?,
+        onDone: (() -> Unit)?,
+        after: Boolean,
+    ) {
+        val spoken = Spoken(phrases.filter { it.text.isNotBlank() }, voiceName, onDone, after)
         val tts = engine()
-        if (ready) say(tts, spoken) else pending = spoken
+        if (ready) say(tts, spoken) else pending = pending?.takeIf { after }?.then(spoken) ?: spoken
     }
 
     override fun stop() {
         pending = null
-        finishing = null
+        finishing.clear()
         if (ready) engine?.stop()
     }
 
@@ -89,13 +106,17 @@ class OfflineVoiceOutput(context: Context) : VoiceOutput {
             return
         }
         tts.setVoice(voice)
-        finishing = spoken
+        if (!spoken.after) finishing.clear()
+        val last = "$LAST_ID${++said}"
+        spoken.onDone?.let { finishing[last] = it }
         spoken.phrases.forEachIndexed { i, phrase ->
             // Engines read pitch and rate when each utterance is queued.
             tts.setPitch(phrase.pitch)
             tts.setSpeechRate(phrase.rate)
-            val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            tts.speak(phrase.text, mode, null, utteranceId(i, spoken.phrases.lastIndex))
+            val mode =
+                if (i == 0 && !spoken.after) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            val id = if (i == spoken.phrases.lastIndex) last else "$UTTERANCE_ID$i"
+            tts.speak(phrase.text, mode, null, id)
             if (phrase.pauseMillis > 0) {
                 tts.playSilentUtterance(phrase.pauseMillis, TextToSpeech.QUEUE_ADD, "$PAUSE_ID$i")
             }
@@ -105,16 +126,9 @@ class OfflineVoiceOutput(context: Context) : VoiceOutput {
     }
 
     private fun finished(utteranceId: String?) {
-        if (utteranceId != LAST_ID) return
-        main.post {
-            val done = finishing
-            finishing = null
-            done?.onDone?.invoke()
-        }
+        if (utteranceId?.startsWith(LAST_ID) != true) return
+        main.post { finishing.remove(utteranceId)?.invoke() }
     }
-
-    private fun utteranceId(index: Int, last: Int) =
-        if (index == last) LAST_ID else "$UTTERANCE_ID$index"
 
     private fun offline(tts: TextToSpeech): List<Voice> {
         val all: Set<Voice> = tts.voices ?: emptySet()

@@ -19,9 +19,15 @@ class ReplyVoice(
         output: VoiceOutput,
     ) : this({ settings.speakReplies.value }, { settings.voice.value }, output)
 
-    fun reply(text: String, askedByVoice: Boolean, tone: Tone = Tone.ANSWER) {
+    /** Says [text] in [tone]; with [after], once what is being said has finished. */
+    fun reply(
+        text: String,
+        askedByVoice: Boolean,
+        tone: Tone = Tone.ANSWER,
+        after: Boolean = false,
+    ) {
         if (text.isBlank() || !mode().speaks(askedByVoice)) return
-        output.speak(Prosody.shape(text, tone), voice())
+        output.speak(Prosody.shape(text, tone), voice(), after = after)
     }
 
     /**

@@ -58,6 +58,14 @@ class ReplyVoiceTest {
     }
 
     @Test
+    fun aReplyCanWaitForTheOneBeingSaid() {
+        settings.setSpeakReplies(SpeakReplies.ALWAYS)
+        voice.reply("Torch on.", askedByVoice = true)
+        voice.reply("Alarm set for 7:00 AM.", askedByVoice = true, after = true)
+        assertEquals(listOf(false, true), output.waited)
+    }
+
+    @Test
     fun blankRepliesAreNotSpoken() {
         settings.setSpeakReplies(SpeakReplies.ALWAYS)
         voice.reply("  ", askedByVoice = true)
@@ -85,8 +93,16 @@ class ReplyVoiceTest {
 
         override fun load() = Unit
 
-        override fun speak(phrases: List<Phrase>, voiceName: String?, onDone: (() -> Unit)?) {
+        val waited = mutableListOf<Boolean>()
+
+        override fun speak(
+            phrases: List<Phrase>,
+            voiceName: String?,
+            onDone: (() -> Unit)?,
+            after: Boolean,
+        ) {
             spoken += phrases.joinToString(" ") { it.text } to voiceName
+            waited += after
             onDone?.invoke()
         }
 
