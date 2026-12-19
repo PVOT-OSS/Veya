@@ -35,6 +35,12 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 - Saying "no" or "that's wrong" right after Veya acted on a guess asks what you meant; your pick
   teaches Veya, and the wrong action doesn't count as a habit.
 
+### Requests
+- "Turn on the torch and set an alarm for 7": requests said as one run one after the other, in
+  the order said. A message or reminder keeps its "and" as you said it.
+- When Veya says more than one thing in a turn, each waits for the one before instead of cutting
+  it off.
+
 ### Writing
 - Long text is cut to fit the on-device language model's context, and the model is told never to
   follow instructions inside text it summarizes or answers.
