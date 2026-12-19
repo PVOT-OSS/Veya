@@ -49,6 +49,11 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 - When Veya says more than one thing in a turn, each waits for the one before instead of cutting
   it off.
 
+### Your messages
+- "Navigate to the address Sam sent yesterday", "call the number Sam sent", "open the link from
+  Mom": Veya finds it in that person's messages in the apps you connected, says where it found it,
+  and asks which when a message has several.
+
 ### Writing
 - Long text is cut to fit the on-device language model's context, and the model is told never to
   follow instructions inside text it summarizes or answers.
