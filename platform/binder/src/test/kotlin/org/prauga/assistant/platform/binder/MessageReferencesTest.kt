@@ -112,11 +112,13 @@ class MessageReferencesTest {
                 "the restaurant from Sam's message",
                 "the address in Sam's text yesterday",
                 "the address from sam",
+                "address sam sent",
             )
             .forEach { assertEquals(it, listOf("221B Baker Street"), values(it)) }
-        listOf("the airport", "sam", "the address", "sam's place", "the place").forEach {
-            assertNull(it, find(it))
-        }
+        listOf("the airport", "sam", "the address", "sam's place", "the place", "address from sam")
+            .forEach {
+                assertNull(it, find(it))
+            }
         assertTrue(find("the place nobody sent") is Referred.Missing)
     }
 

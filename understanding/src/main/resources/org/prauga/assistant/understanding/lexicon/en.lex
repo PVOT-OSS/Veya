@@ -326,7 +326,7 @@ yesterday = 1
 last night = 1
 
 [intent reference.message]
-0.9 (?:the|that) {kind=<reference.kinds>} {who} (?:sent|shared|texted|messaged|gave|mentioned)(?: me| us)?(?: {day=<reference.days>})?
+0.9 (?:(?:the|that) )?{kind=<reference.kinds>} {who} (?:sent|shared|texted|messaged|gave|mentioned)(?: me| us)?(?: {day=<reference.days>})?
 0.9 (?:the|that) {kind=<reference.kinds>} (?:from|in) {who}'s (?:message|text)(?: {day=<reference.days>})?
 0.9 (?:the|that) {kind=<reference.kinds>} (?:from|in) {who}(?: {day=<reference.days>})?
 
