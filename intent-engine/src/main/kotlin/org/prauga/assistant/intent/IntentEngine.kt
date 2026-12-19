@@ -14,6 +14,8 @@ class IntentEngine(
     private val conversation: ConversationCues = ConversationCues.NONE,
     private val rejections: Rejections = Rejections.NONE,
     internal val joiners: Joiners = Joiners.NONE,
+    /** What a detail naming something in the user's data names ("the place Sam sent"). */
+    val references: References = References.NONE,
 ) {
     private val handlers: List<IntentHandler> = handlers.filter {
         it.descriptor.supports(gate.sdkInt)
