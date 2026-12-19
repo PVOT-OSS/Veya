@@ -16,16 +16,22 @@ import org.prauga.assistant.ui.GroupNote
 /** Each request the user taught Veya, so one wrong pick can be forgotten on its own. */
 @Composable
 internal fun TaughtRequests(taught: List<TaughtShown>, ask: (Deletion) -> Unit) {
-    val body = stringResource(R.string.knows_taught_forget_body)
     Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
         PvotListGroup(title = stringResource(R.string.knows_taught_title)) {
             taught.forEach { request ->
                 item {
                     val title = stringResource(R.string.knows_taught_forget_title, request.text)
+                    val line =
+                        if (request.doubted) R.string.knows_taught_doubted_line
+                        else R.string.knows_taught_line
+                    val body =
+                        stringResource(
+                            if (request.doubted) R.string.knows_taught_doubted_forget_body
+                            else R.string.knows_taught_forget_body,
+                        )
                     PvotListRow(
                         title = request.text,
-                        supportingText =
-                            request.label?.let { stringResource(R.string.knows_taught_line, it) },
+                        supportingText = request.label?.let { stringResource(line, it) },
                         trailing = {
                             DeleteButton(request.text) {
                                 ask(Deletion(title, body, KnowsEvent.ForgetTaught(request.text)))

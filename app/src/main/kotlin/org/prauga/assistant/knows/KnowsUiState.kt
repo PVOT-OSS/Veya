@@ -30,11 +30,14 @@ data class KnowsUiState(
     val taught: List<TaughtShown> = emptyList(),
 )
 
-/** A request the user taught Veya; [label] names the action, null when no handler names it. */
-data class TaughtShown(val text: String, val label: String?)
+/**
+ * A request the user taught Veya; [label] names the action, null when no handler names it. When
+ * [doubted], Veya asks before acting on it, since the user called off its guess.
+ */
+data class TaughtShown(val text: String, val label: String?, val doubted: Boolean = false)
 
 internal fun taughtShown(taught: List<Taught>, label: (Taught) -> String?): List<TaughtShown> =
-    taught.asReversed().map { TaughtShown(it.text, label(it)) }
+    taught.asReversed().map { TaughtShown(it.text, label(it), it.doubted) }
 
 /** One habit as its handler names it; [label] is null when Veya can no longer run it. */
 data class HabitShown(val key: String, val label: String?, val count: Int, val usual: PartOfDay)

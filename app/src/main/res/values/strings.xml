@@ -294,9 +294,11 @@
     <string name="knows_habit_unknown">An action Veya can no longer run</string>
     <string name="knows_taught_title">Requests you taught Veya</string>
     <string name="knows_taught_line">Means: %1$s</string>
-    <string name="knows_taught_body">Veya remembers what you picked when it didn\'t understand you. If it learned something wrong, forget just that request.</string>
+    <string name="knows_taught_body">Veya remembers what you picked when it didn\'t understand you, and asks first where you cancelled its guess. If it learned something wrong, forget just that request.</string>
     <string name="knows_taught_forget_title">Forget \"%1$s\"?</string>
     <string name="knows_taught_forget_body">Veya will ask again the next time you say this.</string>
+    <string name="knows_taught_doubted_line">Asks before: %1$s</string>
+    <string name="knows_taught_doubted_forget_body">Veya may act on its guess again without asking.</string>
     <string name="knows_habits">Habits</string>
     <plurals name="knows_habits_summary">
         <item quantity="one">%d action</item>
