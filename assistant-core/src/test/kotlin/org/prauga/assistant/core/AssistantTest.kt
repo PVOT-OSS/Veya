@@ -64,6 +64,7 @@ class AssistantTest {
         allows: (String) -> Boolean = { true },
         log: ActionLog = ActionLog.NONE,
         order: ChoiceOrder = ChoiceOrder.NONE,
+        clock: () -> Long = { 1L },
     ): Assistant {
         val gate =
             object : PlatformGate {
@@ -80,7 +81,7 @@ class AssistantTest {
                 rejections = Rejections.of(Lexicon.english()),
             ),
             store,
-            clock = { 1L },
+            clock = clock,
             nanoTime = { nanos.also { nanos += 3_000_000 } },
             allows = allows,
             log = log,
@@ -298,9 +299,23 @@ class AssistantTest {
         assertEquals(listOf("juice left" to "battery"), model.learned)
     }
 
-    /** Guesses torch for "juice left" and nothing else, and keeps what it is taught. */
-    private class Guessing : Understanding {
+    /**
+     * Guesses torch for "juice left" and nothing else, keeps what it is taught, and says whether a
+     * request rephrases another as [rephrased] says.
+     */
+    private class Guessing(private val rephrased: Boolean = false) : Understanding {
         val learned = mutableListOf<Pair<String, String>>()
+        val asked = mutableListOf<List<String>>()
+
+        override fun rephrases(
+            earlier: Utterance,
+            guessed: String,
+            later: Utterance,
+            meant: String,
+        ): Boolean {
+            asked += listOf(earlier.normalized, guessed, later.normalized, meant)
+            return rephrased
+        }
 
         override fun understand(utterance: Utterance): Verdict =
             if (utterance.normalized == "juice left") Verdict.Act("torch", 0.9f)
@@ -356,6 +371,66 @@ class AssistantTest {
                 .conversationId
         assistant.submit(id, "not what i meant").toList()
         assertEquals(listOf("ran torch", "took back torch"), log.events)
+    }
+
+    @Test
+    fun aRuledRequestSayingAGuessAgainTeachesWhatItMeant() = runTest {
+        val log =
+            object : ActionLog {
+                val events = mutableListOf<String>()
+
+                override fun ran(intentId: String, action: Map<String, String>) {
+                    events += "ran $intentId"
+                }
+
+                override fun tookBack(intentId: String, action: Map<String, String>) {
+                    events += "took back $intentId"
+                }
+            }
+        val model = Guessing(rephrased = true)
+        val assistant =
+            assistant(
+                handler("torch", "torch"),
+                handler("battery", "battery"),
+                understanding = model,
+                log = log,
+            )
+        val id =
+            (assistant.submit(null, "juice left").toList()[0] as AssistantEvent.TurnStarted)
+                .conversationId
+        val events = assistant.submit(id, "battery").toList()
+        assertEquals("battery ok", events.filterIsInstance<AssistantEvent.Reply>().single().text)
+        assertEquals(listOf(listOf("juice left", "torch", "battery", "battery")), model.asked)
+        assertEquals(listOf("juice left" to "battery"), model.learned)
+        assertEquals(listOf("ran torch", "took back torch", "ran battery"), log.events)
+    }
+
+    @Test
+    fun onlyASoonRuledRephrasingOfAnotherGuessTeaches() = runTest {
+        var now = 1L
+        suspend fun teaches(model: Guessing, first: String, then: String, wait: Long = 0): Boolean {
+            val assistant =
+                assistant(
+                    handler("torch", "torch"),
+                    handler("battery", "battery"),
+                    understanding = model,
+                    clock = { now },
+                )
+            val id =
+                (assistant.submit(null, first).toList()[0] as AssistantEvent.TurnStarted)
+                    .conversationId
+            now += wait
+            assistant.submit(id, then).toList()
+            return model.learned.isNotEmpty()
+        }
+        assertTrue(teaches(Guessing(rephrased = true), "juice left", "battery", wait = 30_000))
+        assertFalse(teaches(Guessing(rephrased = true), "juice left", "battery", wait = 30_001))
+        assertFalse(teaches(Guessing(rephrased = false), "juice left", "battery"))
+        val ruled = Guessing(rephrased = true)
+        assertFalse(teaches(ruled, "torch", "battery"))
+        val same = Guessing(rephrased = true)
+        assertFalse(teaches(same, "juice left", "torch"))
+        assertEquals(emptyList<List<String>>(), ruled.asked + same.asked)
     }
 
     @Test

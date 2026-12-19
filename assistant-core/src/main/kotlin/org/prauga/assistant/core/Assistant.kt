@@ -12,6 +12,7 @@ import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.Resolution
+import org.prauga.assistant.intent.rephrases
 
 class Assistant(
     private val engines: () -> IntentEngine,
@@ -87,6 +88,9 @@ class Assistant(
         val resolution =
             if (previous == null) engine.resolve(trimmed)
             else engine.follow(trimmed, previous.match)
+        if (previous != null && resolution is Resolution.Matched) {
+            relearn(engine, previous, trimmed, resolution)
+        }
         // Choices between details of the last action teach nothing about what the words mean.
         val refilled =
             resolution is Resolution.Ambiguous &&
@@ -284,6 +288,21 @@ class Assistant(
     }
 
     /**
+     * [later], which [now] answers, said soon after Veya ran its guess [ran] for a request: when a
+     * rule took [later] and it says that request again in other words, the guess was wrong. Veya
+     * learns that the request meant [now]'s action, as when the user picks it after a question, and
+     * the guess leaves the habits.
+     */
+    private fun relearn(engine: IntentEngine, ran: Ran, later: String, now: Resolution.Matched) {
+        val request = ran.request ?: return
+        if (now.guessed || clock() - ran.at > REPHRASE_MILLIS) return
+        val meant = now.candidate.match
+        if (!engine.rephrases(request, ran.match.intentId, later, meant.intentId)) return
+        engine.learn(request, meant.intentId, meant.entities)
+        if (ran.logged) log.tookBack(ran.match.intentId, ran.match.entities.actionOnly())
+    }
+
+    /**
      * [candidate] with the details it lacks read from the screen its conversation opened over, as
      * its handler reads shared text; null when there is no screen or it doesn't help. What the
      * request itself said wins.
@@ -364,10 +383,6 @@ class Assistant(
         val logged: Boolean = false,
     )
 
-    private fun Map<String, String>.actionOnly() = filterKeys {
-        it.startsWith(IntentEngine.ACTION_ENTITY)
-    }
-
     private class Correctable(val request: String, val choices: List<IntentChoice>)
 
     private fun Candidate.toChoice() =
@@ -380,5 +395,13 @@ class Assistant(
         // Long enough to read a reply and say "make it 15"; past it the user has likely moved on,
         // and a bare "and 10" changing something they no longer think of would surprise them.
         const val FOLLOW_UP_MILLIS = 120_000L
+
+        // Someone who wasn't understood says it again at once; later, a new request is more
+        // likely a new wish than the old one in other words.
+        const val REPHRASE_MILLIS = 30_000L
     }
+}
+
+private fun Map<String, String>.actionOnly() = filterKeys {
+    it.startsWith(IntentEngine.ACTION_ENTITY)
 }
