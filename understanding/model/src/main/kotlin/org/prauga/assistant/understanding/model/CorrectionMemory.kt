@@ -198,6 +198,18 @@ class CorrectionMemory(
          */
         const val RECALL = 0.92f
 
+        /**
+         * The cosine at or above which a request said right after a wrong guess says the guessed
+         * request again. On models 0.2.5 and 0.2.6, 17 of 18 rephrasings ("juice left on my phone",
+         * "what's my battery level") are 0.76 or closer, and requests for other actions 0.74 or
+         * further apart, unless they are opposites ("shine a light", "turn off the flashlight"),
+         * which [Opposites] and the actions' own names rule out.
+         */
+        const val REPHRASE = 0.75f
+
+        /** A rephrasing's action is among this many actions closest to the guessed request. */
+        const val NEAR = 3
+
         /** Picks after which an action that changes or sends something runs without asking. */
         const val CONFIRMED = 2
 

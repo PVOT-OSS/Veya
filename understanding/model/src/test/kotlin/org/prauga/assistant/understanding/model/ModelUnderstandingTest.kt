@@ -22,6 +22,7 @@ class ModelUnderstandingTest {
         override val cardLength = 128
         override val tags = TAGS.size
         var request = FloatArray(dimension)
+        val requests = ArrayDeque<FloatArray>()
         var tagAt: (Int) -> Int = { 0 }
         var writes = 0f
         val cards = ArrayDeque<FloatArray>()
@@ -33,7 +34,7 @@ class ModelUnderstandingTest {
             embedding: FloatArray,
             slotLogits: FloatArray,
         ): Float {
-            request.copyInto(embedding)
+            (requests.removeFirstOrNull() ?: request).copyInto(embedding)
             slotLogits.fill(0f)
             for (i in 0 until requestLength) slotLogits[i * tags + tagAt(i)] = 1f
             return writes
@@ -323,6 +324,46 @@ class ModelUnderstandingTest {
         model.useAppCards(emptyList())
         assertEquals(BUILT_IN.size, model.actionCount)
         assertEquals(Verdict.Abstain, model.understand(Utterance("note buy milk")))
+    }
+
+    @Test
+    fun aRequestSaidAgainCloseByMeansAnActionTheFirstCameCloseTo() {
+        val encoder = FakeEncoder()
+        val model = model(encoder)
+        val cards =
+            listOf("light.on" to vector(3), "light.off" to vector(4)).map { (id, vector) ->
+                encoder.cards += vector
+                AppCard(ModelAction(id, emptySet()), "action: $id")
+            }
+        model.useAppCards(cards)
+        fun rephrases(
+            earlier: FloatArray,
+            later: FloatArray,
+            meant: String,
+            guessed: String = "command.timer",
+            words: Pair<String, String> = "juice left" to "battery",
+        ): Boolean {
+            encoder.requests.clear()
+            encoder.requests += later
+            encoder.requests += earlier
+            return model.rephrases(Utterance(words.first), guessed, Utterance(words.second), meant)
+        }
+        assertTrue(rephrases(near(1), vector(1), "device.battery"))
+        assertFalse(rephrases(vector(0), vector(1), "device.battery"))
+        val spread = floatArrayOf(0.1f, 0.8f, 0.4f, 0.3f, 0.3f)
+        assertTrue(rephrases(spread, spread, "device.battery"))
+        assertFalse("four actions are closer", rephrases(spread, spread, "command.timer"))
+        assertFalse("no card", rephrases(spread, spread, "app.unknown"))
+        assertFalse(
+            rephrases(
+                vector(1),
+                vector(1),
+                "device.battery",
+                words = "turn wifi on" to "turn wifi off",
+            ),
+        )
+        assertTrue(rephrases(vector(4), vector(4), "light.off"))
+        assertFalse(rephrases(vector(4), vector(4), "light.off", guessed = "light.on"))
     }
 
     @Test

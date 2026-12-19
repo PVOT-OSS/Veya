@@ -220,6 +220,56 @@ private constructor(
         }
     }
 
+    /**
+     * Whether [later] says [earlier] again, meaning [meant]: the two embed at least
+     * [CorrectionMemory.REPHRASE] alike, [meant] is among the [CorrectionMemory.NEAR] actions
+     * closest to [earlier], and neither the requests nor the two actions are opposites. "Kill the
+     * light", then "turn on the flashlight", undoes a right guess rather than correcting it.
+     */
+    override fun rephrases(
+        earlier: Utterance,
+        guessed: String,
+        later: Utterance,
+        meant: String,
+    ): Boolean {
+        val first = earlier.normalized
+        val second = later.normalized
+        if (first.isEmpty() || second.isEmpty()) return false
+        if (opposites.contradict(first, second)) return false
+        if (opposites.contradict(guessed.replace('.', ' '), meant.replace('.', ' '))) return false
+        synchronized(requestLock) {
+            tokenizer.encode(second, request)
+            encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
+            val again = embedding.copyOf()
+            tokenizer.encode(first, request)
+            lastWrites = encoder.encodeRequest(request.ids, request.mask, embedding, slotLogits)
+            lastText = first
+            if (CorrectionMemory.dot(embedding, again) < CorrectionMemory.REPHRASE) return false
+            val index = index
+            if (scores.size < index.size) scores = FloatArray(index.size)
+            index.score(embedding, scores)
+            adapt(index)
+            return closer(index, meant) < CorrectionMemory.NEAR
+        }
+    }
+
+    /**
+     * How many other actions score above [intentId]'s best card in [scores]; all when it has none.
+     */
+    private fun closer(index: ActionIndex, intentId: String): Int {
+        var own = Float.NEGATIVE_INFINITY
+        for (i in 0 until index.size) {
+            if (index.actions[i].intentId == intentId) own = maxOf(own, scores[i])
+        }
+        if (own == Float.NEGATIVE_INFINITY) return index.size
+        val above = HashSet<String>()
+        for (i in 0 until index.size) {
+            val id = index.actions[i].intentId
+            if (id != intentId && scores[i] > own) above += id
+        }
+        return above.size
+    }
+
     private fun decide(index: ActionIndex, writes: Float, utterance: Utterance): Verdict {
         val n = index.size
         if (scores.size < n) scores = FloatArray(n)

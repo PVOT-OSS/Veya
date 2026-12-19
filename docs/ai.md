@@ -32,9 +32,14 @@ Habits (`HabitPrior`) only order choices and suggestions; they never pick an act
 
 | What | When | Kept | Forgotten |
 | --- | --- | --- | --- |
-| Corrections | The user picks an action after Veya asked or had no answer | `corrections.bin`, at most 500, never backed up | One at a time or all, in "What Veya knows" |
+| Corrections | The user picks an action after Veya asked or had no answer, or says a wrong guess again in words a rule knows | `corrections.bin`, at most 500, never backed up | One at a time or all, in "What Veya knows" |
 | Phrasings | At most once a night, charging and idle, from 20 new corrections; used only if it passes its exam | `adapter.bin`, never backed up | With every correction, or with one: then it is learned again from the rest |
 | Habits | An action runs | Intent and the entities that name it, 90 days | All, in "What Veya knows" |
+
+A request said again counts as a correction only within 30 seconds of the guess, when it embeds at
+least `CorrectionMemory.REPHRASE` (0.75) close to the guessed one, its action was among the
+`CorrectionMemory.NEAR` (3) actions the model placed closest, and neither the two requests nor the
+two actions are opposites.
 
 Corrections are a nearest-neighbour memory beside a frozen model, and the adapter is a small,
 capped layer on top of it: the model's weights never change on the phone. "Learn from my choices"
@@ -67,6 +72,6 @@ These need the model repository or a decision first:
 - **Requests the model misses.** Its own goldens still abstain on "open spotify" and "navigate to
   the airport", and read the wrong slots in "convert 5 km to miles" and "search my phone for
   invoices". The rules answer these today; the model needs training data for them.
-- **Learning from what the user undoes.** Today only a pick after a question teaches Veya;
-  cancelling or rephrasing right after an action does not.
+- **Learning from what the user cancels.** A pick after a question, "that's wrong" and saying a
+  wrong guess again in other words teach Veya; cancelling an action does not.
 - **Search by meaning.** Phone search matches words; the request encoder could embed items too.

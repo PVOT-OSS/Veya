@@ -21,6 +21,14 @@ fun interface Understanding {
     /** Whether [utterance], which nothing matched, reads as conversation rather than a command. */
     fun converses(utterance: Utterance): Boolean = false
 
+    /**
+     * Whether [later], said soon after Veya guessed [guessed] for [earlier], says [earlier] again
+     * in other words and means [meant] instead: so the guess was wrong, and [earlier] meant
+     * [meant].
+     */
+    fun rephrases(earlier: Utterance, guessed: String, later: Utterance, meant: String): Boolean =
+        false
+
     companion object {
         /** Never has an opinion: Veya without a model. */
         val NONE = Understanding { Verdict.Abstain }

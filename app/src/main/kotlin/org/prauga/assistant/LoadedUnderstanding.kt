@@ -103,6 +103,18 @@ class LoadedUnderstanding(
         return usable("Understanding model failed") { current.converses(utterance) } ?: false
     }
 
+    override fun rephrases(
+        earlier: Utterance,
+        guessed: String,
+        later: Utterance,
+        meant: String,
+    ): Boolean {
+        val current = model ?: return false
+        return usable("Understanding model failed") {
+            current.rephrases(earlier, guessed, later, meant)
+        } ?: false
+    }
+
     /**
      * Remembers the correction off the caller's thread, with the model's embedding if it has one.
      */
