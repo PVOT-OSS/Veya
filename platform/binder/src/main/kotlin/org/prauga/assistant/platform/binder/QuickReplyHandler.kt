@@ -78,7 +78,7 @@ class QuickReplyHandler(
             return noMessage(context.getString(R.string.context_nothing_enabled), to, body)
         }
         readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
-        val types = messageTypes()
+        val types = engine.messageTypes(messageWords)
         val query = ContextQuery(text = to, types = types, limit = LIMIT, newestFirst = true)
         val items = engine.query(query).items
         if (items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
@@ -124,20 +124,6 @@ class QuickReplyHandler(
                 context.getString(R.string.reply_pick),
                 listOf(replyWith(to, body)),
             )
-
-    /**
-     * The types connected apps call messages, so a note titled "Sam" isn't taken for Sam's message.
-     * Empty when no app says, and then any item with text counts.
-     */
-    private fun messageTypes(): Set<String> {
-        val types = HashSet<String>()
-        for (provider in engine.providers.value.values) {
-            for (type in provider.descriptor.vocabulary) {
-                if (type.synonyms.any { it in messageWords }) types += type.id
-            }
-        }
-        return types
-    }
 
     /**
      * The newest message with text whose title names [who], across all apps (or only the app [from]
