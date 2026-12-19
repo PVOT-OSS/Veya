@@ -80,6 +80,21 @@ class CorrectionMemoryTest {
     }
 
     @Test
+    fun aGuessCalledOffIsAskedAboutUntilPicked() {
+        memory.learn("lamp", TORCH, emptyMap())
+        memory.doubt("lamp", TORCH, emptyMap())
+        val doubt = memory.all.single()
+        assertTrue(doubt.doubted)
+        assertTrue(memory.asks(doubt))
+        val asked = memory.recall(Utterance("lamp"), nearby = false) as Verdict.Ask
+        assertTrue(asked.confirm)
+        assertEquals(listOf(TORCH), asked.options.map { it.intentId })
+        memory.learn("lamp", TORCH, emptyMap())
+        assertEquals(1, memory.all.single().picks)
+        assertEquals(Verdict.Act(TORCH, 1f), memory.recall(Utterance("lamp"), nearby = false))
+    }
+
+    @Test
     fun theConfirmationListIsData() {
         val ids = CorrectionMemory.needsConfirmation()
         assertTrue(ids.containsAll(listOf("command.call", "compose.email", "app.action")))

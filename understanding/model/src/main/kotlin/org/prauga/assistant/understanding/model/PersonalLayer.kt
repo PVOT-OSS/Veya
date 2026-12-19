@@ -55,10 +55,13 @@ class PersonalLayer(
         return saved
     }
 
-    /** Corrections taught since Veya last tried to learn. */
+    /**
+     * Corrections taught since Veya last tried to learn. A guess the user called off teaches no
+     * phrasing: it only makes Veya ask.
+     */
     fun newExamples(corrections: List<Correction>): Int {
         val last = file?.lastRun() ?: 0L
-        return corrections.count { it.learnedAt > last }
+        return corrections.count { it.learnedAt > last && !it.doubted }
     }
 
     /** Whether to learn now: [MIN_NEW] new corrections and [MIN_INTERVAL] since the last run. */
@@ -83,7 +86,7 @@ class PersonalLayer(
         val now = clock()
         file?.ran(now)
         val usable = corrections.filter {
-            it.version == version && it.vector?.size == space.dimension
+            !it.doubted && it.version == version && it.vector?.size == space.dimension
         }
         val (heldOut, kept) = usable.partition(::heldOut)
         val taught = kept.sortedBy { it.learnedAt }.takeLast(MAX_TAUGHT)
