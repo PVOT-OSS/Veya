@@ -404,7 +404,7 @@ in | on | with | using | via | through
 
 [intent command.link]
 0.95 (open|visit|go to) (a )?(link|website|web address|web page|url|site)
-0.95 (open|go to|visit|browse to|load) {subject=(?:https?://)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?(?: .+)?}
+0.95 (open|go to|visit|browse to|load) (?:the )?{subject=(?:https?://)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?(?: .+)?}
 0.9 {subject=(?:https?://)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?}
 
 [intent command.photo]
