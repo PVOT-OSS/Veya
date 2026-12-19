@@ -16,7 +16,8 @@ is trained in [Veya-model](https://github.com/PVOT-OSS/Veya-model); this page is
    model by an embedding at least `correction_recall` (0.92) close. A request that differs from a
    correction by a pair in `opposites.txt` ("on", "off") is never taken for it. A correction picked
    only once is asked about, with the model's own pick beside it, when the model clearly acts on
-   another action.
+   another action. A guess the user called off ("cancel", "never mind") is kept as a doubt, a
+   correction with no picks: Veya asks before acting on it for that request until the user picks it.
 3. **The understanding model** (`ModelUnderstanding`, `:inference:litert`). One int8 `.tflite` file
    with a `request` and an `action` signature. The request's embedding is scored against every
    action card, plus a constant `none`; a softmax with the release's calibration then acts, asks or
@@ -33,6 +34,7 @@ Habits (`HabitPrior`) only order choices and suggestions; they never pick an act
 | What | When | Kept | Forgotten |
 | --- | --- | --- | --- |
 | Corrections | The user picks an action after Veya asked or had no answer | `corrections.bin`, at most 500, never backed up | One at a time or all, in "What Veya knows" |
+| Doubts | The user calls off an action Veya guessed ("cancel", "never mind") | With the corrections, no picks; never a phrasing | As a correction |
 | Phrasings | At most once a night, charging and idle, from 20 new corrections; used only if it passes its exam | `adapter.bin`, never backed up | With every correction, or with one: then it is learned again from the rest |
 | Habits | An action runs | Intent and the entities that name it, 90 days | All, in "What Veya knows" |
 
@@ -67,6 +69,6 @@ These need the model repository or a decision first:
 - **Requests the model misses.** Its own goldens still abstain on "open spotify" and "navigate to
   the airport", and read the wrong slots in "convert 5 km to miles" and "search my phone for
   invoices". The rules answer these today; the model needs training data for them.
-- **Learning from what the user undoes.** Today only a pick after a question teaches Veya;
-  cancelling or rephrasing right after an action does not.
+- **Learning from a wrong guess said again.** A pick after a question, "that's wrong" and "cancel"
+  after a guess teach Veya; saying it again in other words does not.
 - **Search by meaning.** Phone search matches words; the request encoder could embed items too.
