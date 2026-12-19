@@ -23,10 +23,21 @@ import org.prauga.assistant.intent.Utterance
 class ReferralsTest {
     private val store = InMemoryConversationStore()
 
-    private fun handler(id: String, pattern: String, slot: String, confidence: Float = 0.9f) =
+    private fun handler(
+        id: String,
+        pattern: String,
+        slot: String,
+        confidence: Float = 0.9f,
+        permissions: Set<String> = emptySet(),
+    ) =
         object : IntentHandler {
             override val descriptor =
-                IntentDescriptor(id, id, listOf(IntentParameter(slot, required = true)))
+                IntentDescriptor(
+                    id,
+                    id,
+                    listOf(IntentParameter(slot, required = true)),
+                    requiredPermissions = permissions,
+                )
             private val matcher =
                 PatternMatcher(id, listOf(PatternMatcher.rule(pattern, confidence, slot)))
 
@@ -87,6 +98,42 @@ class ReferralsTest {
     }
 
     @Test
+    fun aDetailIsReadBeforeAPermissionTheWholeRequestWouldNeed() = runTest {
+        val withoutContacts =
+            Assistant(
+                IntentEngine(
+                    listOf(
+                        handler(
+                            "call.number",
+                            "call (?<number>\\+?\\d+)",
+                            "number",
+                            confidence = 0.95f,
+                        ),
+                        handler(
+                            "call.contact",
+                            "call (?<subject>.+)",
+                            "subject",
+                            confidence = 0.8f,
+                            permissions = setOf(CONTACTS),
+                        ),
+                    ),
+                    object : PlatformGate {
+                        override val sdkInt = 36
+
+                        override fun isGranted(permission: String) = permission != CONTACTS
+                    },
+                    references = references,
+                ),
+                store,
+            )
+        val events = withoutContacts.submit(null, "call the number Sam sent").toList()
+        assertEquals(
+            listOf("+15550101, from Sam", "call.number +15550101"),
+            events.filterIsInstance<AssistantEvent.Reply>().map { it.text },
+        )
+    }
+
+    @Test
     fun severalAreAskedAboutAndThePickRuns() = runTest {
         val events = assistant.submit(null, "navigate to the place sam sent").toList()
         val id = (events[0] as AssistantEvent.TurnStarted).conversationId
@@ -115,5 +162,9 @@ class ReferralsTest {
             listOf("map the airport"),
             plain.filterIsInstance<AssistantEvent.Reply>().map { it.text },
         )
+    }
+
+    private companion object {
+        const val CONTACTS = "android.permission.READ_CONTACTS"
     }
 }
