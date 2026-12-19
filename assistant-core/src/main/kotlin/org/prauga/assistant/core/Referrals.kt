@@ -26,12 +26,7 @@ internal object Referrals {
 
     /** [resolution] of [text] read again, or null when none of its details names anything. */
     suspend fun read(engine: IntentEngine, text: String, resolution: Resolution): Read? {
-        val match =
-            when (resolution) {
-                is Resolution.Matched -> resolution.candidate.match
-                is Resolution.MissingParameter -> resolution.candidate.match
-                else -> return null
-            }
+        val match = matchOf(resolution) ?: return null
         for ((name, detail) in match.entities) {
             if (name.startsWith(IntentEngine.ACTION_ENTITY) || detail.isBlank()) continue
             val referred = engine.references.find(detail) ?: continue
@@ -49,6 +44,19 @@ internal object Referrals {
         }
         return null
     }
+
+    /**
+     * What the rules read, also when it waits for a permission: the value read may change the
+     * action to one that needs none ("call the number Sam sent" needs no contacts).
+     */
+    private fun matchOf(resolution: Resolution): IntentMatch? =
+        when (resolution) {
+            is Resolution.Matched -> resolution.candidate.match
+            is Resolution.MissingParameter -> resolution.candidate.match
+            is Resolution.NeedsPermission -> resolution.candidate.match
+            is Resolution.Ambiguous,
+            Resolution.NoMatch -> null
+        }
 
     /**
      * [text] with [value] in place of [detail], read by the rules again, so the value can change
