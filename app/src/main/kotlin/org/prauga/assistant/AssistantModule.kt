@@ -65,6 +65,7 @@ import org.prauga.assistant.platform.binder.ContextHandlers
 import org.prauga.assistant.platform.binder.ContextLookup
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
+import org.prauga.assistant.platform.binder.MessageReferences
 import org.prauga.assistant.platform.binder.QuickReplyHandler
 import org.prauga.assistant.platform.binder.SignalFollower
 import org.prauga.assistant.platform.binder.SignalNotificationSettings
@@ -186,6 +187,7 @@ object AssistantModule {
                 followUps = FollowUps.of(lexicon),
                 conversation = ConversationCues.of(lexicon),
                 rejections = Rejections.of(lexicon),
+                references = MessageReferences(context, lexicon, contextEngine, live),
             )
         }
 

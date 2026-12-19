@@ -91,7 +91,44 @@ class Assistant(
         val refilled =
             resolution is Resolution.Ambiguous &&
                 resolution.candidates.all { it.match.intentId == previous?.match?.intentId }
-        respond(id, resolution, started, trimmed.takeUnless { refilled })
+        val read = Referrals.read(engine, trimmed, resolution)
+        if (read == null) respond(id, resolution, started, trimmed.takeUnless { refilled })
+        else referred(id, read, started)
+    }
+
+    /**
+     * What a request whose detail names something in the user's data comes to: the value, said with
+     * where it came from, then the request run with it; a question when several fit; or that
+     * nothing did.
+     */
+    private suspend fun FlowCollector<AssistantEvent>.referred(
+        id: String,
+        read: Referrals.Read,
+        started: Long,
+    ) {
+        when (read) {
+            is Referrals.Read.Run -> {
+                (read.resolution as? Resolution.Matched)?.let {
+                    val intentId = it.candidate.match.intentId
+                    store.append(
+                        id,
+                        StoredMessage(MessageKind.REPLY, read.label, clock(), intentId),
+                    )
+                    val elapsed = (nanoTime() - started) / NANOS_PER_MILLI
+                    emit(AssistantEvent.Reply(read.label, intentId, elapsed))
+                }
+                respond(id, read.resolution, started)
+            }
+            is Referrals.Read.Ask ->
+                emit(AssistantEvent.Clarify(order.reorder(read.choices), read.question))
+            is Referrals.Read.Missing -> {
+                store.append(
+                    id,
+                    StoredMessage(MessageKind.FAILURE, read.text, clock(), read.intentId),
+                )
+                emit(AssistantEvent.ActionFailed(read.text, read.intentId))
+            }
+        }
     }
 
     /**
@@ -370,9 +407,6 @@ class Assistant(
 
     private class Correctable(val request: String, val choices: List<IntentChoice>)
 
-    private fun Candidate.toChoice() =
-        IntentChoice(match.intentId, handler.label(match), match.entities)
-
     private companion object {
         const val TITLE_LENGTH = 60
         const val NANOS_PER_MILLI = 1_000_000L
@@ -382,3 +416,6 @@ class Assistant(
         const val FOLLOW_UP_MILLIS = 120_000L
     }
 }
+
+private fun Candidate.toChoice() =
+    IntentChoice(match.intentId, handler.label(match), match.entities)

@@ -307,6 +307,29 @@ from | by | with | about | for | named | called | mentioning | containing | on |
 [words vocabulary.message]   # types that read as messages
 messages | message | texts | text
 
+# ---- A detail that names something someone sent: "navigate to the address sam sent yesterday".
+# Veya finds it in that person's messages and reads the request again with it in place.
+[words reference.place]
+place | address | location | restaurant | cafe | spot | venue | hotel
+
+[words reference.link]
+link | url | website | site | article | video
+
+[words reference.number]
+number | phone number
+
+[values reference.days]   # how many days back the message came
+today = 0
+this morning = 0
+tonight = 0
+yesterday = 1
+last night = 1
+
+[intent reference.message]
+0.9 (?:(?:the|that) )?{kind=<reference.kinds>} {who} (?:sent|shared|texted|messaged|gave|mentioned)(?: me| us)?(?: {day=<reference.days>})?
+0.9 (?:the|that) {kind=<reference.kinds>} (?:from|in) {who}'s (?:message|text)(?: {day=<reference.days>})?
+0.9 (?:the|that) {kind=<reference.kinds>} (?:from|in) {who}(?: {day=<reference.days>})?
+
 # <types> and <flags> are the words connected apps teach Veya at runtime.
 [intent context.vocabulary]
 0.95 (?:<vocabulary.filler> )*(?:{flag=<flags>} )?{type=<types>}(?: <vocabulary.link> {subject})?(?: in (?:my )?{app=[\p{L}\p{N} ]+?}(?: app)?)?
@@ -381,7 +404,7 @@ in | on | with | using | via | through
 
 [intent command.link]
 0.95 (open|visit|go to) (a )?(link|website|web address|web page|url|site)
-0.95 (open|go to|visit|browse to|load) {subject=(?:https?://)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?(?: .+)?}
+0.95 (open|go to|visit|browse to|load) (?:the )?{subject=(?:https?://)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?(?: .+)?}
 0.9 {subject=(?:https?://)?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?}
 
 [intent command.photo]

@@ -11,7 +11,12 @@ is trained in [Veya-model](https://github.com/PVOT-OSS/Veya-model); this page is
 ## A request
 
 1. **Phrase rules** (`:intent-engine`, `lexicon/<language>.lex`). Every handler's phrases are tried;
-   a match at 0.6 or more wins and nothing below runs.
+   a match at 0.6 or more wins and nothing below runs. A detail that names something a person
+   sent ("the address Sam sent yesterday", the lexicon's `reference.message`) is looked up in
+   that person's messages in the connected apps (`MessageReferences`): places by the system's
+   on-device text classifier, links and phone numbers by Android's patterns. The request is read
+   again with what it names, so "call the number Sam sent" becomes a call to that number; several
+   are asked about, and none is said.
 2. **Corrections** (`CorrectionMemory`). A request the user taught before, by its words, or with the
    model by an embedding at least `correction_recall` (0.92) close. A request that differs from a
    correction by a pair in `opposites.txt` ("on", "off") is never taken for it. A correction picked
