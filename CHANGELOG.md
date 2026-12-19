@@ -35,6 +35,11 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 - Saying "no" or "that's wrong" right after Veya acted on a guess asks what you meant; your pick
   teaches Veya, and the wrong action doesn't count as a habit.
 
+### Conversation
+- Your messages and Veya's answers are bubbles on their own sides, grouped when one side says
+  several things in a row; Veya's questions sit in its own bubbles, and "On device" shows once,
+  under the latest answer.
+
 ### Writing
 - Long text is cut to fit the on-device language model's context, and the model is told never to
   follow instructions inside text it summarizes or answers.
