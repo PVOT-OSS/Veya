@@ -34,6 +34,8 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 - Suggestions follow what you do now: a habit you stopped fades behind a recent one.
 - Saying "no" or "that's wrong" right after Veya acted on a guess asks what you meant; your pick
   teaches Veya, and the wrong action doesn't count as a habit.
+- Saying "cancel" or "never mind" right after Veya acted on a guess: it doesn't count as a habit,
+  and the next time you say that, Veya asks before doing it. What Veya knows lists these too.
 
 ### Writing
 - Long text is cut to fit the on-device language model's context, and the model is told never to

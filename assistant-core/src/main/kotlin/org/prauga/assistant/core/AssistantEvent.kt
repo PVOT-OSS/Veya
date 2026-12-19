@@ -48,4 +48,7 @@ enum class UnansweredReason {
     NO_LOCAL_MODEL,
     CONVERSATION,
     MISUNDERSTOOD,
+
+    /** The user called off the action Veya guessed; Veya asks before guessing it so again. */
+    CANCELLED,
 }

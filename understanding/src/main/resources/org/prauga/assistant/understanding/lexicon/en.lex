@@ -1092,6 +1092,13 @@ what | who | where | when | which | how | why
 0.95 (?:(?:no|nope),? )?(?:you )?got it wrong
 0.95 (?:(?:no|nope),? )?wrong (?:one|thing|app|action)
 
+# ---- Said right after Veya ran an action it guessed, to call it off: the guess may have been
+# wrong, so Veya asks before reading that request the same way again. Whole requests only.
+[intent follow.cancel]
+0.95 (?:cancel|undo)(?: (?:that|it|this))?
+0.95 (?:never ?mind|forget (?:it|that))
+0.95 (?:(?:no|nope),? )?(?:don't|dont|do not) do (?:that|it|this)
+
 # ---------------------------------------------------------------------------------------------
 # Action cards: how each built-in action reads to the on-device model. `says` is its name,
 # `slot <name>: <kind>` the kind of one of its phrases' slots (text when not given), `example` a

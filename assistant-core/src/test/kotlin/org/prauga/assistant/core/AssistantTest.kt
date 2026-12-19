@@ -301,6 +301,11 @@ class AssistantTest {
     /** Guesses torch for "juice left" and nothing else, and keeps what it is taught. */
     private class Guessing : Understanding {
         val learned = mutableListOf<Pair<String, String>>()
+        val doubted = mutableListOf<Pair<String, String>>()
+
+        override fun doubt(utterance: Utterance, intentId: String, fixed: Map<String, String>) {
+            doubted += utterance.normalized to intentId
+        }
 
         override fun understand(utterance: Utterance): Verdict =
             if (utterance.normalized == "juice left") Verdict.Act("torch", 0.9f)
@@ -356,6 +361,53 @@ class AssistantTest {
                 .conversationId
         assistant.submit(id, "not what i meant").toList()
         assertEquals(listOf("ran torch", "took back torch"), log.events)
+    }
+
+    @Test
+    fun aGuessTheUserCallsOffIsDoubtedAndTakenBackFromTheHabits() = runTest {
+        val model = Guessing()
+        val log =
+            object : ActionLog {
+                val events = mutableListOf<String>()
+
+                override fun ran(intentId: String, action: Map<String, String>) {
+                    events += "ran $intentId"
+                }
+
+                override fun tookBack(intentId: String, action: Map<String, String>) {
+                    events += "took back $intentId"
+                }
+            }
+        val assistant = assistant(handler("torch", "torch"), understanding = model, log = log)
+        val id =
+            (assistant.submit(null, "juice left").toList()[0] as AssistantEvent.TurnStarted)
+                .conversationId
+        val events = assistant.submit(id, "never mind").toList()
+        assertEquals(
+            listOf(
+                AssistantEvent.TurnStarted(id),
+                AssistantEvent.Unanswered(UnansweredReason.CANCELLED),
+            ),
+            events,
+        )
+        assertEquals(MessageKind.CANCELLED, store.stored(id).last().kind)
+        assertEquals(listOf("juice left" to "torch"), model.doubted)
+        assertEquals(emptyList<Pair<String, String>>(), model.learned)
+        assertEquals(listOf("ran torch", "took back torch"), log.events)
+    }
+
+    @Test
+    fun onlyAGuessCanBeCalledOff() = runTest {
+        val model = Guessing()
+        val assistant = assistant(handler("torch", "torch"), understanding = model)
+        val ruled =
+            (assistant.submit(null, "torch").toList()[0] as AssistantEvent.TurnStarted)
+                .conversationId
+        assertEquals(
+            AssistantEvent.Unanswered(UnansweredReason.NO_LOCAL_MODEL),
+            assistant.submit(ruled, "cancel").toList()[1],
+        )
+        assertEquals(emptyList<Pair<String, String>>(), model.doubted)
     }
 
     @Test

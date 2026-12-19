@@ -35,6 +35,12 @@ interface LearnedCorrections {
 
 /**
  * One request the user taught Veya: its [text] as Veya normalised it, and the action they picked,
- * [intentId] with the [fixed] entities that name it.
+ * [intentId] with the [fixed] entities that name it. When [doubted], they called off Veya's guess
+ * of that action instead, and Veya asks before acting on it.
  */
-data class Taught(val text: String, val intentId: String, val fixed: Map<String, String>)
+data class Taught(
+    val text: String,
+    val intentId: String,
+    val fixed: Map<String, String>,
+    val doubted: Boolean = false,
+)

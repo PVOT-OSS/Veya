@@ -12,8 +12,9 @@ import org.prauga.assistant.intent.Verdict
 /**
  * A request the user corrected: they picked [intentId] (with the [fixed] entities that name the
  * action, such as an app's own) for [text], the request as Veya normalised it. [picks] counts the
- * times they picked it for this request. [vector] is the request's embedding by the model
- * [version], or null when no model read it.
+ * times they picked it for this request; none when they called off Veya's guess of it instead
+ * ([doubted]). [vector] is the request's embedding by the model [version], or null when no model
+ * read it.
  */
 class Correction(
     val text: String,
@@ -24,6 +25,9 @@ class Correction(
     val version: String?,
     val vector: FloatArray?,
 ) {
+    val doubted: Boolean
+        get() = picks == 0
+
     fun sameAction(other: Correction) = intentId == other.intentId && fixed == other.fixed
 
     fun withoutVector() = Correction(text, intentId, fixed, picks, learnedAt, null, null)
@@ -37,8 +41,9 @@ class Correction(
  * With the understanding model, [ModelUnderstanding] recalls a correction whose embedding is close
  * to the request ([RECALL]); without one, [recall] matches the same text or the same text with one
  * typo. Either way an action in [needsConfirmation] (one that calls, sends or changes something) is
- * only ever offered as a question until the user has picked it [CONFIRMED] times, and a request
- * that differs from a correction by a pair of [opposites] ("on", "off") is never taken for it.
+ * only ever offered as a question until the user has picked it [CONFIRMED] times, a guess the user
+ * called off ([doubt]) is offered as a question until they pick it, and a request that differs from
+ * a correction by a pair of [opposites] ("on", "off") is never taken for it.
  */
 class CorrectionMemory(
     private val needsConfirmation: Set<String> = emptySet(),
@@ -63,7 +68,8 @@ class CorrectionMemory(
 
     /** True while [correction] must still be offered as a question rather than run. */
     fun asks(correction: Correction): Boolean =
-        correction.intentId in needsConfirmation && correction.picks < CONFIRMED
+        correction.doubted ||
+            (correction.intentId in needsConfirmation && correction.picks < CONFIRMED)
 
     /** Takes back [corrections] read from storage, oldest first. */
     fun restore(corrections: List<Correction>) =
@@ -81,6 +87,28 @@ class CorrectionMemory(
         fixed: Map<String, String>,
         vector: FloatArray? = null,
         version: String? = null,
+    ) = remember(text, intentId, fixed, vector, version, doubted = false)
+
+    /**
+     * Remembers that the user called off [intentId] with [fixed] right after Veya guessed it for
+     * [text]: it replaces any correction for the same request, as [learn] does, with no picks, so
+     * Veya asks before acting on it until the user picks it.
+     */
+    fun doubt(
+        text: String,
+        intentId: String,
+        fixed: Map<String, String>,
+        vector: FloatArray? = null,
+        version: String? = null,
+    ) = remember(text, intentId, fixed, vector, version, doubted = true)
+
+    private fun remember(
+        text: String,
+        intentId: String,
+        fixed: Map<String, String>,
+        vector: FloatArray?,
+        version: String?,
+        doubted: Boolean,
     ) =
         synchronized(lock) {
             val kept = ArrayList<Correction>(examples.size + 1)
@@ -103,7 +131,7 @@ class CorrectionMemory(
                     text,
                     intentId,
                     fixed,
-                    picks,
+                    if (doubted) 0 else picks,
                     clock(),
                     version.takeIf { vector != null },
                     vector,

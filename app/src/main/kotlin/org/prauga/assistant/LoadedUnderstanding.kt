@@ -61,7 +61,9 @@ class LoadedUnderstanding(
     override val learning: StateFlow<Learning?> = personal.learning
 
     override val taught: Flow<List<Taught>> =
-        corrections.corrections.map { list -> list.map { Taught(it.text, it.intentId, it.fixed) } }
+        corrections.corrections.map { list ->
+            list.map { Taught(it.text, it.intentId, it.fixed, it.doubted) }
+        }
 
     init {
         scope.launch {
@@ -106,7 +108,18 @@ class LoadedUnderstanding(
     /**
      * Remembers the correction off the caller's thread, with the model's embedding if it has one.
      */
-    override fun learn(utterance: Utterance, intentId: String, fixed: Map<String, String>) {
+    override fun learn(utterance: Utterance, intentId: String, fixed: Map<String, String>) =
+        remember(utterance, intentId, fixed, CorrectionMemory::learn)
+
+    override fun doubt(utterance: Utterance, intentId: String, fixed: Map<String, String>) =
+        remember(utterance, intentId, fixed, CorrectionMemory::doubt)
+
+    private fun remember(
+        utterance: Utterance,
+        intentId: String,
+        fixed: Map<String, String>,
+        keep: CorrectionMemory.(String, String, Map<String, String>, FloatArray?, String?) -> Unit,
+    ) {
         if (!learns()) return
         scope.launch {
             changing.withLock {
@@ -114,7 +127,7 @@ class LoadedUnderstanding(
                 val vector = current?.let {
                     usable("Correction not embedded") { it.embed(utterance) }
                 }
-                corrections.learn(utterance.normalized, intentId, fixed, vector, current?.version)
+                corrections.keep(utterance.normalized, intentId, fixed, vector, current?.version)
                 current?.useCorrections(corrections.all, corrections::asks)
                 save()
             }

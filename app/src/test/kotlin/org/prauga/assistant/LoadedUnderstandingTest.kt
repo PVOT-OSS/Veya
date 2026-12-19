@@ -160,6 +160,32 @@ class LoadedUnderstandingTest {
     }
 
     @Test
+    fun aGuessCalledOffIsAskedAboutKeptAndShown() = runTest {
+        val directory = Files.createTempDirectory("corrections").toFile()
+        val file = CorrectionFile(File(directory, "corrections.bin"))
+        val understanding =
+            LoadedUnderstanding(
+                backgroundScope,
+                { null },
+                flowOf(emptyList()),
+                CorrectionMemory(),
+                file,
+            )
+        testScheduler.runCurrent()
+        understanding.learn(Utterance("juice left"), TORCH, emptyMap())
+        understanding.doubt(Utterance("juice left"), TORCH, emptyMap())
+        testScheduler.runCurrent()
+        val asked = understanding.understand(Utterance("juice left")) as Verdict.Ask
+        assertEquals(listOf(TORCH), asked.options.map { it.intentId })
+        assertEquals(
+            listOf(Taught("juice left", TORCH, emptyMap(), doubted = true)),
+            understanding.taught.first(),
+        )
+        assertEquals(listOf(0), file.read().map { it.picks })
+        directory.deleteRecursively()
+    }
+
+    @Test
     fun aNewModelReadsTheCorrectionsOfTheOldOneAgain() = runTest {
         val directory = Files.createTempDirectory("corrections").toFile()
         val file = CorrectionFile(File(directory, "corrections.bin"))

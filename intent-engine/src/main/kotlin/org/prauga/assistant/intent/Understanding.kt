@@ -21,6 +21,13 @@ fun interface Understanding {
     /** Whether [utterance], which nothing matched, reads as conversation rather than a command. */
     fun converses(utterance: Utterance): Boolean = false
 
+    /**
+     * The user called off [intentId] (with the [fixed] entities that name the action) right after
+     * Veya guessed it for [utterance]: the guess may have been wrong, so ask before acting on it
+     * for this request again.
+     */
+    fun doubt(utterance: Utterance, intentId: String, fixed: Map<String, String>) = Unit
+
     companion object {
         /** Never has an opinion: Veya without a model. */
         val NONE = Understanding { Verdict.Abstain }

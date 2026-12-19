@@ -50,6 +50,18 @@ class PersonalLayerTest {
     }
 
     @Test
+    fun aGuessCalledOffTeachesNoPhrasing() {
+        val layer = layer()
+        val doubts =
+            corrections(40).map {
+                with(it) { Correction(text, intentId, fixed, 0, learnedAt, version, vector) }
+            }
+        assertEquals(0, layer.newExamples(doubts))
+        assertEquals(Refit.NotDue, refit(layer, doubts))
+        assertNull(layer.current)
+    }
+
+    @Test
     fun runsAtMostOnceANight() {
         val layer = layer()
         val first = corrections(40)

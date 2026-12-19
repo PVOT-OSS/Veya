@@ -272,6 +272,7 @@ constructor(
                 ConversationEntry.Unanswered(id, R.string.unanswered_conversation)
             MessageKind.MISUNDERSTOOD ->
                 ConversationEntry.Unanswered(id, R.string.unanswered_misunderstood)
+            MessageKind.CANCELLED -> ConversationEntry.Unanswered(id, R.string.unanswered_cancelled)
         }
 
     private data class Session(

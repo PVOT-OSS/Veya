@@ -37,9 +37,17 @@ class KnowsStateTest {
             listOf(
                 Taught("lamp", "torch.on", emptyMap()),
                 Taught("jot it", "app.action", mapOf("@app" to "gone")),
+                Taught("shine", "torch.on", emptyMap(), doubted = true),
             )
         val shown = taughtShown(taught) { if (it.intentId == "torch.on") "Torch" else null }
-        assertEquals(listOf(TaughtShown("jot it", null), TaughtShown("lamp", "Torch")), shown)
+        assertEquals(
+            listOf(
+                TaughtShown("shine", "Torch", doubted = true),
+                TaughtShown("jot it", null),
+                TaughtShown("lamp", "Torch"),
+            ),
+            shown,
+        )
     }
 
     @Test
