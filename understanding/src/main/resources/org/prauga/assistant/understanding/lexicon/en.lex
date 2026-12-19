@@ -1081,6 +1081,9 @@ what | who | where | when | which | how | why
 0.95 {value} instead
 0.95 (?:say|saying|tell (?:him|her|them)) {body}
 
+[words request.joiner]   # between two requests said as one: "turn on the torch and set an alarm for 7"
+and | and then | then | and also | after that | and after that
+
 # ---- Said right after Veya ran an action it guessed: that wasn't what the user meant. Veya then
 # asks what they did mean, and learns from their pick. Whole requests only.
 [intent follow.wrong]

@@ -56,6 +56,7 @@ constructor(
     private val session = MutableStateFlow(Session(voice = VoiceUiState(voiceInput.isAvailable)))
     private var turn: Job? = null
     private var turns = 0
+    private var spokeInTurn = false
     private var listening: Job? = null
 
     init {
@@ -196,6 +197,7 @@ constructor(
     private fun run(events: Flow<AssistantEvent>) {
         turn?.cancel()
         session.update { it.copy(busy = true, prompt = null, lastReplyLatencyMillis = null) }
+        spokeInTurn = false
         val cookie = ++turns
         Trace.beginAsyncSection(TURN_TRACE, cookie)
         turn = viewModelScope.launch {
@@ -255,8 +257,11 @@ constructor(
         }
     }
 
-    private fun speak(text: String, tone: Tone) =
-        replyVoice.reply(text, session.value.askedByVoice, tone)
+    /** Says [text]; what a turn says after its first words waits for them. */
+    private fun speak(text: String, tone: Tone) {
+        replyVoice.reply(text, session.value.askedByVoice, tone, after = spokeInTurn)
+        spokeInTurn = true
+    }
 
     override fun onCleared() {
         replyVoice.stop()

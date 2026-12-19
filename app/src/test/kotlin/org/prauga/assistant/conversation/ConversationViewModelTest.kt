@@ -36,6 +36,7 @@ import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
 import org.prauga.assistant.intent.IntentOutcome
+import org.prauga.assistant.intent.Joiners
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Utterance
@@ -51,6 +52,7 @@ import org.prauga.assistant.speech.VoiceFailure
 import org.prauga.assistant.speech.VoiceInput
 import org.prauga.assistant.speech.VoiceOutput
 import org.prauga.assistant.suggest.SuggestedForNow
+import org.prauga.assistant.understanding.Lexicon
 import org.prauga.assistant.voice.ReplyVoice
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,6 +62,7 @@ class ConversationViewModelTest {
     private var warmUps = 0
     private val voice = FakeVoiceInput()
     private val spoken = mutableListOf<String>()
+    private val waited = mutableListOf<Boolean>()
     private var habits = emptyList<Habit>()
 
     @Before
@@ -103,8 +106,10 @@ class ConversationViewModelTest {
                     handler("battery", "battery"),
                     handler("cal", "calendar", setOf("CAL")),
                     handler("summary", "summarise", shares = true),
+                    handler("torch", "torch"),
                 ),
                 gate,
+                joiners = Joiners.of(Lexicon.english()),
             )
         val assistant = Assistant(engine, store)
         val suggestions =
@@ -122,7 +127,7 @@ class ConversationViewModelTest {
             SavedStateHandle(),
             { warmUps++ },
             voice,
-            ReplyVoice({ SpeakReplies.AFTER_VOICE }, { null }, FakeVoiceOutput(spoken)),
+            ReplyVoice({ SpeakReplies.AFTER_VOICE }, { null }, FakeVoiceOutput(spoken, waited)),
             suggestions,
         )
     }
@@ -159,6 +164,21 @@ class ConversationViewModelTest {
             vm.onEvent(ConversationEvent.StartListening)
             voice.events.emit(VoiceEvent.Heard("battery"))
             assertEquals(listOf("battery done"), spoken)
+        }
+
+    @Test
+    fun twoRequestsSaidAsOneAreAnsweredInTurnAndTheSecondAnswerWaitsForTheFirst() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            backgroundScope.launch { vm.state.collect {} }
+            vm.onEvent(ConversationEvent.StartListening)
+            voice.events.emit(VoiceEvent.Heard("battery and torch"))
+            assertEquals(listOf("battery done", "torch done"), spoken)
+            assertEquals(listOf(false, true), waited)
+
+            vm.onEvent(ConversationEvent.StartListening)
+            voice.events.emit(VoiceEvent.Heard("torch"))
+            assertEquals(listOf(false, true, false), waited)
         }
 
     @Test
@@ -329,13 +349,22 @@ class ConversationViewModelTest {
         override fun finish() = Unit
     }
 
-    private class FakeVoiceOutput(private val spoken: MutableList<String>) : VoiceOutput {
+    private class FakeVoiceOutput(
+        private val spoken: MutableList<String>,
+        private val waited: MutableList<Boolean>,
+    ) : VoiceOutput {
         override val voices: StateFlow<List<OfflineVoice>> = MutableStateFlow(emptyList())
 
         override fun load() = Unit
 
-        override fun speak(phrases: List<Phrase>, voiceName: String?, onDone: (() -> Unit)?) {
+        override fun speak(
+            phrases: List<Phrase>,
+            voiceName: String?,
+            onDone: (() -> Unit)?,
+            after: Boolean,
+        ) {
             spoken += phrases.joinToString(" ") { it.text }
+            waited += after
             onDone?.invoke()
         }
 
