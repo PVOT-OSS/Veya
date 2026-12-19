@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,8 +24,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +54,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -297,77 +300,159 @@ private fun Welcome(
 @Composable
 private fun Transcript(state: ConversationUiState, onEvent: (ConversationEvent) -> Unit) {
     val listState = rememberLazyListState()
-    val lastKey = state.entries.lastOrNull()?.key
-    LaunchedEffect(state.entries.size, state.prompt) {
-        val count = state.entries.size + if (state.prompt != null) 1 else 0
+    val entries = state.entries
+    LaunchedEffect(entries.size, state.prompt) {
+        val count = entries.size + if (state.prompt != null) 1 else 0
         if (count > 0) listState.animateScrollToItem(count - 1)
     }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(PvotSpacing.L),
-        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
+        contentPadding = PaddingValues(horizontal = PvotSpacing.M, vertical = PvotSpacing.L),
     ) {
-        items(state.entries, key = { it.key }) { entry ->
-            val latest = entry.key == lastKey
-            EntryRow(entry, if (latest) state.lastReplyLatencyMillis else null, latest)
+        itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+            val user = entry is ConversationEntry.User
+            val afterSameSide = index > 0 && (entries[index - 1] is ConversationEntry.User) == user
+            val beforeSameSide =
+                if (index == entries.lastIndex) !user && state.prompt != null
+                else (entries[index + 1] is ConversationEntry.User) == user
+            val latest = index == entries.lastIndex
+            Bubble(
+                entry,
+                Grouping(afterSameSide, beforeSameSide),
+                if (latest) state.lastReplyLatencyMillis else null,
+                latest,
+            )
         }
-        state.prompt?.let { prompt -> item(key = "prompt") { PromptCard(prompt, onEvent) } }
+        state.prompt?.let { prompt ->
+            item(key = "prompt") {
+                val afterVeya = entries.lastOrNull()?.let { it !is ConversationEntry.User } == true
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth()
+                        .padding(top = if (afterVeya) PvotSpacing.XS else PvotSpacing.L),
+                ) {
+                    val widest = maxWidth * BUBBLE_WIDTH
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        VeyaMark(Modifier.padding(bottom = MARK_BOTTOM).size(MARK_SIZE))
+                        Spacer(Modifier.size(PvotSpacing.S))
+                        PromptCard(
+                            prompt,
+                            onEvent,
+                            bubbleShape(user = false, Grouping(afterVeya, beforeSameSide = false)),
+                            Modifier.widthIn(max = widest),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Where a bubble sits among the bubbles of the same side next to it. */
+private data class Grouping(val afterSameSide: Boolean, val beforeSameSide: Boolean)
+
+/**
+ * One message: the user's on the right in the accent colour, Veya's on the left, its mark beside
+ * the last of a run. Under the [latest] answer, where and how fast it was made; only that one is a
+ * live region, so TalkBack reads a new answer once and not older ones again.
+ */
+@Composable
+private fun Bubble(
+    entry: ConversationEntry,
+    grouping: Grouping,
+    latencyMillis: Long?,
+    latest: Boolean,
+) {
+    val user = entry is ConversationEntry.User
+    val (container, content) = bubbleColors(entry)
+    val last = !grouping.beforeSameSide
+    BoxWithConstraints(
+        Modifier.fillMaxWidth()
+            .padding(top = if (grouping.afterSameSide) PvotSpacing.XS else PvotSpacing.L),
+    ) {
+        val widest = maxWidth * BUBBLE_WIDTH
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = if (user) Alignment.End else Alignment.Start,
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                if (!user) {
+                    if (last) VeyaMark(Modifier.padding(bottom = MARK_BOTTOM).size(MARK_SIZE))
+                    else Spacer(Modifier.size(MARK_SIZE))
+                    Spacer(Modifier.size(PvotSpacing.S))
+                }
+                Surface(
+                    shape = bubbleShape(user, grouping),
+                    color = container,
+                    contentColor = content,
+                    modifier = Modifier.widthIn(max = widest),
+                ) {
+                    Text(
+                        entryText(entry),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier =
+                            Modifier.padding(horizontal = PvotSpacing.M, vertical = PvotSpacing.S)
+                                .then(
+                                    if (latest && !user)
+                                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                    else Modifier,
+                                ),
+                    )
+                }
+            }
+            if (!user && latest) MadeOnDevice(latencyMillis)
+        }
     }
 }
 
 @Composable
-private fun EntryRow(entry: ConversationEntry, latencyMillis: Long?, latest: Boolean) {
+private fun entryText(entry: ConversationEntry): String =
     when (entry) {
-        is ConversationEntry.User -> UserLine(entry.text)
-        is ConversationEntry.Reply -> Answer(entry.text, latencyMillis, latest)
-        is ConversationEntry.Failure -> Answer(entry.text, null, latest, error = true)
-        is ConversationEntry.Unanswered -> Answer(stringResource(entry.text), null, latest)
+        is ConversationEntry.User -> entry.text
+        is ConversationEntry.Reply -> entry.text
+        is ConversationEntry.Failure -> entry.text
+        is ConversationEntry.Unanswered -> stringResource(entry.text)
+    }
+
+/** A bubble's container and content colours. */
+@Composable
+private fun bubbleColors(entry: ConversationEntry): Pair<Color, Color> {
+    val colors = MaterialTheme.colorScheme
+    return when (entry) {
+        is ConversationEntry.User -> colors.primary to colors.onPrimary
+        is ConversationEntry.Failure -> colors.errorContainer to colors.onErrorContainer
+        is ConversationEntry.Reply,
+        is ConversationEntry.Unanswered -> colors.surfaceContainerHigh to colors.onSurface
     }
 }
 
-/** What the user said: quiet, so the answer leads. */
+/** Under Veya's latest answer: made on the phone, and how fast when known. */
 @Composable
-private fun UserLine(text: String) {
+private fun MadeOnDevice(latencyMillis: Long?) {
     Text(
-        text,
-        style = MaterialTheme.typography.bodyLarge,
+        if (latencyMillis != null) stringResource(R.string.reply_on_device_latency, latencyMillis)
+        else stringResource(R.string.reply_on_device),
+        style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.End,
-        modifier = Modifier.fillMaxWidth().padding(start = USER_INDENT),
+        modifier =
+            Modifier.padding(
+                start = MARK_SIZE + PvotSpacing.S + PvotSpacing.M,
+                top = PvotSpacing.XS,
+            ),
     )
 }
 
 /**
- * Veya's answer, large when it is short, with where and how fast it was made under it. Only the
- * [latest] answer is a live region, so TalkBack reads a new answer once and not older ones again.
+ * Round on every corner but where a bubble meets the next of its side, and where the last of a run
+ * points at its sender, as a tail would.
  */
-@Composable
-private fun Answer(text: String, latencyMillis: Long?, latest: Boolean, error: Boolean = false) {
-    val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth()) {
-        VeyaMark(Modifier.padding(top = MARK_TOP).size(MARK_SIZE))
-        Spacer(Modifier.size(PvotSpacing.M))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text,
-                style =
-                    if (text.length <= SHORT_ANSWER) MaterialTheme.typography.titleLarge
-                    else MaterialTheme.typography.bodyLarge,
-                color = if (error) colors.error else colors.onSurface,
-                modifier =
-                    if (latest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    else Modifier,
-            )
-            Text(
-                if (latencyMillis != null)
-                    stringResource(R.string.reply_on_device_latency, latencyMillis)
-                else stringResource(R.string.reply_on_device),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(top = PvotSpacing.XS),
-            )
-        }
+private fun bubbleShape(user: Boolean, grouping: Grouping): RoundedCornerShape {
+    val top = if (grouping.afterSameSide) JOINED_RADIUS else BUBBLE_RADIUS
+    val bottom = if (grouping.beforeSameSide) JOINED_RADIUS else TAIL_RADIUS
+    return if (user) {
+        RoundedCornerShape(BUBBLE_RADIUS, top, bottom, BUBBLE_RADIUS)
+    } else {
+        RoundedCornerShape(top, BUBBLE_RADIUS, BUBBLE_RADIUS, bottom)
     }
 }
 
@@ -378,15 +463,20 @@ private fun VeyaMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PromptCard(prompt: ConversationPrompt, onEvent: (ConversationEvent) -> Unit) {
+private fun PromptCard(
+    prompt: ConversationPrompt,
+    onEvent: (ConversationEvent) -> Unit,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
     Surface(
-        shape = RoundedCornerShape(CARD_RADIUS),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
     ) {
         Column(
-            Modifier.padding(PvotSpacing.L),
+            Modifier.padding(PvotSpacing.M),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
         ) {
             when (prompt) {
@@ -577,13 +667,14 @@ private fun ActionButton(
     }
 }
 
-private val USER_INDENT = 48.dp
 private val WELCOME_ORB = 96.dp
 private val MARK_SIZE = 12.dp
-private val MARK_TOP = 8.dp
-private const val SHORT_ANSWER = 120
+private val MARK_BOTTOM = 14.dp
+private const val BUBBLE_WIDTH = 0.8f
+private val BUBBLE_RADIUS = 20.dp
+private val JOINED_RADIUS = 6.dp
+private val TAIL_RADIUS = 4.dp
 private val MARK_BRUSH =
     Brush.linearGradient(listOf(Color(0xFFC9C3FF), Color(0xFFE58CFF), Color(0xFF5A4BFF)))
-private val CARD_RADIUS = 20.dp
 private val INPUT_RADIUS = 28.dp
 private val SEND_SIZE = 56.dp
