@@ -158,6 +158,7 @@ class CapabilityCommandsTest {
                 "search the web for kotlin flows" to WebSearchCommand.ID,
                 "play lo-fi beats" to PlayCommand.ID,
                 "open example.org" to LinkCommand.ID,
+                "open the https://example.com/menu" to LinkCommand.ID,
                 "take a photo" to "command.photo",
                 "record a video" to "command.video",
                 "start recording" to "command.audio",
