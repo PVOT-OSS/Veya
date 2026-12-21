@@ -43,12 +43,17 @@ class PersonalLayer(
 
     /**
      * The saved adapter, when it was trained on [version]'s embeddings. One for another release is
-     * deleted, and with it the last run, so that every correction counts as new for the next.
+     * deleted, and with it the last run, so that every correction counts as new for the next. A run
+     * on another release that kept no adapter, because its exam failed, is forgotten too: the new
+     * model may pass where the old one didn't.
      */
     fun restore(version: String): Adapter? {
-        val saved = file?.read() ?: return null
+        val store = file ?: return null
+        val ranOn = store.lastRunRelease()
+        if (ranOn != null && ranOn != version) store.forgetRun()
+        val saved = store.read() ?: return null
         if (saved.version != version) {
-            file.delete()
+            store.delete()
             return null
         }
         use(saved)
@@ -84,7 +89,7 @@ class PersonalLayer(
     ): Refit {
         if (!due(corrections)) return Refit.NotDue
         val now = clock()
-        file?.ran(now)
+        file?.ran(now, version)
         val usable = corrections.filter {
             !it.doubted && it.version == version && it.vector?.size == space.dimension
         }

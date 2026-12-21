@@ -53,17 +53,38 @@ class AdapterFile(private val file: File) {
     }
 
     /** When Veya last tried to learn, kept or not; 0 for never. */
-    fun lastRun(): Long =
-        try {
-            if (lastRun.isFile) DataInputStream(lastRun.inputStream()).use { it.readLong() } else 0L
-        } catch (ignored: IOException) {
-            0L
-        }
+    fun lastRun(): Long = readRun { it.readLong() } ?: 0L
 
-    fun ran(at: Long) {
-        file.parentFile?.mkdirs()
-        replace(lastRun) { it.writeLong(at) }
+    /**
+     * The model release Veya last tried to learn on; null for never, and for a run saved before
+     * runs named their release.
+     */
+    fun lastRunRelease(): String? = readRun { input ->
+        input.readLong()
+        input.readUTF()
     }
+
+    fun ran(at: Long, release: String) {
+        file.parentFile?.mkdirs()
+        replace(lastRun) { output ->
+            output.writeLong(at)
+            output.writeUTF(release)
+        }
+    }
+
+    /**
+     * Forgets when Veya last tried to learn, so every correction counts as new for the next run.
+     */
+    fun forgetRun() {
+        lastRun.delete()
+    }
+
+    private fun <T> readRun(read: (DataInputStream) -> T): T? =
+        try {
+            if (lastRun.isFile) DataInputStream(lastRun.inputStream()).use(read) else null
+        } catch (ignored: IOException) {
+            null
+        }
 
     fun delete() {
         for (each in listOf(file, previous, lastRun)) {

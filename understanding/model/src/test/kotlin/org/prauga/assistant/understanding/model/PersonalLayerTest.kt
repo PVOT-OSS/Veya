@@ -136,6 +136,19 @@ class PersonalLayerTest {
     }
 
     @Test
+    fun aFailedRunOnAnotherModelDoesNotHoldBackTheNext() {
+        val taught = corrections(40)
+        val withoutHeldOut = taught.filterNot(PersonalLayer::heldOut)
+        assertTrue(refit(layer(), withoutHeldOut) is Refit.Rejected)
+        assertFalse(file.exists())
+        assertNull(layer().restore(SyntheticWorld.VERSION))
+        assertEquals(0, layer().newExamples(withoutHeldOut))
+        val updated = layer()
+        assertNull(updated.restore("another"))
+        assertEquals(withoutHeldOut.size, updated.newExamples(withoutHeldOut))
+    }
+
+    @Test
     fun anAdapterForAnotherModelIsDropped() {
         refit(layer(), corrections(40))
         val layer = layer()

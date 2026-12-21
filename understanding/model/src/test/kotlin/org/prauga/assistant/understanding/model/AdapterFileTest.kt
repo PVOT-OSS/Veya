@@ -68,11 +68,30 @@ class AdapterFileTest {
         val store = AdapterFile(file)
         store.write(adapter(1L))
         store.write(adapter(2L))
-        store.ran(9L)
+        store.ran(9L, "0.2.6")
         assertEquals(9L, store.lastRun())
         store.delete()
         assertNull(store.read())
         assertEquals(0L, store.lastRun())
         assertEquals(emptyList<String>(), file.parentFile.list()?.toList())
+    }
+
+    @Test
+    fun aRunKeepsItsReleaseUntilForgotten() {
+        val store = AdapterFile(file)
+        assertNull(store.lastRunRelease())
+        store.ran(9L, "0.2.6")
+        assertEquals("0.2.6", store.lastRunRelease())
+        store.forgetRun()
+        assertEquals(0L, store.lastRun())
+        assertNull(store.lastRunRelease())
+    }
+
+    @Test
+    fun aRunSavedBeforeReleasesWereKeepsItsTime() {
+        File(file.path + ".last-run").writeBytes(ByteArray(Long.SIZE_BYTES).also { it[7] = 9 })
+        val store = AdapterFile(file)
+        assertEquals(9L, store.lastRun())
+        assertNull(store.lastRunRelease())
     }
 }
