@@ -39,6 +39,8 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
   habit.
 - Saying "cancel" or "never mind" right after Veya acted on a guess: it doesn't count as a habit,
   and the next time you say that, Veya asks before doing it. What Veya knows lists these too.
+- After an update with a new model, Veya learns your phrasings again on the first night it can,
+  also when its last try before the update didn't pass its check.
 
 ### Understanding
 - On-device model 0.2.6: "navigate to the airport" and other requests for directions open the map
