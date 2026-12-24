@@ -61,6 +61,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.pvot.cloud.sdk.agent)
     implementation(project(":memory-engine"))
     implementation(project(":platform:android"))
     implementation(project(":platform:binder"))

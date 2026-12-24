@@ -189,6 +189,13 @@ Veya does not collect personal information from anyone, including children.
 Changes to this policy are published with the app's source and take effect with the release that
 ships them.
 
+## Backups with Pvot Cloud
+
+You can back up the app's data with a backup app that uses the open Pvot Cloud contract, such
+as Pvot Cloud. The app first asks you to allow that backup app, showing its name and certificate;
+after that, the backup app can copy the app's data into its own encrypted backup and put it back
+when you restore. Where that backup is stored is chosen in the backup app.
+
 ## Contact
 
 Open an issue at <https://github.com/PVOT-OSS/Veya/issues>.

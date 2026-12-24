@@ -141,3 +141,5 @@ org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3
 org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3
 org.jetbrains:annotations:23.0.0
 org.jspecify:jspecify:1.0.0
+org.prauga.cloud:sdk-agent:0.1.0
+org.prauga.cloud:sdk-api:0.1.0
