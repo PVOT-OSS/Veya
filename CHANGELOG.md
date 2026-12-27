@@ -10,6 +10,12 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 
 ## 1.1.0 — unreleased (versionCode 10100)
 
+### Connected apps
+- An app with the Veya SDK connects as soon as you turn it on; it needs no key of Veya's.
+- Veya shows what an app is about to do and asks first when it is hard to take back.
+- Take back what an app did, open what it found or made, and pick when several things fit.
+- When an app is slow, Veya can check what came of a request without running it twice.
+
 ### Look and feel
 - Screens slide into place and follow the back gesture, and are as you left them when you come back.
 - Titles fold into the bar as a list scrolls, and lists run to the bottom edge of the screen.
