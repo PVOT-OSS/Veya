@@ -22,7 +22,11 @@ fun SuggestedChips(
     modifier: Modifier = Modifier,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(PvotSpacing.S),
 ) {
-    FlowRow(modifier, horizontalArrangement = horizontalArrangement) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = horizontalArrangement,
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+    ) {
         if (suggested.isEmpty()) {
             SuggestedForNow.EXAMPLES.forEach { example ->
                 val text = stringResource(example)

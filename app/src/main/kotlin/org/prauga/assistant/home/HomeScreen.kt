@@ -236,7 +236,8 @@ private fun AskBar(onAsk: () -> Unit, onListen: (() -> Unit)?) {
                 Text(
                     stringResource(R.string.ask_pill),
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = PvotSpacing.L),
+                    modifier =
+                        Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
                 )
             }
         }

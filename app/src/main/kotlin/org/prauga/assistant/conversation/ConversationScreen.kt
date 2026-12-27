@@ -672,7 +672,10 @@ private val ConversationPrompt.dismissable: Boolean
 @Composable
 private fun Answers(answers: List<String>, onPick: (String) -> Unit) {
     if (answers.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+    ) {
         answers.forEach { answer ->
             SuggestionChip(onClick = { onPick(answer) }, label = { Text(answer) })
         }
@@ -685,7 +688,10 @@ private fun Choices(
     onEvent: (ConversationEvent) -> Unit,
     more: Boolean = false,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+    ) {
         choices.forEach { choice ->
             SuggestionChip(
                 onClick = { onEvent(ConversationEvent.Choose(choice)) },
