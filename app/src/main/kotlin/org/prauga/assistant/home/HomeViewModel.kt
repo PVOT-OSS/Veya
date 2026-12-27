@@ -20,6 +20,7 @@ import org.prauga.assistant.capabilities.PreferredApps
 import org.prauga.assistant.core.ConversationStore
 import org.prauga.assistant.platform.binder.IntegrationGrants
 import org.prauga.assistant.platform.binder.LiveProviders
+import org.prauga.assistant.speech.VoiceInput
 import org.prauga.assistant.suggest.SuggestedForNow
 
 @HiltViewModel
@@ -32,8 +33,11 @@ constructor(
     grants: IntegrationGrants,
     store: ConversationStore,
     suggestions: SuggestedForNow,
+    voiceInput: VoiceInput,
     @param:IoDispatcher io: CoroutineDispatcher,
 ) : ViewModel() {
+    private val voice = voiceInput.isAvailable
+
     val state: StateFlow<HomeUiState> =
         combine(
                 capabilities.map,
@@ -43,11 +47,13 @@ constructor(
                 preferredApps.all,
                 ::homeState,
             )
-            .combine(suggestions.choices) { state, suggested -> state.copy(suggested = suggested) }
+            .combine(suggestions.choices) { state, suggested ->
+                state.copy(suggested = suggested, voice = voice)
+            }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                HomeUiState(),
+                HomeUiState(voice = voice),
             )
 
     /**

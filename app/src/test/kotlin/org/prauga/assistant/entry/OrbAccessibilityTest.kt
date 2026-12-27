@@ -40,12 +40,23 @@ class OrbAccessibilityTest {
 
     @Test
     fun theHomeOrbIsANamedButton() {
-        compose.setContent { PvotAppTheme { Presence(onListen = {}) } }
+        compose.setContent { PvotAppTheme { Presence(onTap = {}) } }
         compose
             .onNodeWithContentDescription(context.getString(R.string.action_speak))
             .assertHasClickAction()
             .assert(isButton)
             .assertTouchIsAtLeast(MIN_TOUCH)
+    }
+
+    @Test
+    fun withoutVoiceTheHomeOrbSaysItAsks() {
+        compose.setContent { PvotAppTheme { Presence(onTap = {}, voice = false) } }
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.ask_title))
+            .assertHasClickAction()
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.action_speak))
+            .assertDoesNotExist()
     }
 
     @Test

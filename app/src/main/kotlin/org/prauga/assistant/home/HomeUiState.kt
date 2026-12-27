@@ -19,6 +19,8 @@ data class HomeUiState(
     val supported: Int = 0,
     val recent: List<ConversationSummary> = emptyList(),
     val suggested: List<IntentChoice> = emptyList(),
+    /** Whether the phone can hear the user without going online. */
+    val voice: Boolean = false,
 )
 
 data class CapabilityTile(

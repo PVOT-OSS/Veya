@@ -13,15 +13,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,11 +45,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
+import com.prauga.pvot.designsystem.effects.pvotPressScale
+import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
+import com.prauga.pvot.designsystem.navigation.PvotTopBarDefaults
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.LocalTime
 import org.prauga.assistant.R
@@ -68,17 +75,26 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val roleState by role.state.collectAsStateWithLifecycle()
     val makeAssistant = rememberAssistantRoleRequest(role)
+    val ask = { navigation.onAsk(null) }
     Column(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(PvotSpacing.L)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .height(PvotTopBarDefaults.BarHeight)
+                .padding(horizontal = PvotSpacing.XS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Spacer(Modifier.weight(1f))
             HomeMenu(navigation)
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = PvotSpacing.L),
+            Modifier.weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = PvotSpacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Presence(navigation.onListen)
+            Presence(if (state.voice) navigation.onListen else ask, state.voice)
             Spacer(Modifier.size(HERO_GAP))
             SuggestedChips(
                 state.suggested,
@@ -93,29 +109,33 @@ fun HomeScreen(
                 }
             }
         }
-        AskBar(onAsk = { navigation.onAsk(null) }, onListen = navigation.onListen)
+        AskBar(onAsk = ask, onListen = navigation.onListen.takeIf { state.voice })
     }
 }
 
 /**
- * The orb, which starts listening when tapped, a greeting for the time of day and a privacy line.
+ * The orb, which starts listening when tapped or, without [voice], opens the ask screen; a greeting
+ * for the time of day and a privacy line.
  */
 @Composable
-internal fun Presence(onListen: () -> Unit) {
-    val speak = stringResource(R.string.action_speak)
+internal fun Presence(onTap: () -> Unit, voice: Boolean = true) {
+    val label = stringResource(if (voice) R.string.action_speak else R.string.ask_title)
+    val touch = remember { MutableInteractionSource() }
+    val orb = min(ORB_SIZE, LocalWindowInfo.current.containerDpSize.height * ORB_SHARE)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         VeyaOrb(
             level = 0f,
             active = false,
             modifier =
-                Modifier.size(ORB_SIZE)
+                Modifier.size(orb)
+                    .pvotPressScale(touch)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = touch,
                         indication = null,
                         role = Role.Button,
-                        onClick = onListen,
+                        onClick = onTap,
                     )
-                    .semantics { contentDescription = speak },
+                    .semantics { contentDescription = label },
         )
         Spacer(Modifier.size(HERO_GAP))
         Text(
@@ -152,15 +172,17 @@ class HomeNavigation(
 @Composable
 private fun HomeMenu(navigation: HomeNavigation) {
     var open by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) {
-        Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.action_menu))
-    }
+    PvotTopBarAction(
+        painterResource(R.drawable.ic_menu),
+        stringResource(R.string.action_menu),
+        { open = true },
+    )
     val go: (() -> Unit) -> Unit = { target ->
         open = false
         target()
     }
     PvotBottomSheet(visible = open, onDismissRequest = { open = false }) {
-        PvotListGroup(Modifier.padding(PvotSpacing.L)) {
+        PvotListGroup {
             item {
                 MenuRow(R.string.capabilities_title, R.drawable.ic_ask) {
                     go(navigation.onShowCapabilities)
@@ -197,9 +219,9 @@ private fun MenuRow(title: Int, icon: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AskBar(onAsk: () -> Unit, onListen: () -> Unit) {
+private fun AskBar(onAsk: () -> Unit, onListen: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().padding(PvotSpacing.L),
+        Modifier.fillMaxWidth().padding(PvotSpacing.M),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
     ) {
@@ -218,8 +240,10 @@ private fun AskBar(onAsk: () -> Unit, onListen: () -> Unit) {
                 )
             }
         }
-        FilledIconButton(onClick = onListen, modifier = Modifier.size(BAR_HEIGHT)) {
-            Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.action_speak))
+        if (onListen != null) {
+            FilledIconButton(onClick = onListen, modifier = Modifier.size(BAR_HEIGHT)) {
+                Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.action_speak))
+            }
         }
     }
 }
@@ -237,5 +261,8 @@ private const val AFTERNOON = 12
 private const val EVENING = 17
 private const val NIGHT = 23
 private val ORB_SIZE = 200.dp
+
+/** The most of the window's height the orb takes, so a short window keeps the greeting. */
+private const val ORB_SHARE = 0.28f
 private val HERO_GAP = 32.dp
 private val BAR_HEIGHT = 56.dp
