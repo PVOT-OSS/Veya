@@ -118,6 +118,7 @@ class LiveProviders(
     override fun anyEnabled(): Boolean = discovered.value.any { grants.isEnabled(it.packageName) }
 
     override suspend fun ensureConnected(timeoutMillis: Long) {
+        keepOpen()
         warmUp()
         withTimeoutOrNull(timeoutMillis) { registrations.first { allEnabledConnected() } }
     }
@@ -165,6 +166,18 @@ class LiveProviders(
         engine.invalidate(RemoteContextProvider.idFor(packageName))
     }
 
+    /**
+     * Counts every open connection as used now. While Veya was in the background Android may have
+     * held the sweep back; it then runs as the user comes back, and must not close a connection
+     * between finding it open and asking the app.
+     */
+    @Synchronized
+    private fun keepOpen() {
+        val now = clock()
+        connections.values.forEach { it.provider?.lastUsed?.set(now) }
+    }
+
+    @Synchronized
     internal fun sweepIdle() {
         val now = clock()
         connections.forEach { (packageName, connection) ->

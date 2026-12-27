@@ -16,6 +16,7 @@ import org.prauga.assistant.context.ContextGrant
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextProvider
 import org.prauga.assistant.context.ContextProviderDescriptor
+import org.prauga.assistant.context.ContextProviderException
 import org.prauga.assistant.context.ContextQuery
 import org.prauga.assistant.context.ContextSource
 import org.prauga.assistant.context.ContextTypeInfo
@@ -169,6 +170,50 @@ class ContextHandlersTest {
     private fun reply(text: String): String = runBlocking {
         val candidate = checkNotNull(resolve(text)) { "No match for \"$text\"" }
         (candidate.handler.execute(candidate.match) as IntentOutcome.Reply).text
+    }
+
+    /**
+     * An app that lets the first [failures] questions down, then answers with nothing of its own.
+     */
+    private fun failing(failures: Int): ContextProvider {
+        var left = failures
+        return object : ContextProvider {
+            override val descriptor =
+                ContextProviderDescriptor(
+                    "live:org.flaky",
+                    "org.flaky",
+                    "Flaky",
+                    setOf("message"),
+                    Sensitivity.PERSONAL,
+                    vocabulary = listOf(messageType),
+                )
+
+            override suspend fun query(query: ContextQuery): List<ContextItem> {
+                if (left-- > 0) throw ContextProviderException("gone", null)
+                return listOf(
+                    ContextItem(
+                        "m1",
+                        "message",
+                        "Sam",
+                        "Lunch?",
+                        ContextSource("org.flaky", "Flaky"),
+                        10L,
+                    ),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun anAppThatDidNotAnswerIsAskedOnceMore() {
+        install(failing(1))
+        assertTrue(reply("show my messages").contains("Lunch?"))
+    }
+
+    @Test
+    fun anAppThatKeepsFailingIsNotReportedAsHavingNothing() {
+        install(failing(2))
+        assertEquals(context.getString(R.string.context_unreachable), reply("show my messages"))
     }
 
     @Test

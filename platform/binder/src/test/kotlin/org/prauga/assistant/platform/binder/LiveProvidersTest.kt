@@ -229,6 +229,19 @@ class LiveProvidersTest {
     }
 
     @Test
+    fun aSweepHeldBackDoesNotCloseWhatIsAboutToBeAsked() = runTest {
+        enable()
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        now = 60_000
+        live.ensureConnected(300)
+        live.sweepIdle()
+        assertEquals(0, binder.unbound)
+        assertEquals(1, engine.query(ContextQuery(limit = 5)).items.size)
+    }
+
+    @Test
     fun uninstalledAppsAreDropped() = runTest {
         enable()
         val live = live()

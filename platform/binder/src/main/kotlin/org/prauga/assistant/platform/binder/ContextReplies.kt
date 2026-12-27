@@ -7,6 +7,8 @@ import android.content.Context
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextQuery
+import org.prauga.assistant.context.ContextResult
+import org.prauga.assistant.context.SkipReason
 import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 
@@ -76,14 +78,25 @@ internal class ContextReplies(
             )
         }
         readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
-        val result = engine.query(query)
-        if (result.items.isEmpty() && engine.providers.value.isEmpty() && readiness.anyEnabled()) {
+        var result = engine.query(query)
+        if (result.unanswered) {
+            readiness.ensureConnected(CONNECT_TIMEOUT_MILLIS)
+            result = engine.query(query)
+        }
+        val nobody = result.items.isEmpty() && engine.providers.value.isEmpty()
+        if (result.unanswered || (nobody && readiness.anyEnabled())) {
             return Found.Status(
                 IntentOutcome.Reply(context.getString(R.string.context_unreachable)),
             )
         }
         return Found.Items(result.items.filter(keep))
     }
+
+    /** Nothing was found, but not every app said so. */
+    private val ContextResult.unanswered: Boolean
+        get() =
+            items.isEmpty() &&
+                skipped.any { it.reason == SkipReason.FAILED || it.reason == SkipReason.TIMED_OUT }
 
     sealed interface Found {
         class Status(val outcome: IntentOutcome) : Found
