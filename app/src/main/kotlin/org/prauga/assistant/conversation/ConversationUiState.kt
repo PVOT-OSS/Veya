@@ -56,7 +56,11 @@ sealed interface ConversationPrompt {
         val choice: IntentChoice,
         val parameter: String,
         val question: String?,
+        val choices: List<String> = emptyList(),
     ) : ConversationPrompt
+
+    /** What to do about the answer above, such as open or undo it. */
+    data class Next(val choices: List<IntentChoice>) : ConversationPrompt
 
     /** What Veya can do with text the user shared from another app. */
     data class Offer(val choices: List<IntentChoice>) : ConversationPrompt

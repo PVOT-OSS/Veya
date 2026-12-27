@@ -73,6 +73,7 @@ class SignalIntake(
                         ?.take(Protocol.MAX_SIGNAL_TITLE_CHARS)
                         ?.ifEmpty { null },
                 notify = parcel.notify,
+                link = AppLinks.checked(parcel.link),
             )
         log.add(signal)
         if (signal.notify && mayNotify(packageName)) notifier.show(signal)

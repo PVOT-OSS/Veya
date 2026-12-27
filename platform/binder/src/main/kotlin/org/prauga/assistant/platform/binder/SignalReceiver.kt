@@ -74,6 +74,7 @@ class SignalReceiver : BroadcastReceiver() {
                 getIntExtra(Protocol.EXTRA_SIGNAL_SENSITIVITY, Protocol.SENSITIVITY_SENSITIVE),
             title = getStringExtra(Protocol.EXTRA_SIGNAL_TITLE),
             notify = getBooleanExtra(Protocol.EXTRA_SIGNAL_NOTIFY, false),
+            link = getStringExtra(Protocol.EXTRA_SIGNAL_LINK),
         )
 }
 

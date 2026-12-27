@@ -117,6 +117,7 @@
         <item quantity="one">%d job Veya can hand to it</item>
         <item quantity="other">%d jobs Veya can hand to it</item>
     </plurals>
+    <string name="apps_detail_refuses">%1$s doesn\'t trust this copy of Veya yet, so it shares nothing. Updating it may help.</string>
     <string name="apps_detail_not_sdk">This app doesn\'t support Veya, so Veya never reads from it. It only opens the app for the jobs below.</string>
     <string name="apps_detail_data">Use its data</string>
     <string name="apps_detail_data_hint">Veya can answer from what this app shares, here on the phone.</string>

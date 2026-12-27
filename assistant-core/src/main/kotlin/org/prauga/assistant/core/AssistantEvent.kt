@@ -29,6 +29,9 @@ sealed interface AssistantEvent {
         val more: Boolean = false,
     ) : AssistantEvent
 
+    /** What the user may do about the reply before it, such as open or undo it. */
+    data class Next(val choices: List<IntentChoice>) : AssistantEvent
+
     /** What Veya can do with text the user shared from another app; empty when nothing fits. */
     data class Offer(val choices: List<IntentChoice>) : AssistantEvent
 

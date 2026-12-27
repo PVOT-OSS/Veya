@@ -7,6 +7,7 @@ import android.content.Context
 import org.prauga.assistant.context.ContextEngine
 import org.prauga.assistant.context.ContextItem
 import org.prauga.assistant.context.ContextQuery
+import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 
 internal class ContextReplies(
@@ -54,8 +55,18 @@ internal class ContextReplies(
                     )
                 }
             },
+            openings(items),
         )
     }
+
+    private fun openings(items: List<ContextItem>): List<IntentOption> =
+        items
+            .mapNotNull { item ->
+                item.link?.let {
+                    AppLinks.option(context, item.title, item.source.packageName, it)
+                }
+            }
+            .take(MAX_OPENINGS)
 
     /** The items [query] finds that [keep] accepts, or why no app could be asked. */
     suspend fun find(query: ContextQuery, keep: (ContextItem) -> Boolean): Found {
@@ -89,5 +100,6 @@ internal class ContextReplies(
 
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 300L
+        const val MAX_OPENINGS = 3
     }
 }

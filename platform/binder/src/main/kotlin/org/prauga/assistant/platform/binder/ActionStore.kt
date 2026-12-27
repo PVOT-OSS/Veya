@@ -24,10 +24,21 @@ data class AppAction(
     val description: String,
     val slots: List<CardSlot>,
     val examples: List<String>,
+    /** Hard to take back: Veya asks the user before the app runs it. */
+    val confirm: Boolean = false,
+    /** By slot name, for the slots the app says more about. */
+    val details: Map<String, SlotDetail> = emptyMap(),
 ) {
     val card: ActionCard
         get() = ActionCards.card(id, name, slots, examples)
 }
+
+/** What an app says of a slot: whether to ask for it, how, and what it can be. */
+data class SlotDetail(
+    val required: Boolean = true,
+    val question: String? = null,
+    val choices: List<String> = emptyList(),
+)
 
 data class AppActions(val packageName: String, val label: String, val actions: List<AppAction>)
 
@@ -99,6 +110,8 @@ class ActionStore(context: Context) : ActionSource {
                                 ),
                             )
                             .put(EXAMPLES, JSONArray(action.examples))
+                            .put(CONFIRM, action.confirm)
+                            .put(DETAILS, encodeDetails(action.details))
                     },
                 ),
             )
@@ -125,12 +138,40 @@ class ActionStore(context: Context) : ActionSource {
                                 CardSlot(slot.getString(NAME), slot.getString(KIND))
                             },
                         examples = (0 until examples.length()).map { examples.getString(it) },
+                        confirm = action.optBoolean(CONFIRM),
+                        details = decodeDetails(action.optJSONObject(DETAILS)),
                     )
                 },
             )
         } catch (e: JSONException) {
             null
         }
+
+    private fun encodeDetails(details: Map<String, SlotDetail>): JSONObject =
+        JSONObject().apply {
+            details.forEach { (slot, detail) ->
+                put(
+                    slot,
+                    JSONObject()
+                        .put(REQUIRED, detail.required)
+                        .putOpt(QUESTION, detail.question)
+                        .put(CHOICES, JSONArray(detail.choices)),
+                )
+            }
+        }
+
+    private fun decodeDetails(json: JSONObject?): Map<String, SlotDetail> {
+        json ?: return emptyMap()
+        return json.keys().asSequence().associateWith { slot ->
+            val detail = json.getJSONObject(slot)
+            val choices = detail.getJSONArray(CHOICES)
+            SlotDetail(
+                detail.getBoolean(REQUIRED),
+                detail.optString(QUESTION).ifEmpty { null },
+                (0 until choices.length()).map { choices.getString(it) },
+            )
+        }
+    }
 
     companion object {
         const val FILE = "actions"
@@ -142,5 +183,10 @@ class ActionStore(context: Context) : ActionSource {
         private const val SLOTS = "slots"
         private const val KIND = "kind"
         private const val EXAMPLES = "examples"
+        private const val CONFIRM = "confirm"
+        private const val DETAILS = "details"
+        private const val REQUIRED = "required"
+        private const val QUESTION = "question"
+        private const val CHOICES = "choices"
     }
 }

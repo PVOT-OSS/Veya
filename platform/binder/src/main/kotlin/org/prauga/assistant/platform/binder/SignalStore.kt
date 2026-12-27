@@ -30,6 +30,7 @@ data class Signal(
     val sensitivity: Sensitivity,
     val title: String?,
     val notify: Boolean,
+    val link: String? = null,
 )
 
 fun interface SignalLog {
@@ -208,6 +209,7 @@ class SignalStore(
                         .put(SENSITIVITY, signal.sensitivity.name)
                         .put(TITLE, signal.title.orEmpty())
                         .put(NOTIFY, signal.notify)
+                        .putOpt(LINK, signal.link)
                 },
             )
             .toString()
@@ -228,6 +230,7 @@ class SignalStore(
                             ?: Sensitivity.SENSITIVE,
                     title = json.optString(TITLE).ifEmpty { null },
                     notify = json.optBoolean(NOTIFY),
+                    link = json.optString(LINK).ifEmpty { null },
                 )
             }
         } catch (e: JSONException) {
@@ -243,6 +246,7 @@ class SignalStore(
         const val DEFAULT_MAX_TOTAL = 500
         const val DEFAULT_RETENTION_MILLIS = 7 * 24 * 60 * 60 * 1000L
         const val FILE = "signals"
+        private const val LINK = "link"
         private const val LABEL = "label"
         private const val TYPE = "type"
         private const val ITEM = "item"
@@ -263,6 +267,7 @@ class SignalStore(
                 timestamp = timestamp,
                 sensitivity = sensitivity,
                 metadata = mapOf(META_TYPE to type, META_ITEM to itemId),
+                link = link,
             )
     }
 }

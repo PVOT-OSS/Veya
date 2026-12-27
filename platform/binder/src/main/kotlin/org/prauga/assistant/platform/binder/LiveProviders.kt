@@ -59,6 +59,13 @@ class LiveProviders(
 
     val available: StateFlow<List<ProviderComponent>> = discovered.asStateFlow()
 
+    private val distrusting = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Apps that answer this Veya with nothing, because they don't trust the key it is signed with.
+     */
+    val refusing: StateFlow<Set<String>> = distrusting.asStateFlow()
+
     fun start() {
         scope.launch {
             discovered.value = withContext(io) { directory.discover() }
@@ -116,22 +123,17 @@ class LiveProviders(
     }
 
     /**
-     * Connects to [packageName] when needed and asks it to run [actionId], all within
-     * [timeoutMillis]. Only for apps the user turned on and lets run actions. Running out of time
-     * before the request reached the app is [ActionRun.Unreachable]: the user then knows nothing
-     * was done.
+     * Connects to the app when needed and sends it [call], all within [timeoutMillis]. Only for
+     * apps the user turned on and lets run actions. Running out of time before the request reached
+     * the app is [ActionRun.Unreachable]: the user then knows nothing was done.
      */
-    override suspend fun perform(
-        packageName: String,
-        actionId: String,
-        slots: Map<String, String>,
-        timeoutMillis: Long,
-    ): ActionRun {
+    override suspend fun perform(call: ActionCall, timeoutMillis: Long): ActionRun {
+        val packageName = call.packageName
         if (!grants.runsActions(packageName)) return ActionRun.NotEnabled
         val component =
             discovered.value.firstOrNull { it.packageName == packageName }
                 ?: return ActionRun.Unreachable
-        var sent = false
+        var sentTo = 0
         return withTimeoutOrNull(timeoutMillis) {
             connect(component)
             registrations.first {
@@ -140,12 +142,14 @@ class LiveProviders(
             val connection =
                 connections[packageName] ?: return@withTimeoutOrNull ActionRun.Unreachable
             val provider = connection.provider ?: return@withTimeoutOrNull ActionRun.Unreachable
-            if (connection.version < Protocol.VERSION_ACTIONS)
-                return@withTimeoutOrNull ActionRun.Unknown
+            val version = connection.version
+            if (version < Protocol.VERSION_ACTIONS) return@withTimeoutOrNull ActionRun.Unknown
             provider.lastUsed.set(clock())
-            sent = true
-            withContext(io) { provider.remote.performAction(actionId, slots) }
-        } ?: if (sent) ActionRun.TimedOut else ActionRun.Unreachable
+            sentTo = version
+            withContext(io) { provider.remote.performAction(call, version) }
+        }
+            ?: if (sentTo == 0) ActionRun.Unreachable
+            else ActionRun.TimedOut(repeatable = sentTo >= Protocol.VERSION_REQUESTS)
     }
 
     private fun allEnabledConnected(): Boolean =
@@ -245,6 +249,11 @@ class LiveProviders(
         val provider = RemoteContextProvider(descriptor, remote, io, clock)
         connection.version = version
         connection.provider = provider
+        if (version >= Protocol.VERSION_REQUESTS) {
+            distrusting.update {
+                if (trusts(remote)) it - component.packageName else it + component.packageName
+            }
+        }
         engine.register(provider)
         registrations.update { it + 1 }
     }
@@ -256,8 +265,8 @@ class LiveProviders(
     private fun declared(remote: IContextProvider, version: Int): List<AppAction>? {
         if (version < Protocol.VERSION_ACTIONS) return emptyList()
         return try {
-            remote
-                .actions()
+            (if (version >= Protocol.VERSION_REQUESTS) remote.offers(Protocol.VERSION)
+                else remote.actions())
                 .orEmpty()
                 .asSequence()
                 .take(Protocol.MAX_ACTIONS)
@@ -279,6 +288,14 @@ class LiveProviders(
         actions?.retainOnly(present)
         signals?.retainOnly(present)
     }
+
+    private fun trusts(remote: IContextProvider): Boolean =
+        try {
+            remoteCall { remote.trustsCaller() }
+        } catch (e: RemoteException) {
+            Timber.d(e, "Provider left while being asked for its trust")
+            true
+        }
 
     private fun lost(packageName: String, connection: Connection) {
         if (connections[packageName] !== connection) return

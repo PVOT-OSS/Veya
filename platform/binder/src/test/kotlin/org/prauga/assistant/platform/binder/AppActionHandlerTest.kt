@@ -16,6 +16,7 @@ import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentHandler
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
@@ -35,8 +36,10 @@ class AppActionHandlerTest {
     private val store = ActionStore(context)
     private var run: ActionRun = ActionRun.Done("Added Oat Milk.")
     private var asked: Triple<String, String, Map<String, String>>? = null
-    private val performer = ActionPerformer { packageName, actionId, slots, _ ->
-        asked = Triple(packageName, actionId, slots)
+    private var call: ActionCall? = null
+    private val performer = ActionPerformer { sent, _ ->
+        call = sent
+        asked = Triple(sent.packageName, sent.actionId, sent.texts)
         run
     }
     private val handler = AppActionHandler(context, lexicon, store, grants, performer)
@@ -232,7 +235,7 @@ class AppActionHandlerTest {
     fun failuresSayWhatHappened() {
         declare()
         enable()
-        run = ActionRun.TimedOut
+        run = ActionRun.TimedOut()
         assertEquals(
             IntentOutcome.Failed(context.getString(R.string.action_timed_out, "Shopping")),
             execute(resolve("buy milk")),
@@ -261,6 +264,117 @@ class AppActionHandlerTest {
             "Your apps can:\n• Add to shopping list (Shopping)\n• Open the shopping list (Shopping)",
             (listed as IntentOutcome.Reply).text,
         )
+    }
+
+    private fun declareRisky() {
+        store.put(
+            AppActions(
+                SHOPPING,
+                "Shopping",
+                listOf(
+                    AppAction(
+                        "order.send",
+                        "Order",
+                        "",
+                        listOf(CardSlot("item", "text"), CardSlot("count", "number")),
+                        listOf("order {count} {item}", "order me {item}", "send for {item}"),
+                        confirm = true,
+                        details =
+                            mapOf(
+                                "item" to SlotDetail(question = "What?", choices = listOf("Tea")),
+                                "count" to SlotDetail(required = false),
+                            ),
+                    ),
+                ),
+            ),
+        )
+        enable()
+    }
+
+    private fun pick(option: IntentOption) = runBlocking {
+        handler.execute(IntentMatch(option.intentId, 1f, option.entities))
+    }
+
+    @Test
+    fun aRiskyActionShowsItsDetailsAndRunsOnlyAfterYes() {
+        declareRisky()
+        val asks = execute(resolve("order two pizzas")) as IntentOutcome.Choices
+        assertEquals(null, call)
+        assertEquals(
+            listOf("Order (Shopping)", "count: two", "item: pizzas"),
+            asks.text.lines().sorted(),
+        )
+        assertTrue(pick(asks.options.single()) is IntentOutcome.Reply)
+        assertEquals(true, call?.confirmed)
+        assertEquals(mapOf("count" to "2"), call?.values)
+        assertEquals(mapOf("count" to "two", "item" to "pizzas"), call?.texts)
+    }
+
+    @Test
+    fun aYesIsOnlyForWhatWasShown() {
+        declareRisky()
+        val yes = (execute(resolve("order two pizzas")) as IntentOutcome.Choices).options.single()
+        val changed = yes.copy(entities = yes.entities + ("count" to "20"))
+        assertTrue(pick(changed) is IntentOutcome.Choices)
+        assertEquals(null, call)
+        pick(yes)
+        val ran = IntentMatch(AppActionHandler.ID, 1f, yes.entities)
+        val followed = engine.follow("make it 15", ran)
+        if (followed is Resolution.Matched) {
+            call = null
+            assertTrue(execute(followed) is IntentOutcome.Choices)
+            assertEquals(null, call)
+        }
+    }
+
+    @Test
+    fun optionalSlotsAreNotAskedForAndQuestionsAreTheApps() {
+        declareRisky()
+        val entities =
+            mapOf(AppActionHandler.APP to SHOPPING, AppActionHandler.ACTION to "order.send")
+        val missing = engine.resolve(AppActionHandler.ID, entities) as Resolution.MissingParameter
+        assertEquals("What?", missing.parameter.question)
+        assertEquals(listOf("Tea"), missing.parameter.choices)
+        val filled = engine.resolve(AppActionHandler.ID, entities + ("item" to "Tea"))
+        assertTrue(filled is Resolution.Matched)
+    }
+
+    @Test
+    fun doneOffersToOpenAndUndoAndUndoReachesTheApp() {
+        declare()
+        enable()
+        run = ActionRun.Done("Added.", link = "shop://1", undo = "u1")
+        val reply = execute(resolve("buy milk")) as IntentOutcome.Reply
+        assertEquals(listOf("Open Shopping", "Undo"), reply.next.map { it.label })
+        run = ActionRun.Done("")
+        val undone = pick(reply.next[1]) as IntentOutcome.Reply
+        assertEquals("u1", call?.undo)
+        assertEquals("Took it back: Add to shopping list in Shopping.", undone.text)
+    }
+
+    @Test
+    fun aPickRunsTheActionWithWhatTheAppAskedFor() {
+        declare()
+        enable()
+        run = ActionRun.Choose("Which milk?", listOf(Pick("Oat", mapOf("id" to "7"))))
+        val asks = execute(resolve("buy milk")) as IntentOutcome.Choices
+        assertEquals("Shopping: Which milk?", asks.question)
+        run = ActionRun.Done("Added.")
+        pick(asks.options.single())
+        assertEquals(mapOf("item" to "milk", "id" to "7"), call?.texts)
+    }
+
+    @Test
+    fun checkingAfterATimeoutSendsTheSameRequest() {
+        declare()
+        enable()
+        run = ActionRun.TimedOut(repeatable = true)
+        val asks = execute(resolve("buy milk")) as IntentOutcome.Choices
+        val first = call?.id
+        pick(asks.options.single())
+        assertEquals(first, call?.id)
+        execute(resolve("buy milk"))
+        assertTrue(first != call?.id)
     }
 
     private companion object {

@@ -71,6 +71,8 @@ data class IntentParameter(
     val required: Boolean,
     val question: String? = null,
     val verbatim: Boolean = false,
+    /** Answers to offer with the question; anything else may still be typed. */
+    val choices: List<String> = emptyList(),
 )
 
 data class IntentMatch(
@@ -84,10 +86,12 @@ data class IntentMatch(
 }
 
 sealed interface IntentOutcome {
-    data class Reply(val text: String) : IntentOutcome
+    /** [next] is what the user may do about it, such as open or undo it; never asked about. */
+    data class Reply(val text: String, val next: List<IntentOption> = emptyList()) : IntentOutcome
 
     data class Failed(val text: String) : IntentOutcome
 
+    /** Without [text], the [question] is all there is to say. */
     data class Choices(val text: String, val question: String, val options: List<IntentOption>) :
         IntentOutcome
 }

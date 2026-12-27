@@ -639,22 +639,42 @@ private fun PromptCard(
                     )
                     Choices(prompt.choices, onEvent)
                 }
-                is ConversationPrompt.MissingDetail ->
+                is ConversationPrompt.MissingDetail -> {
                     Text(
                         prompt.question
                             ?: stringResource(R.string.missing_detail, prompt.choice.displayName),
                     )
+                    Answers(prompt.choices) { onEvent(ConversationEvent.Submit(it)) }
+                }
+                is ConversationPrompt.Next -> Choices(prompt.choices, onEvent)
                 is ConversationPrompt.Permission ->
                     PermissionPrompt(prompt.choice, prompt.permissions, onEvent)
                 ConversationPrompt.PermissionDenied ->
                     Text(stringResource(R.string.permission_denied))
                 is ConversationPrompt.Unlock -> UnlockPrompt(prompt.choice, onEvent)
             }
-            if (prompt !is ConversationPrompt.Permission && prompt !is ConversationPrompt.Unlock) {
+            if (prompt.dismissable) {
                 TextButton(onClick = { onEvent(ConversationEvent.DismissPrompt) }) {
                     Text(stringResource(R.string.dismiss))
                 }
             }
+        }
+    }
+}
+
+/** Prompts with their own buttons, or that ask nothing, need no way out. */
+private val ConversationPrompt.dismissable: Boolean
+    get() =
+        this !is ConversationPrompt.Permission &&
+            this !is ConversationPrompt.Unlock &&
+            this !is ConversationPrompt.Next
+
+@Composable
+private fun Answers(answers: List<String>, onPick: (String) -> Unit) {
+    if (answers.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+        answers.forEach { answer ->
+            SuggestionChip(onClick = { onPick(answer) }, label = { Text(answer) })
         }
     }
 }

@@ -144,6 +144,9 @@ private fun Access(row: AppRow, onEvent: (AppsEvent) -> Unit) {
                 }
             }
         }
+        if (row.enabled && row.refuses) {
+            GroupNote(stringResource(R.string.apps_detail_refuses, row.label))
+        }
         if (row.enabled) Limit(row, onEvent)
     }
 }

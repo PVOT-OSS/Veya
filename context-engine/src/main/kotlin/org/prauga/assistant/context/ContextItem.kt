@@ -13,6 +13,8 @@ data class ContextItem(
     val expiresAt: Long? = null,
     val sensitivity: Sensitivity = Sensitivity.PERSONAL,
     val metadata: Map<String, String> = emptyMap(),
+    /** Where the item's app shows it, when the app says. */
+    val link: String? = null,
 )
 
 data class ContextSource(val packageName: String, val label: String)

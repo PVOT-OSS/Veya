@@ -29,6 +29,7 @@ object ContextHandlers {
             SummarizeTextHandler(context, lexicon, summaries),
             SummarizeContextHandler(context, lexicon, vocabulary, grants, replies, summaries),
             SignalsHandler(context, lexicon, engine, grants, provenance, clock),
+            OpenLinkHandler(context),
         )
     }
 }

@@ -237,6 +237,8 @@ constructor(
                     )
                 }
             }
+            is AssistantEvent.Next ->
+                session.update { it.copy(prompt = ConversationPrompt.Next(event.choices)) }
             is AssistantEvent.Offer ->
                 session.update {
                     it.copy(prompt = event.choices.ifEmpty { null }?.let(ConversationPrompt::Offer))
@@ -250,6 +252,7 @@ constructor(
                                 event.choice,
                                 event.parameter.name,
                                 event.parameter.question,
+                                event.parameter.choices,
                             ),
                     )
                 }

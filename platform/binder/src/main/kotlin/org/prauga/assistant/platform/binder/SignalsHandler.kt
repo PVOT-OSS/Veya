@@ -85,6 +85,13 @@ internal class SignalsHandler(
                     )
                 }
             },
+            shown
+                .mapNotNull { item ->
+                    item.link?.let {
+                        AppLinks.option(context, title(item), item.source.packageName, it)
+                    }
+                }
+                .take(MAX_OPENINGS),
         )
     }
 
@@ -95,6 +102,7 @@ internal class SignalsHandler(
         const val ID = "context.signals"
         private const val APP = "app"
         private const val LIMIT = 8
+        private const val MAX_OPENINGS = 3
         private const val WINDOW_MILLIS = 24 * 60 * 60 * 1000L
     }
 }

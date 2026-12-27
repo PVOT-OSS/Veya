@@ -4,6 +4,8 @@
 package org.prauga.assistant.platform.binder
 
 import android.content.Context
+import java.time.ZonedDateTime
+import java.util.UUID
 import org.prauga.assistant.context.ContextGrant
 import org.prauga.assistant.intent.IntentDescriptor
 import org.prauga.assistant.intent.IntentHandler
@@ -27,6 +29,7 @@ class AppActionHandler(
     private val actions: ActionSource,
     private val grants: IntegrationGrants,
     private val performer: ActionPerformer,
+    now: () -> ZonedDateTime = ZonedDateTime::now,
 ) : IntentHandler {
     override val descriptor = IntentDescriptor(ID, context.getString(R.string.intent_app_action))
 
@@ -44,6 +47,8 @@ class AppActionHandler(
         val compiled: Map<AppAction, List<Phrase>>,
     )
 
+    private val values = SlotValues(lexicon, now)
+    private val replies = ActionReplies(context)
     private val fillers = Utterance.Fillers.of(lexicon)
     private val normalize = { text: String -> Utterance(text, fillers).normalized }
 
@@ -79,42 +84,56 @@ class AppActionHandler(
         val action =
             app?.actions?.firstOrNull { it.id == actionId }
                 ?: return IntentOutcome.Failed(context.getString(R.string.action_unknown, label))
-        val slots = match.entities.filterKeys { key -> action.slots.any { it.name == key } }
-        return when (val run = performer.perform(packageName, actionId, slots, TIMEOUT_MILLIS)) {
-            is ActionRun.Done ->
-                IntentOutcome.Reply(
-                    if (run.text.isEmpty())
-                        context.getString(R.string.action_done_quietly, action.name, label)
-                    else context.getString(R.string.action_done, label, run.text),
-                )
-            is ActionRun.Failed ->
-                IntentOutcome.Failed(
-                    if (run.text.isEmpty()) context.getString(R.string.action_failed, label)
-                    else context.getString(R.string.action_failed_reason, label, run.text),
-                )
-            ActionRun.Unknown ->
-                IntentOutcome.Failed(context.getString(R.string.action_unknown, label))
-            ActionRun.Refused ->
-                IntentOutcome.Failed(context.getString(R.string.action_refused, label))
-            ActionRun.TimedOut ->
-                IntentOutcome.Failed(context.getString(R.string.action_timed_out, label))
-            ActionRun.Unreachable ->
-                IntentOutcome.Failed(context.getString(R.string.action_unreachable, label))
-            ActionRun.NotEnabled ->
-                IntentOutcome.Reply(context.getString(R.string.action_not_enabled, label))
+        val texts = texts(action, match.entities)
+        val ticket = Ticket.read(match.entities[Ticket.ENTITY], actionId, texts) ?: Ticket()
+        if (action.confirm && !ticket.confirmed && ticket.undo == null) {
+            return replies.confirm(packageName, label, action, texts, ticket)
         }
+        val said = texts + ticket.extras
+        val call =
+            ActionCall(
+                packageName,
+                actionId,
+                said,
+                action.slots
+                    .mapNotNull { slot ->
+                        said[slot.name]?.let { values.read(slot.kind, it) }?.let { slot.name to it }
+                    }
+                    .toMap(),
+                ticket.id.ifEmpty { UUID.randomUUID().toString() },
+                ticket.confirmed,
+                ticket.undo,
+            )
+        val run = performer.perform(call, TIMEOUT_MILLIS)
+        return replies.outcome(ActionReplies.Asked(call, label, action, texts, ticket), run)
     }
+
+    private fun texts(action: AppAction, entities: Map<String, String>): Map<String, String> =
+        entities.filter { (key, value) ->
+            value.isNotBlank() && action.slots.any { it.name == key }
+        }
+
+    /** A follow-up may change what the user said, never what a choice carried. */
+    override fun reads(match: IntentMatch): Boolean =
+        match.entities[Ticket.ENTITY]?.let(Ticket::isOne) ?: true
 
     /** An app action's slot the request left empty: Veya asks for it instead of the app failing. */
     override fun missing(match: IntentMatch): IntentParameter? {
         val app = actions.apps.value[match.entities[APP]] ?: return null
         val action = app.actions.firstOrNull { it.id == match.entities[ACTION] } ?: return null
         val slot =
-            action.slots.firstOrNull { match.entities[it.name].isNullOrBlank() } ?: return null
+            action.slots.firstOrNull {
+                action.details[it.name]?.required != false &&
+                    match.entities[it.name].isNullOrBlank()
+            } ?: return null
+        val detail = action.details[slot.name]
         return IntentParameter(
             slot.name,
             required = true,
-            question = context.getString(R.string.action_slot_question, action.name, slot.name),
+            question =
+                detail?.question
+                    ?: context.getString(R.string.action_slot_question, action.name, slot.name),
+            choices = detail?.choices.orEmpty(),
         )
     }
 

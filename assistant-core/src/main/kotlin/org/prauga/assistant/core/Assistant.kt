@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.flow
 import org.prauga.assistant.intent.Candidate
 import org.prauga.assistant.intent.IntentEngine
 import org.prauga.assistant.intent.IntentMatch
+import org.prauga.assistant.intent.IntentOption
 import org.prauga.assistant.intent.IntentOutcome
 import org.prauga.assistant.intent.Rejection
 import org.prauga.assistant.intent.Resolution
@@ -402,6 +403,9 @@ class Assistant(
                     last[conversationId] = Ran(candidate.match, now, request, logged = true)
                 }
                 emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
+                if (outcome.next.isNotEmpty()) {
+                    emit(AssistantEvent.Next(outcome.next.map { it.toChoice() }))
+                }
             }
             is IntentOutcome.Failed -> {
                 store.append(
@@ -411,18 +415,18 @@ class Assistant(
                 emit(AssistantEvent.ActionFailed(outcome.text, intentId))
             }
             is IntentOutcome.Choices -> {
-                val elapsed = (nanoTime() - started) / NANOS_PER_MILLI
-                store.append(
-                    conversationId,
-                    StoredMessage(MessageKind.REPLY, outcome.text, clock(), intentId),
-                )
-                emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
+                if (outcome.text.isNotEmpty()) {
+                    val elapsed = (nanoTime() - started) / NANOS_PER_MILLI
+                    store.append(
+                        conversationId,
+                        StoredMessage(MessageKind.REPLY, outcome.text, clock(), intentId),
+                    )
+                    emit(AssistantEvent.Reply(outcome.text, intentId, elapsed))
+                }
                 emit(
                     AssistantEvent.Clarify(
                         order.reorder(
-                            outcome.options.map {
-                                IntentChoice(it.intentId, it.label, it.entities)
-                            },
+                            outcome.options.map { it.toChoice() },
                         ),
                         outcome.question,
                     ),
@@ -461,6 +465,8 @@ class Assistant(
 private fun Map<String, String>.actionOnly() = filterKeys {
     it.startsWith(IntentEngine.ACTION_ENTITY)
 }
+
+private fun IntentOption.toChoice() = IntentChoice(intentId, label, entities)
 
 private fun Candidate.toChoice() =
     IntentChoice(match.intentId, handler.label(match), match.entities)

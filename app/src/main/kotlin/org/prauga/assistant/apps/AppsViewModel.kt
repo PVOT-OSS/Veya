@@ -96,6 +96,11 @@ constructor(
                     apps = state.apps.map { it.copy(suggest = it.packageName in suggesting) },
                 )
             }
+            .combine(live.refusing) { state, refusing ->
+                state.copy(
+                    apps = state.apps.map { it.copy(refuses = it.packageName in refusing) },
+                )
+            }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

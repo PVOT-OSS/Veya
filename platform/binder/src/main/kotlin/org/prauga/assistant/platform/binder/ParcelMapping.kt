@@ -35,6 +35,7 @@ internal fun ContextItemParcel.toContextItem(source: ContextSource): ContextItem
         expiresAt = expiresAt.takeIf { it != Protocol.NO_EXPIRY },
         sensitivity = sensitivity.toSensitivity(),
         metadata = metadata(),
+        link = AppLinks.checked(link),
     )
 
 /** Arrays read off a parcel can hold nulls and differ in length whatever their Kotlin type says. */
@@ -88,7 +89,7 @@ internal fun bareTypeInfo(id: String): ContextTypeInfo? {
 }
 
 private val ACTION_ID = Regex("[a-z][a-z0-9._-]*")
-private val SLOT_NAME = Regex("[a-z][a-z0-9]*")
+internal val SLOT_NAME = Regex("[a-z][a-z0-9]*")
 private val LINE_BREAKS = Regex("[\\r\\n]+")
 
 /**
@@ -133,7 +134,32 @@ internal fun ActionParcel.toAppAction(): AppAction? {
             LINE_BREAKS.replace(description, " ").trim().take(Protocol.MAX_DESCRIPTION_CHARS),
         slots = slots,
         examples = usable,
+        confirm = effect != Protocol.EFFECT_READS && effect != Protocol.EFFECT_CHANGES,
+        details = details(declared),
     )
+}
+
+private fun ActionParcel.details(declared: Set<String>): Map<String, SlotDetail> = buildMap {
+    slotNames.indices.forEach { i ->
+        val name = slotNames.getOrNull(i)?.trim()
+        val detail = slotDetails.getOrNull(i)
+        if (name == null || detail == null) return@forEach
+        if (name !in declared || name in this) return@forEach
+        val question =
+            detail.question
+                ?.let { LINE_BREAKS.replace(it, " ").trim() }
+                ?.take(Protocol.MAX_QUESTION_CHARS)
+                ?.ifEmpty { null }
+        val choices =
+            detail.choices
+                .filterIsInstance<String>()
+                .map { LINE_BREAKS.replace(it, " ").trim().take(Protocol.MAX_CHOICE_CHARS) }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .take(Protocol.MAX_SLOT_CHOICES)
+        val told = SlotDetail(detail.required, question, choices)
+        if (told != SlotDetail()) put(name, told)
+    }
 }
 
 private fun List<String>.cleanWords(): List<String> =

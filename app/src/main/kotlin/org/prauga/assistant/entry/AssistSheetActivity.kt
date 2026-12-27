@@ -113,8 +113,11 @@ private fun AskSheet(opened: ConversationEvent.Screen?, onClose: () -> Unit) {
     var typed by rememberSaveable { mutableStateOf(false) }
     val voice = micAllowed && state.voice.available
     // A question with choices needs the sheet; offers for the screen wait behind the keyboard.
-    val typing =
-        typed || !voice || (state.prompt != null && state.prompt !is ConversationPrompt.Offer)
+    val asks =
+        state.prompt != null &&
+            state.prompt !is ConversationPrompt.Offer &&
+            state.prompt !is ConversationPrompt.Next
+    val typing = typed || !voice || asks
     var focus by rememberSaveable { mutableStateOf(false) }
     var started by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {

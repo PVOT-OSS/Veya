@@ -92,7 +92,7 @@ class AndroidSignalNotifier(private val context: Context) : SignalNotifier {
                 .setSilent(true)
                 .setAutoCancel(true)
                 .setGroup(signal.packageName)
-        launch(signal.packageName)?.let(builder::setContentIntent)
+        open(signal)?.let(builder::setContentIntent)
         if (signal.sensitivity == Sensitivity.SENSITIVE) {
             builder
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -125,6 +125,16 @@ class AndroidSignalNotifier(private val context: Context) : SignalNotifier {
                 .setDescription(context.getString(R.string.signal_channel_description))
                 .build(),
         )
+    }
+
+    /** Straight to what the signal is about when its app says where, else to the app. */
+    private fun open(signal: Signal): PendingIntent? {
+        val link = signal.link ?: return launch(signal.packageName)
+        val intent = AppLinks.intent(signal.packageName, link)
+        if (context.packageManager.resolveActivity(intent, 0) == null) {
+            return launch(signal.packageName)
+        }
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 
     private fun launch(packageName: String): PendingIntent? {

@@ -24,6 +24,8 @@ data class AppRow(
     val label: String,
     val supportsVeya: Boolean,
     val enabled: Boolean = false,
+    /** The app answers with nothing: it doesn't trust the key this Veya is signed with. */
+    val refuses: Boolean = false,
     val runsActions: Boolean = true,
     /** Whether updates the app marks as worth telling raise a quiet notification. */
     val notify: Boolean = false,

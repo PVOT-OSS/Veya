@@ -26,10 +26,13 @@ import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.context.SkipReason
 import org.prauga.assistant.context.SkippedProvider
 import org.prauga.assistant.sdk.protocol.ActionParcel
+import org.prauga.assistant.sdk.protocol.ActionReplyParcel
+import org.prauga.assistant.sdk.protocol.ActionRequestParcel
 import org.prauga.assistant.sdk.protocol.ContextItemParcel
 import org.prauga.assistant.sdk.protocol.ContextQueryParcel
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel
 import org.prauga.assistant.sdk.protocol.IActionCallback
+import org.prauga.assistant.sdk.protocol.IActionReplyCallback
 import org.prauga.assistant.sdk.protocol.IContextProvider
 import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
@@ -192,7 +195,7 @@ class LiveProvidersTest {
         remote.crash = SecurityException("no")
         assertEquals(
             ActionRun.Unreachable,
-            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 5_000),
         )
     }
 
@@ -378,7 +381,9 @@ class LiveProvidersTest {
     fun actionsRunThroughTheBinderConnectingFirstWhenNeeded() = runTest {
         enable()
         val live = live()
-        val run = async { live.perform(messages.packageName, "message.send", SAM_HI, 5_000) }
+        val run = async {
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 5_000)
+        }
         runCurrent()
         binder.connectAll(remote)
         assertEquals(ActionRun.Done("Sent to sam."), run.await())
@@ -394,7 +399,7 @@ class LiveProvidersTest {
         binder.connectAll(remote)
         assertEquals(
             ActionRun.Failed("No signal."),
-            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 5_000),
         )
     }
 
@@ -405,16 +410,20 @@ class LiveProvidersTest {
         val live = live()
         live.warmUp()
         binder.connectAll(remote)
-        val run = async { live.perform(messages.packageName, "message.send", SAM_HI, 3_000) }
+        val run = async {
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 3_000)
+        }
         advanceTimeBy(3_001)
-        assertEquals(ActionRun.TimedOut, run.await())
+        assertEquals(ActionRun.TimedOut(repeatable = true), run.await())
     }
 
     @Test
     fun anAppThatNeverConnectsIsUnreachableNotTimedOut() = runTest {
         enable()
         val live = live()
-        val run = async { live.perform(messages.packageName, "message.send", SAM_HI, 3_000) }
+        val run = async {
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 3_000)
+        }
         advanceTimeBy(3_001)
         assertEquals(ActionRun.Unreachable, run.await())
         assertEquals(null, remote.performed)
@@ -427,7 +436,7 @@ class LiveProvidersTest {
         val live = live()
         assertEquals(
             ActionRun.Unreachable,
-            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 5_000),
         )
     }
 
@@ -436,9 +445,36 @@ class LiveProvidersTest {
         val live = live()
         assertEquals(
             ActionRun.NotEnabled,
-            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 5_000),
         )
         assertTrue(binder.bound.isEmpty())
+    }
+
+    @Test
+    fun anAppFromBeforeRequestsRunsActionsAsItAlwaysDid() = runTest {
+        enable()
+        remote.version = Protocol.VERSION_SIGNALS
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        val call = ActionCall(messages.packageName, "message.send", SAM_HI, id = "r1")
+        assertEquals(ActionRun.Done("Sent to sam."), live.perform(call, 5_000))
+        assertEquals(null, remote.asked)
+        remote.answer = {}
+        val slow = async { live.perform(call, 3_000) }
+        advanceTimeBy(3_001)
+        assertEquals(ActionRun.TimedOut(repeatable = false), slow.await())
+    }
+
+    @Test
+    fun anAppThatDoesNotTrustThisVeyaIsKnown() = runTest {
+        enable()
+        remote.trusted = false
+        val live = live()
+        live.warmUp()
+        binder.connectAll(remote)
+        runCurrent()
+        assertEquals(setOf(messages.packageName), live.refusing.value)
     }
 
     @Test
@@ -450,7 +486,7 @@ class LiveProvidersTest {
         binder.connectAll(remote)
         assertEquals(
             ActionRun.Unknown,
-            live.perform(messages.packageName, "message.send", SAM_HI, 5_000),
+            live.perform(ActionCall(messages.packageName, "message.send", SAM_HI), 5_000),
         )
         assertEquals(null, remote.performed)
     }
@@ -570,6 +606,27 @@ class LiveProvidersTest {
             val values = slotValues.orEmpty()
             performed = actionId to names.indices.associate { names[it] to values[it] }
             callback?.let(answer)
+        }
+
+        var trusted = true
+        var asked: ActionRequestParcel? = null
+
+        override fun offers(callerVersion: Int): Array<ActionParcel> = actions()
+
+        override fun trustsCaller(): Boolean = trusted
+
+        override fun request(request: ActionRequestParcel?, callback: IActionReplyCallback?) {
+            asked = request
+            perform(
+                request?.actionId,
+                request?.slotNames,
+                request?.slotTexts,
+                object : IActionCallback.Stub() {
+                    override fun onResult(status: Int, text: String?) {
+                        callback?.onReply(ActionReplyParcel(status, text.orEmpty()))
+                    }
+                },
+            )
         }
 
         override fun attachSignalSink(sink: ISignalSink?) {

@@ -52,6 +52,16 @@
     <string name="action_list_header">Your apps can:</string>
     <string name="action_list_line">• %1$s (%2$s)</string>
     <string name="action_choice">%1$s (%2$s)</string>
+    <string name="action_confirm">Go ahead?</string>
+    <string name="action_confirm_detail">%1$s: %2$s</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_undone">Took it back: %1$s in %2$s.</string>
+    <string name="action_check_question">Shall I check what came of it?</string>
+    <string name="action_check">Check</string>
+    <string name="intent_app_link">Open from an app</string>
+    <string name="link_open">Open %1$s</string>
+    <string name="link_opening">Opening it.</string>
+    <string name="link_failed">That app couldn\'t open it.</string>
     <string name="action_slot_question">%1$s: which %2$s?</string>
 
     <string name="intent_signals">Tell what\'s new in your apps</string>
