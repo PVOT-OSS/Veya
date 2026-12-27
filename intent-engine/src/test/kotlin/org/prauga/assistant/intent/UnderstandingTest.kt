@@ -55,6 +55,21 @@ class UnderstandingTest {
     }
 
     @Test
+    fun whatTheUserSwitchedOffIsNeitherGuessedNorOffered() {
+        val off =
+            object : IntentHandler by battery {
+                override fun allowed(match: IntentMatch) = false
+            }
+        fun engine(verdict: Verdict) =
+            IntentEngine(listOf(timer, off), FakeGate(), understanding = Recording(verdict))
+        val guess = Verdict.Act("device.battery", 0.99f)
+        assertEquals(Resolution.NoMatch, engine(guess).resolve("how much juice"))
+        val learned = Verdict.Ask(listOf(guess), confirm = true)
+        assertEquals(Resolution.NoMatch, engine(learned).resolve("how much juice"))
+        assertEquals(false, engine(guess).allows("device.battery", emptyMap()))
+    }
+
+    @Test
     fun theModelActsWhenNoRuleMatches() {
         val model = Recording(Verdict.Act("command.timer", 0.97f, mapOf("subject" to "10 min")))
         val resolution = engine(model).resolve("Pls timer 10 min") as Resolution.Matched

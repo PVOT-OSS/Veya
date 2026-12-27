@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.merge
 import org.prauga.assistant.R
 import org.prauga.assistant.core.IntentChoice
 import org.prauga.assistant.intent.IntentEngine
+import org.prauga.assistant.intent.allows
 import org.prauga.assistant.memory.Habit
 import org.prauga.assistant.memory.HabitPrior
 
@@ -46,9 +47,11 @@ class SuggestedForNow(
         const val LIMIT = 3
 
         fun labelBy(engine: () -> IntentEngine): (Habit) -> IntentChoice? = { habit ->
-            engine().label(habit.intentId, habit.action)?.let {
-                IntentChoice(habit.intentId, it, habit.action)
-            }
+            val engine = engine()
+            engine
+                .label(habit.intentId, habit.action)
+                ?.takeIf { engine.allows(habit.intentId, habit.action) }
+                ?.let { IntentChoice(habit.intentId, it, habit.action) }
         }
 
         /** Room for habits whose app is gone, which have no label any more. */

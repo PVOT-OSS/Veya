@@ -22,6 +22,7 @@ import org.prauga.assistant.intent.PatternMatcher
 import org.prauga.assistant.intent.PlatformGate
 import org.prauga.assistant.intent.Resolution
 import org.prauga.assistant.intent.Utterance
+import org.prauga.assistant.intent.allows
 import org.prauga.assistant.understanding.CardSlot
 import org.prauga.assistant.understanding.Lexicon
 import org.robolectric.RobolectricTestRunner
@@ -213,6 +214,8 @@ class AppActionHandlerTest {
         grants.set(SHOPPING, ContextGrant(true, Sensitivity.PUBLIC, actions = false))
         assertEquals(Resolution.NoMatch, resolve("buy milk"))
         assertTrue(grants.isEnabled(SHOPPING))
+        val add = mapOf(AppActionHandler.APP to SHOPPING, AppActionHandler.ACTION to "list.add")
+        assertEquals(false, engine.allows(AppActionHandler.ID, add))
         enable()
         assertTrue(resolve("buy milk") is Resolution.Matched)
     }

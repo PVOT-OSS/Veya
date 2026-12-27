@@ -224,14 +224,14 @@ class LoadedUnderstanding(
         }
 
     companion object {
-        /** The cards of the actions [apps] declare, for the apps [grants] turned on. */
+        /** The cards of the actions [apps] declare, for the apps [grants] lets run them. */
         fun cards(
             apps: Flow<Map<String, AppActions>>,
             grants: Flow<Map<String, ContextGrant>>,
         ): Flow<List<AppCard>> =
             combine(apps, grants) { declared, granted ->
                 declared.values
-                    .filter { granted[it.packageName]?.enabled == true }
+                    .filter { granted[it.packageName]?.runsActions == true }
                     .sortedBy { it.packageName }
                     .flatMap { app ->
                         app.actions.map { action ->

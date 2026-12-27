@@ -148,6 +148,9 @@ class AppActionHandler(
         return context.getString(R.string.action_choice, action.name, app.label)
     }
 
+    override fun allowed(match: IntentMatch): Boolean =
+        match.entities[APP]?.let(grants::runsActions) ?: true
+
     /** Each action of the apps the user turned on, named by [label]. */
     override fun teachable(): List<IntentMatch> =
         currentIndex().enabled.flatMap { app ->

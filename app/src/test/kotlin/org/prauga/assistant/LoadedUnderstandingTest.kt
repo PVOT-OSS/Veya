@@ -380,6 +380,8 @@ class LoadedUnderstandingTest {
             cards.map { it.action },
         )
         assertEquals(note.card.text, cards.single().text)
+        grants.value = mapOf(notes.packageName to on.copy(actions = false))
+        assertEquals(0, LoadedUnderstanding.cards(apps, grants).first().size)
         grants.value = emptyMap()
         assertEquals(0, LoadedUnderstanding.cards(apps, grants).first().size)
     }

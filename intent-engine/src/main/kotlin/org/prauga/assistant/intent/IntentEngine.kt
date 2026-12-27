@@ -17,7 +17,7 @@ class IntentEngine(
     /** What a detail naming something in the user's data names ("the place Sam sent"). */
     val references: References = References.NONE,
 ) {
-    private val handlers: List<IntentHandler> = handlers.filter {
+    internal val handlers: List<IntentHandler> = handlers.filter {
         it.descriptor.supports(gate.sdkInt)
     }
 
@@ -198,6 +198,7 @@ class IntentEngine(
                     IntentMatch(act.intentId, act.confidence.coerceIn(0f, 1f), act.entities),
                 )
             }
+            ?.takeIf { it.handler.allowed(it.match) }
 
     fun resolve(intentId: String, entities: Map<String, String>): Resolution {
         val handler =
@@ -229,6 +230,12 @@ class IntentEngine(
         const val ACTION_ENTITY = "@"
     }
 }
+
+/** Whether the user lets [intentId] run with [entities]; see [IntentHandler.allowed]. */
+fun IntentEngine.allows(intentId: String, entities: Map<String, String>): Boolean =
+    handlers
+        .firstOrNull { it.descriptor.id == intentId }
+        ?.allowed(IntentMatch(intentId, 1f, entities)) == true
 
 data class Candidate(val handler: IntentHandler, val match: IntentMatch)
 

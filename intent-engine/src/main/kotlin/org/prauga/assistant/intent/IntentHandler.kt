@@ -35,6 +35,12 @@ interface IntentHandler {
      */
     fun reads(match: IntentMatch): Boolean = true
 
+    /**
+     * Whether the user lets [match] run at all. Asked of what Veya guessed, learned or suggests,
+     * which may be older than the user's choice; one that may not run is not offered either.
+     */
+    fun allowed(match: IntentMatch): Boolean = true
+
     /** What to call [match] when offering it as a choice; the intent's own name by default. */
     fun label(match: IntentMatch): String = descriptor.displayName
 
