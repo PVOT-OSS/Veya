@@ -5,7 +5,6 @@ package org.prauga.assistant
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,14 +49,12 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var app by rememberSaveable { mutableStateOf<String?>(null) }
     var focusInput by rememberSaveable { mutableStateOf(false) }
-    val open: (Screen) -> Unit = { stack = stack + it }
     val context = LocalContext.current
     val micAllowed = {
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
     }
-    val back: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) else onExit() }
-    BackHandler(enabled = stack.size > 1, onBack = back)
+    val leave: () -> Unit = { if (stack.size > 1) stack = stack.dropLast(1) else onExit() }
     LaunchedEffect(entry) {
         when (entry) {
             null -> return@LaunchedEffect
@@ -86,92 +83,99 @@ fun AppScaffold(entry: Entry?, onEntryTaken: () -> Unit, onExit: () -> Unit) {
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
-        when (stack.last()) {
-            Screen.HOME ->
-                HomeScreen(
-                    HomeNavigation(
+        PageStack(stack, onBack = leave) { page ->
+            // A page still sliding away takes taps; they must not move the one now in front.
+            val inFront = { page == stack.page() }
+            val open: (Screen) -> Unit = { if (inFront()) stack = stack + it }
+            val back: () -> Unit = { if (inFront()) leave() }
+            when (page.screen) {
+                Screen.HOME ->
+                    HomeScreen(
+                        HomeNavigation(
+                            onAsk = { text ->
+                                conversation.onEvent(ConversationEvent.NewConversation)
+                                draft = text
+                                focusInput = text == null
+                                open(Screen.ASK)
+                            },
+                            onRun = { choice ->
+                                conversation.onEvent(ConversationEvent.NewConversation)
+                                conversation.onEvent(ConversationEvent.Run(choice))
+                                open(Screen.ASK)
+                            },
+                            onAskNow = { text ->
+                                conversation.onEvent(ConversationEvent.NewConversation)
+                                conversation.onEvent(ConversationEvent.Submit(text))
+                                open(Screen.ASK)
+                            },
+                            onListen = {
+                                conversation.onEvent(ConversationEvent.NewConversation)
+                                if (micAllowed())
+                                    conversation.onEvent(ConversationEvent.StartListening)
+                                else focusInput = true
+                                open(Screen.ASK)
+                            },
+                            onShowCapabilities = { open(Screen.CAPABILITIES) },
+                            onShowApps = { open(Screen.APPS) },
+                            onShowHistory = { open(Screen.HISTORY) },
+                            onShowModel = { open(Screen.MODEL) },
+                            onShowPrivacy = { open(Screen.PRIVACY) },
+                            onShowVoice = { open(Screen.VOICE) },
+                        ),
+                    )
+                Screen.CAPABILITIES ->
+                    CapabilitiesScreen(
+                        onBack = back,
                         onAsk = { text ->
-                            conversation.onEvent(ConversationEvent.NewConversation)
-                            draft = text
-                            focusInput = text == null
-                            open(Screen.ASK)
-                        },
-                        onRun = { choice ->
-                            conversation.onEvent(ConversationEvent.NewConversation)
-                            conversation.onEvent(ConversationEvent.Run(choice))
-                            open(Screen.ASK)
-                        },
-                        onAskNow = { text ->
                             conversation.onEvent(ConversationEvent.NewConversation)
                             conversation.onEvent(ConversationEvent.Submit(text))
                             open(Screen.ASK)
                         },
-                        onListen = {
-                            conversation.onEvent(ConversationEvent.NewConversation)
-                            if (micAllowed()) conversation.onEvent(ConversationEvent.StartListening)
-                            else focusInput = true
-                            open(Screen.ASK)
-                        },
-                        onShowCapabilities = { open(Screen.CAPABILITIES) },
-                        onShowApps = { open(Screen.APPS) },
+                    )
+                Screen.ASK ->
+                    ConversationScreen(
+                        conversation,
+                        draft = draft,
+                        onDraftTaken = { draft = null },
+                        focusInput = focusInput,
+                        onFocusTaken = { focusInput = false },
+                        onBack = back,
                         onShowHistory = { open(Screen.HISTORY) },
-                        onShowModel = { open(Screen.MODEL) },
-                        onShowPrivacy = { open(Screen.PRIVACY) },
-                        onShowVoice = { open(Screen.VOICE) },
-                    ),
-                )
-            Screen.CAPABILITIES ->
-                CapabilitiesScreen(
-                    onBack = back,
-                    onAsk = { text ->
-                        conversation.onEvent(ConversationEvent.NewConversation)
-                        conversation.onEvent(ConversationEvent.Submit(text))
-                        open(Screen.ASK)
-                    },
-                )
-            Screen.ASK ->
-                ConversationScreen(
-                    conversation,
-                    draft = draft,
-                    onDraftTaken = { draft = null },
-                    focusInput = focusInput,
-                    onFocusTaken = { focusInput = false },
-                    onBack = back,
-                    onShowHistory = { open(Screen.HISTORY) },
-                )
-            Screen.HISTORY ->
-                HistoryScreen(
-                    onBack = back,
-                    onOpen = { id ->
-                        conversation.onEvent(ConversationEvent.Open(id))
-                        stack = stack.dropLast(1).filter { it != Screen.ASK } + Screen.ASK
-                    },
-                )
-            Screen.APPS ->
-                AppsScreen(
-                    apps,
-                    onBack = back,
-                    onOpen = { packageName ->
-                        app = packageName
-                        open(Screen.APP)
-                    },
-                )
-            Screen.APP -> AppDetailScreen(apps, app.orEmpty(), onBack = back)
-            Screen.MODEL -> ModelScreen(onBack = back)
-            Screen.PRIVACY ->
-                PrivacyScreen(
-                    onBack = back,
-                    onShowMyInformation = { open(Screen.MY_INFORMATION) },
-                    onShowKnows = { open(Screen.KNOWS) },
-                )
-            Screen.MY_INFORMATION -> MyInformationScreen(onBack = back)
-            Screen.KNOWS -> KnowsScreen(onBack = back)
-            Screen.VOICE -> VoiceSettingsScreen(onBack = back)
+                    )
+                Screen.HISTORY ->
+                    HistoryScreen(
+                        onBack = back,
+                        onOpen = { id ->
+                            conversation.onEvent(ConversationEvent.Open(id))
+                            stack = stack.dropLast(1).filter { it != Screen.ASK } + Screen.ASK
+                        },
+                    )
+                Screen.APPS ->
+                    AppsScreen(
+                        apps,
+                        onBack = back,
+                        onOpen = { packageName ->
+                            app = packageName
+                            open(Screen.APP)
+                        },
+                    )
+                Screen.APP -> AppDetailScreen(apps, app.orEmpty(), onBack = back)
+                Screen.MODEL -> ModelScreen(onBack = back)
+                Screen.PRIVACY ->
+                    PrivacyScreen(
+                        onBack = back,
+                        onShowMyInformation = { open(Screen.MY_INFORMATION) },
+                        onShowKnows = { open(Screen.KNOWS) },
+                    )
+                Screen.MY_INFORMATION -> MyInformationScreen(onBack = back)
+                Screen.KNOWS -> KnowsScreen(onBack = back)
+                Screen.VOICE -> VoiceSettingsScreen(onBack = back)
+            }
         }
     }
 }
 
-private enum class Screen {
+internal enum class Screen {
     HOME,
     CAPABILITIES,
     ASK,
