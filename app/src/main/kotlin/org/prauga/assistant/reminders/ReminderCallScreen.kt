@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -48,39 +51,44 @@ fun ReminderCallScreen(
             Modifier.fillMaxSize().safeDrawingPadding().padding(PvotSpacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.weight(1f))
-            VeyaOrb(
-                level = state.level,
-                active = state.listening || state.stage == ReminderCallUiState.Stage.RINGING,
-                modifier = Modifier.size(ORB),
-            )
-            Spacer(Modifier.height(PvotSpacing.L))
-            Text(
-                stringResource(
-                    if (state.stage == ReminderCallUiState.Stage.RINGING)
-                        R.string.reminder_call_incoming
-                    else R.string.app_name,
-                ),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-            )
-            if (state.time.isNotEmpty()) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                VeyaOrb(
+                    level = state.level,
+                    active = state.listening || state.stage == ReminderCallUiState.Stage.RINGING,
+                    modifier = Modifier.size(ORB),
+                )
+                Spacer(Modifier.height(PvotSpacing.L))
                 Text(
-                    stringResource(R.string.reminder_call_time, state.time),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(
+                        if (state.stage == ReminderCallUiState.Stage.RINGING)
+                            R.string.reminder_call_incoming
+                        else R.string.app_name,
+                    ),
+                    style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
                 )
+                if (state.time.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.reminder_call_time, state.time),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(Modifier.height(PvotSpacing.L))
+                Text(
+                    state.reason,
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag(REASON),
+                )
+                Heard(state)
             }
             Spacer(Modifier.height(PvotSpacing.L))
-            Text(
-                state.reason,
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag(REASON),
-            )
-            Heard(state)
-            Spacer(Modifier.weight(1f))
             if (state.stage == ReminderCallUiState.Stage.RINGING) Ringing(onEvent)
             else Talking(state, onEvent)
         }
@@ -115,13 +123,13 @@ private fun Ringing(onEvent: (ReminderCallEvent) -> Unit) {
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
-            modifier = Modifier.height(BUTTON_HEIGHT),
+            modifier = Modifier.heightIn(min = BUTTON_HEIGHT),
         ) {
             Text(stringResource(R.string.reminder_call_decline))
         }
         Button(
             onClick = { onEvent(ReminderCallEvent.Answer) },
-            modifier = Modifier.height(BUTTON_HEIGHT),
+            modifier = Modifier.heightIn(min = BUTTON_HEIGHT),
         ) {
             Text(stringResource(R.string.reminder_call_answer))
         }
@@ -137,7 +145,7 @@ private fun Talking(state: ReminderCallUiState, onEvent: (ReminderCallEvent) -> 
     ) {
         FilledTonalButton(
             onClick = { onEvent(ReminderCallEvent.Snooze) },
-            modifier = Modifier.height(BUTTON_HEIGHT),
+            modifier = Modifier.heightIn(min = BUTTON_HEIGHT),
         ) {
             Text(stringResource(R.string.reminder_call_snooze))
         }
@@ -161,7 +169,7 @@ private fun Talking(state: ReminderCallUiState, onEvent: (ReminderCallEvent) -> 
         }
         Button(
             onClick = { onEvent(ReminderCallEvent.Done) },
-            modifier = Modifier.height(BUTTON_HEIGHT),
+            modifier = Modifier.heightIn(min = BUTTON_HEIGHT),
         ) {
             Text(stringResource(R.string.reminder_call_done_action))
         }
