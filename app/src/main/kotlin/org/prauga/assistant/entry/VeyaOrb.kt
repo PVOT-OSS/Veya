@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -37,10 +38,16 @@ import kotlin.math.sin
 
 /**
  * Veya's presence while it listens: three glowing forms turning slowly, swelling and parting with
- * the user's voice ([level], 0 to 1). Still when the phone's animations are turned off.
+ * the user's voice ([level], 0 to 1). Still when the phone's animations are turned off. [overApp]
+ * says there is no background of Veya's behind it, only the app the user is in.
  */
 @Composable
-fun VeyaOrb(level: Float, active: Boolean, modifier: Modifier = Modifier) {
+fun VeyaOrb(
+    level: Float,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    overApp: Boolean = false,
+) {
     val still = rememberAnimationsOff()
     // Read only while drawing: the orb moves every frame, and none of them should recompose.
     val voice =
@@ -52,15 +59,31 @@ fun VeyaOrb(level: Float, active: Boolean, modifier: Modifier = Modifier) {
     val motion = rememberOrbMotion(still)
     // Adding light burns to white on a light background, so there the forms mix like ink instead.
     val light = MaterialTheme.colorScheme.background.luminance() > HALF
-    val blend = if (light) BlendMode.Multiply else BlendMode.Plus
-    val alpha = if (light) INK_ALPHA else BLOB_ALPHA
+    // Modulate over opaque tints is what Multiply comes to, but the GPU need not read back what is
+    // drawn, which some Adreno drivers get wrong. It needs a background to tint.
+    val ink = light && !overApp
+    val blend =
+        when {
+            ink -> BlendMode.Modulate
+            light -> BlendMode.SrcOver
+            else -> BlendMode.Plus
+        }
+    val alpha =
+        when {
+            ink -> 1f
+            light -> INK_ALPHA
+            else -> BLOB_ALPHA
+        }
     Spacer(
         modifier.drawWithCache {
             val radius = size.minDimension / 2f
             val center = size.center
             val halo = Brush.radialGradient(listOf(VIOLET, Color.Transparent), center, radius)
             val forms = ORB_COLORS.map { color ->
-                Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center, radius)
+                val fade =
+                    if (ink) listOf(lerp(Color.White, color, INK_ALPHA), Color.White)
+                    else listOf(color, color.copy(alpha = 0f))
+                Brush.radialGradient(fade, center, radius)
             }
             onDrawBehind {
                 val loud = voice.value

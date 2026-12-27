@@ -296,6 +296,7 @@ private fun OrbRow(level: Float, listening: Boolean, onOrb: () -> Unit, onType: 
                         onClick = onOrb,
                     )
                     .semantics { contentDescription = orb },
+            overApp = true,
         )
     }
 }
