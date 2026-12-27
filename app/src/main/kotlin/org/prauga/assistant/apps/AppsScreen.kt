@@ -5,27 +5,25 @@ package org.prauga.assistant.apps
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.designsystem.components.list.PvotListGroup
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListRow
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.ui.GroupHeading
 import org.prauga.assistant.ui.GroupNote
+import org.prauga.assistant.ui.Intro
+import org.prauga.assistant.ui.Scanning
+import org.prauga.assistant.ui.centered
+import org.prauga.assistant.ui.longGroup
 
 @Composable
 fun AppsScreen(
@@ -35,66 +33,51 @@ fun AppsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val connected = state.apps.filter { it.supportsVeya }
-    val others = state.apps.filterNot { it.supportsVeya }
-    Column(modifier.fillMaxSize()) {
-        PvotTopBar(title = stringResource(R.string.apps_title), onBack = onBack, backdrop = null)
-        when {
-            state.apps.isEmpty() && state.scanning ->
-                PvotEmptyContent(stringResource(R.string.home_capabilities_scanning))
-            state.apps.isEmpty() -> PvotEmptyContent(stringResource(R.string.apps_empty))
-            else ->
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                    contentPadding = PaddingValues(PvotSpacing.L),
-                    verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
+    val (connected, others) = remember(state.apps) { state.apps.partition { it.supportsVeya } }
+    val connectedTitle = stringResource(R.string.apps_section_connected)
+    val othersTitle = stringResource(R.string.apps_section_other)
+    PvotSubScreen(
+        stringResource(R.string.apps_title),
+        onBack,
+        modifier,
+        verticalArrangement = Arrangement.Top,
+    ) {
+        if (state.apps.isEmpty()) {
+            centered("empty") {
+                if (state.scanning) Scanning()
+                else PvotEmptyContent(stringResource(R.string.apps_empty))
+            }
+            return@PvotSubScreen
+        }
+        item(key = "intro", contentType = "intro") { Intro(stringResource(R.string.apps_body)) }
+        val row: @Composable (AppRow) -> Unit = { AppLine(it) { onOpen(it.packageName) } }
+        if (connected.isEmpty()) {
+            item(key = "none", contentType = "none") {
+                Column(
+                    Modifier.padding(top = PvotSpacing.L),
+                    verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
                 ) {
-                    item(key = "intro") {
-                        Text(
-                            stringResource(R.string.apps_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = PvotSpacing.L),
-                        )
-                    }
-                    item(key = "connected") {
-                        if (connected.isEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
-                                GroupHeading(stringResource(R.string.apps_section_connected))
-                                GroupNote(stringResource(R.string.apps_connected_none))
-                            }
-                        } else {
-                            AppGroup(
-                                stringResource(R.string.apps_section_connected),
-                                connected,
-                                onOpen,
-                            )
-                        }
-                    }
-                    if (others.isNotEmpty()) {
-                        item(key = "others") {
-                            AppGroup(stringResource(R.string.apps_section_other), others, onOpen)
-                        }
-                    }
+                    GroupHeading(connectedTitle)
+                    GroupNote(stringResource(R.string.apps_connected_none))
                 }
+            }
+        } else {
+            longGroup("connected", connectedTitle, connected, AppRow::packageName, row)
+        }
+        if (others.isNotEmpty()) {
+            longGroup("others", othersTitle, others, AppRow::packageName, row)
         }
     }
 }
 
 @Composable
-private fun AppGroup(title: String, apps: List<AppRow>, onOpen: (String) -> Unit) {
-    PvotListGroup(title = title) {
-        apps.forEach { row ->
-            item {
-                PvotListRow(
-                    title = row.label,
-                    supportingText = summary(row),
-                    leading = { AppIcon(row.packageName) },
-                    onClick = { onOpen(row.packageName) },
-                )
-            }
-        }
-    }
+private fun AppLine(row: AppRow, onOpen: () -> Unit) {
+    PvotListRow(
+        title = row.label,
+        supportingText = summary(row),
+        leading = { AppIcon(row.packageName) },
+        onClick = onOpen,
+    )
 }
 
 @Composable

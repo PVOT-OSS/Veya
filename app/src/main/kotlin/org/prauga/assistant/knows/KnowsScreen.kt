@@ -8,14 +8,8 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,9 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.apps.AppIcon
@@ -42,6 +36,8 @@ import org.prauga.assistant.memory.PartOfDay
 import org.prauga.assistant.model.learnedLine
 import org.prauga.assistant.ui.GroupHeading
 import org.prauga.assistant.ui.GroupNote
+import org.prauga.assistant.ui.Intro
+import org.prauga.assistant.ui.rememberLast
 
 @Composable
 fun KnowsScreen(
@@ -52,32 +48,18 @@ fun KnowsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf<Deletion?>(null) }
     val ask: (Deletion) -> Unit = { pending = it }
-    Column(modifier.fillMaxSize()) {
-        PvotTopBar(title = stringResource(R.string.knows_title), onBack = onBack, backdrop = null)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
-        ) {
-            item(key = "intro") {
-                Text(
-                    stringResource(R.string.knows_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = PvotSpacing.L),
-                )
+    PvotSubScreen(stringResource(R.string.knows_title), onBack, modifier) {
+        item(key = "intro") { Intro(stringResource(R.string.knows_body)) }
+        if (state.loading) return@PvotSubScreen
+        item(key = "apps") { Apps(state.apps, ask) }
+        item(key = "habits") { Habits(state.habits) }
+        item(key = "reminders") {
+            Reminders(state.reminders) { title, body, event ->
+                ask(Deletion(title, body, event))
             }
-            item(key = "apps") { Apps(state.apps, ask) }
-            item(key = "habits") { Habits(state.habits) }
-            item(key = "reminders") {
-                Reminders(state.reminders) { title, body, event ->
-                    ask(Deletion(title, body, event))
-                }
-            }
-            if (state.taught.isNotEmpty())
-                item(key = "taught") { TaughtRequests(state.taught, ask) }
-            item(key = "stored") { Stored(state, ask) }
         }
+        if (state.taught.isNotEmpty()) item(key = "taught") { TaughtRequests(state.taught, ask) }
+        item(key = "stored") { Stored(state, ask) }
     }
     Confirm(pending, onConfirm = viewModel::onEvent, onDismiss = { pending = null })
 }
@@ -284,11 +266,12 @@ internal fun Empty(title: String, note: String) {
 
 @Composable
 private fun Confirm(pending: Deletion?, onConfirm: (KnowsEvent) -> Unit, onDismiss: () -> Unit) {
+    val shown = rememberLast(pending)
     PvotDialog(
         visible = pending != null,
         onDismissRequest = onDismiss,
-        title = pending?.title,
-        message = pending?.body,
+        title = shown?.title,
+        message = shown?.body,
         destructive = true,
     ) {
         PvotDialogAction(

@@ -9,4 +9,5 @@ data class PrivacyUiState(
     val retention: Retention = Retention.FOREVER,
     val conversations: Int = 0,
     val habits: Int = 0,
+    val loading: Boolean = false,
 )

@@ -10,12 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,15 +33,16 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotSwitchRow
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.context.Sensitivity
 import org.prauga.assistant.ui.GroupHeading
 import org.prauga.assistant.ui.GroupNote
+import org.prauga.assistant.ui.centered
 
 @Composable
 fun AppDetailScreen(
@@ -56,37 +53,30 @@ fun AppDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val row = state.apps.firstOrNull { it.packageName == packageName }
-    Column(modifier.fillMaxSize()) {
-        PvotTopBar(title = "", onBack = onBack, backdrop = null, compact = true)
+    PvotSubScreen("", onBack, modifier) {
         if (row == null) {
-            PvotEmptyContent(stringResource(R.string.apps_gone))
-            return@Column
+            centered("gone") { PvotEmptyContent(stringResource(R.string.apps_gone)) }
+            return@PvotSubScreen
         }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
-        ) {
-            item(key = "header") { Header(row) }
-            item(key = "access") { Access(row, viewModel::onEvent) }
-            item(key = "jobs") { Jobs(row, viewModel::onEvent) }
-            if (row.appActions.isNotEmpty()) {
-                item(key = "appActions") {
-                    Lines(stringResource(R.string.apps_detail_app_actions_title), row.appActions)
-                }
+        item(key = "header") { Header(row) }
+        item(key = "access") { Access(row, viewModel::onEvent) }
+        item(key = "jobs") { Jobs(row, viewModel::onEvent) }
+        if (row.appActions.isNotEmpty()) {
+            item(key = "appActions") {
+                Lines(stringResource(R.string.apps_detail_app_actions_title), row.appActions)
             }
-            if (row.shortcuts.isNotEmpty()) {
-                item(key = "shortcuts") {
-                    Lines(stringResource(R.string.apps_detail_shortcuts_title), row.shortcuts)
-                }
+        }
+        if (row.shortcuts.isNotEmpty()) {
+            item(key = "shortcuts") {
+                Lines(stringResource(R.string.apps_detail_shortcuts_title), row.shortcuts)
             }
-            if (row.supportsVeya) {
-                item(key = "types") {
-                    Lines(stringResource(R.string.apps_detail_types_title), row.dataTypes)
-                }
-                item(key = "actions") {
-                    Lines(stringResource(R.string.apps_detail_actions_title), row.actions)
-                }
+        }
+        if (row.supportsVeya) {
+            item(key = "types") {
+                Lines(stringResource(R.string.apps_detail_types_title), row.dataTypes)
+            }
+            item(key = "actions") {
+                Lines(stringResource(R.string.apps_detail_actions_title), row.actions)
             }
         }
     }

@@ -9,12 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -45,17 +41,18 @@ import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotLetterTile
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.context.MyCard
 import org.prauga.assistant.context.MyInformation
 import org.prauga.assistant.ui.GroupNote
 import org.prauga.assistant.ui.destructiveRowColors
+import org.prauga.assistant.ui.rememberLast
 
 /** Which part of the user's information a sheet is editing. */
 private enum class Editing {
@@ -77,26 +74,19 @@ fun MyInformationScreen(
     var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
     val onEvent = viewModel::onEvent
     LaunchedEffect(viewModel) { viewModel.notice.collect { notice = it } }
-    Column(modifier.fillMaxSize()) {
-        PvotTopBar(title = stringResource(R.string.me_title), onBack = onBack, backdrop = null)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
-        ) {
-            item(key = "header") { Header(state.card.name) }
-            item(key = "card") { Card(state.card, onEvent) { editing = it } }
-            item(key = "relations") { Relations(state, onEvent) { editing = Editing.RELATION } }
-            if (!state.isEmpty) {
-                item(key = "clear") {
-                    PvotListGroup {
-                        item {
-                            PvotListRow(
-                                title = stringResource(R.string.me_clear),
-                                onClick = { clearing = true },
-                                colors = destructiveRowColors(),
-                            )
-                        }
+    PvotSubScreen(stringResource(R.string.me_title), onBack, modifier) {
+        item(key = "header") { Header(state.card.name) }
+        item(key = "card") { Card(state.card, onEvent) { editing = it } }
+        item(key = "relations") { Relations(state, onEvent) { editing = Editing.RELATION } }
+        if (!state.isEmpty) {
+            item(key = "clear") {
+                PvotListGroup {
+                    item {
+                        PvotListRow(
+                            title = stringResource(R.string.me_clear),
+                            onClick = { clearing = true },
+                            colors = destructiveRowColors(),
+                        )
                     }
                 }
             }
@@ -265,11 +255,12 @@ private fun Relations(
 
 @Composable
 private fun Editor(
-    editing: Editing?,
+    open: Editing?,
     card: MyCard,
     onEvent: (MyInformationEvent) -> Unit,
     onDone: () -> Unit,
 ) {
+    val editing = rememberLast(open)
     val title =
         when (editing) {
             Editing.NAME -> stringResource(R.string.me_field_name)
@@ -278,9 +269,9 @@ private fun Editor(
             Editing.RELATION -> stringResource(R.string.me_relation_add_row)
             null -> null
         }
-    PvotBottomSheet(visible = editing != null, onDismissRequest = onDone, title = title) {
+    PvotBottomSheet(visible = open != null, onDismissRequest = onDone, title = title) {
         Column(
-            Modifier.fillMaxWidth().padding(PvotSpacing.L),
+            Modifier.fillMaxWidth().padding(top = PvotSpacing.S),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
         ) {
             when (editing) {
@@ -364,11 +355,12 @@ private fun RelationFields(onEvent: (MyInformationEvent) -> Unit, onDone: () -> 
 
 @Composable
 private fun Notice(notice: MyInformationNotice?, onDismiss: () -> Unit) {
+    val shown = rememberLast(notice)
     PvotDialog(
         visible = notice != null,
         onDismissRequest = onDismiss,
         title =
-            when (notice) {
+            when (shown) {
                 MyInformationNotice.NO_CARD -> stringResource(R.string.me_no_card)
                 MyInformationNotice.RELATION_INCOMPLETE ->
                     stringResource(R.string.me_relation_incomplete)

@@ -9,12 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,17 +32,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.components.list.PvotSwitchRow
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.inference.api.ComputeBackend
 import org.prauga.assistant.inference.api.ImportResult
 import org.prauga.assistant.ui.GroupNote
+import org.prauga.assistant.ui.Intro
 import org.prauga.assistant.ui.destructiveRowColors
+import org.prauga.assistant.ui.rememberLast
 import org.prauga.assistant.understanding.model.Learning
 
 @Composable
@@ -64,42 +62,29 @@ fun ModelScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.onEvent(ModelEvent.Import(uri))
         }
-    Column(modifier.fillMaxSize()) {
-        PvotTopBar(title = stringResource(R.string.model_title), onBack = onBack, backdrop = null)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
-        ) {
-            item(key = "intro") {
-                Text(
-                    stringResource(R.string.model_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = PvotSpacing.L),
-                )
-            }
-            item(key = "models") {
-                Models(
-                    state,
-                    onImport = { picker.launch(arrayOf(ANY_FILE)) },
-                    onRemove = { removing = it },
-                    onDismissOutcome = { viewModel.onEvent(ModelEvent.DismissOutcome) },
-                )
-            }
-            if (state.models.isNotEmpty()) {
-                item(key = "check") { Check(state.check) { viewModel.onEvent(ModelEvent.Check) } }
-            }
-            item(key = "learned") {
-                Learned(learned, learning, learns, viewModel::onEvent)
-            }
+    PvotSubScreen(stringResource(R.string.model_title), onBack, modifier) {
+        item(key = "intro") { Intro(stringResource(R.string.model_body)) }
+        item(key = "models") {
+            Models(
+                state,
+                onImport = { picker.launch(arrayOf(ANY_FILE)) },
+                onRemove = { removing = it },
+                onDismissOutcome = { viewModel.onEvent(ModelEvent.DismissOutcome) },
+            )
+        }
+        if (state.models.isNotEmpty()) {
+            item(key = "check") { Check(state.check) { viewModel.onEvent(ModelEvent.Check) } }
+        }
+        item(key = "learned") {
+            Learned(learned, learning, learns, viewModel::onEvent)
         }
     }
     val target = state.models.firstOrNull { it.id == removing }
+    val named = rememberLast(target)
     PvotDialog(
         visible = target != null,
         onDismissRequest = { removing = null },
-        title = target?.let { stringResource(R.string.model_remove_title, it.name) },
+        title = named?.let { stringResource(R.string.model_remove_title, it.name) },
         message = stringResource(R.string.model_remove_body),
         destructive = true,
     ) {

@@ -5,14 +5,8 @@ package org.prauga.assistant.privacy
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,15 +21,16 @@ import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
+import com.prauga.pvot.designsystem.components.PvotSubScreen
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
-import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.assistant.R
 import org.prauga.assistant.memory.Retention
 import org.prauga.assistant.ui.GroupHeading
 import org.prauga.assistant.ui.GroupNote
+import org.prauga.assistant.ui.Intro
 import org.prauga.assistant.ui.destructiveRowColors
 
 @Composable
@@ -49,22 +44,10 @@ fun PrivacyScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf(false) }
     var forgetting by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxSize()) {
-        PvotTopBar(title = stringResource(R.string.privacy_title), onBack = onBack, backdrop = null)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(PvotSpacing.L),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.L),
-        ) {
-            item(key = "intro") {
-                Text(
-                    stringResource(R.string.privacy_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = PvotSpacing.L),
-                )
-            }
-            item(key = "kept") { Kept(onShowMyInformation, onShowKnows) }
+    PvotSubScreen(stringResource(R.string.privacy_title), onBack, modifier) {
+        item(key = "intro") { Intro(stringResource(R.string.privacy_body)) }
+        item(key = "kept") { Kept(onShowMyInformation, onShowKnows) }
+        if (!state.loading) {
             item(key = "history") {
                 History(state, onEvent = viewModel::onEvent, onDelete = { deleting = true })
             }

@@ -28,6 +28,7 @@ data class KnowsUiState(
     val reminders: List<Reminder> = emptyList(),
     /** Each request the user taught, newest first. */
     val taught: List<TaughtShown> = emptyList(),
+    val loading: Boolean = false,
 )
 
 /**

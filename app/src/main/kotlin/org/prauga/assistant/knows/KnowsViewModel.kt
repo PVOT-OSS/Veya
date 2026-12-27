@@ -78,7 +78,7 @@ constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                KnowsUiState(),
+                KnowsUiState(loading = true),
             )
 
     fun onEvent(event: KnowsEvent) {

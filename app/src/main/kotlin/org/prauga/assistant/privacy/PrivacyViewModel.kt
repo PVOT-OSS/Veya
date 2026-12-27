@@ -38,7 +38,7 @@ constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                PrivacyUiState(),
+                PrivacyUiState(loading = true),
             )
 
     fun onEvent(event: PrivacyEvent) {
