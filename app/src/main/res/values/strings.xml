@@ -17,6 +17,7 @@
 
     <string name="reply_on_device_latency">On device · %1$d ms</string>
     <string name="reply_on_device">On device</string>
+    <string name="reply_thinking">Working on it…</string>
 
     <string name="input_hint">Ask Veya or give a command</string>
     <string name="welcome_title">What can I help with?</string>

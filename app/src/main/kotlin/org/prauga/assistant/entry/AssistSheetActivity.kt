@@ -67,6 +67,7 @@ import org.prauga.assistant.conversation.ConversationPrompt
 import org.prauga.assistant.conversation.ConversationScreen
 import org.prauga.assistant.conversation.ConversationUiState
 import org.prauga.assistant.conversation.ConversationViewModel
+import org.prauga.assistant.conversation.rememberThinking
 import org.prauga.assistant.memory.RoomAccessLog
 import timber.log.Timber
 
@@ -257,6 +258,7 @@ internal fun VoiceOverlay(
 private fun spoken(state: ConversationUiState): String {
     val voice = state.voice
     if (voice.listening) return voice.heard.ifEmpty { stringResource(R.string.voice_listening) }
+    if (rememberThinking(state.busy)) return stringResource(R.string.reply_thinking)
     return when (val last = state.entries.lastOrNull()) {
         is ConversationEntry.Reply -> last.text
         is ConversationEntry.Failure -> last.text
