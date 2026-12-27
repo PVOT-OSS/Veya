@@ -13,24 +13,26 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -40,62 +42,68 @@ import kotlin.math.sin
 @Composable
 fun VeyaOrb(level: Float, active: Boolean, modifier: Modifier = Modifier) {
     val still = rememberAnimationsOff()
-    val voice by
+    // Read only while drawing: the orb moves every frame, and none of them should recompose.
+    val voice =
         animateFloatAsState(
             targetValue = if (active) level else 0f,
             animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
             label = "orbVoice",
         )
-    val (turn, breath) = rememberOrbMotion(still)
+    val motion = rememberOrbMotion(still)
     // Adding light burns to white on a light background, so there the forms mix like ink instead.
     val light = MaterialTheme.colorScheme.background.luminance() > HALF
     val blend = if (light) BlendMode.Multiply else BlendMode.Plus
     val alpha = if (light) INK_ALPHA else BLOB_ALPHA
-    Canvas(modifier) {
-        val radius = min(size.width, size.height) / 2f
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(
-            Brush.radialGradient(
-                listOf(VIOLET.copy(alpha = HALO_ALPHA * (0.4f + voice)), Color.Transparent),
-                center,
-                radius,
-            ),
-            radius,
-            center,
-        )
-        COLORS.forEachIndexed { i, color ->
-            val angle = (turn + i * FULL_TURN / COLORS.size) * PI.toFloat() / HALF_TURN
-            val spread = radius * (SPREAD + SPREAD_VOICE * voice)
-            val at = Offset(center.x + cos(angle) * spread, center.y + sin(angle) * spread)
-            val blob =
-                radius * (BLOB + BLOB_VOICE * voice + BREATH * sin(breath * PI.toFloat() + i))
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)),
-                    at,
-                    blob,
-                ),
-                blob,
-                at,
-                blendMode = blend,
-            )
-        }
-    }
+    Spacer(
+        modifier.drawWithCache {
+            val radius = size.minDimension / 2f
+            val center = size.center
+            val halo = Brush.radialGradient(listOf(VIOLET, Color.Transparent), center, radius)
+            val forms = ORB_COLORS.map { color ->
+                Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center, radius)
+            }
+            onDrawBehind {
+                val loud = voice.value
+                val breath = motion.breath.value * PI.toFloat()
+                drawCircle(halo, radius, center, (HALO_ALPHA * (HALO_REST + loud)).coerceIn(0f, 1f))
+                forms.forEachIndexed { i, form ->
+                    val turned = motion.turn.value + i * FULL_TURN / forms.size
+                    val angle = turned * PI.toFloat() / HALF_TURN
+                    val spread = radius * (SPREAD + SPREAD_VOICE * loud)
+                    val grown = BLOB + BLOB_VOICE * loud + BREATH * sin(breath + i)
+                    withTransform(
+                        {
+                            translate(cos(angle) * spread, sin(angle) * spread)
+                            scale(grown, grown, center)
+                        },
+                    ) {
+                        drawCircle(form, radius, center, alpha, blendMode = blend)
+                    }
+                }
+            }
+        },
+    )
 }
+
+private class OrbMotion(val turn: State<Float>, val breath: State<Float>)
 
 /** The orb's slow turn, in degrees, and its breathing, 0 to 1; both rest when [still]. */
 @Composable
-private fun rememberOrbMotion(still: Boolean): Pair<Float, Float> {
-    if (still) return 0f to STILL_BREATH
+private fun rememberOrbMotion(still: Boolean): OrbMotion {
+    if (still) {
+        return remember {
+            OrbMotion(mutableFloatStateOf(0f), mutableFloatStateOf(STILL_BREATH))
+        }
+    }
     val transition = rememberInfiniteTransition(label = "orb")
-    val turn by
+    val turn =
         transition.animateFloat(
             initialValue = 0f,
             targetValue = FULL_TURN,
             animationSpec = infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing)),
             label = "orbTurn",
         )
-    val breath by
+    val breath =
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -103,20 +111,21 @@ private fun rememberOrbMotion(still: Boolean): Pair<Float, Float> {
                 infiniteRepeatable(tween(BREATH_MILLIS), repeatMode = RepeatMode.Reverse),
             label = "orbBreath",
         )
-    return turn to breath
+    return remember(turn, breath) { OrbMotion(turn, breath) }
 }
 
 /** A glow along the bottom edge of the screen that brightens with the user's voice. */
 @Composable
 fun VoiceGlow(level: Float, modifier: Modifier = Modifier) {
-    val voice by animateFloatAsState(level, spring(stiffness = Spring.StiffnessLow), label = "glow")
-    Canvas(modifier.fillMaxWidth().height(GLOW_HEIGHT)) {
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, VIOLET.copy(alpha = GLOW_ALPHA * (0.5f + voice))),
-            ),
-        )
-    }
+    val voice = animateFloatAsState(level, spring(stiffness = Spring.StiffnessLow), label = "glow")
+    Spacer(
+        modifier.fillMaxWidth().height(GLOW_HEIGHT).drawWithCache {
+            val glow = Brush.verticalGradient(listOf(Color.Transparent, VIOLET))
+            onDrawBehind {
+                drawRect(glow, alpha = (GLOW_ALPHA * (0.5f + voice.value)).coerceIn(0f, 1f))
+            }
+        },
+    )
 }
 
 @Composable
@@ -127,7 +136,7 @@ private fun rememberAnimationsOff(): Boolean {
     }
 }
 
-private val COLORS = listOf(Color(0xFFC9C3FF), Color(0xFFE58CFF), Color(0xFF5A4BFF))
+internal val ORB_COLORS = listOf(Color(0xFFC9C3FF), Color(0xFFE58CFF), Color(0xFF5A4BFF))
 private val VIOLET = Color(0xFF7B6CFF)
 private val GLOW_HEIGHT = 140.dp
 private const val FULL_TURN = 360f
@@ -135,6 +144,7 @@ private const val HALF_TURN = 180f
 private const val TURN_MILLIS = 9_000
 private const val BREATH_MILLIS = 2_400
 private const val HALO_ALPHA = 0.45f
+private const val HALO_REST = 0.4f
 private const val GLOW_ALPHA = 0.55f
 private const val SPREAD = 0.26f
 private const val SPREAD_VOICE = 0.22f
