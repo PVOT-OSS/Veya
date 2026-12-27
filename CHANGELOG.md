@@ -10,6 +10,15 @@ All notable changes to Veya. Versions follow `MAJOR.MINOR.PATCH`; the Android ve
 
 ## 1.1.0 — unreleased (versionCode 10100)
 
+### Look and feel
+- Screens slide into place and follow the back gesture, and are as you left them when you come back.
+- Titles fold into the bar as a list scrolls, and lists run to the bottom edge of the screen.
+- When an answer takes a moment, Veya shows that it is working on it.
+- The home screen offers the microphone only when the phone can recognize speech offline, and fits
+  landscape and large text.
+- The orb takes less of the processor, and the Apps screen composes only the rows on screen.
+- Sheets and dialogs keep their content while they close.
+
 ### Reminder calls
 - "Call me at 6 about the dentist" or "ring me in 20 minutes about the oven": at that time Veya
   rings like an incoming call, also over the lock screen. Answer and Veya says the reminder.
