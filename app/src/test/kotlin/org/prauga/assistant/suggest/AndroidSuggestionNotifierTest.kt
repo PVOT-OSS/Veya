@@ -42,8 +42,10 @@ class AndroidSuggestionNotifierTest {
         notifier.suggest(signal(firstPackage), choice("first"))
         notifier.suggest(signal(secondPackage), choice("second"))
 
-        val firstTap = requireNotNull(notifications.getNotification(firstPackage, 1)).contentIntent
-        val secondTap = requireNotNull(notifications.getNotification(secondPackage, 1)).contentIntent
+        val firstTap =
+            requireNotNull(notifications.getNotification(firstPackage, 1)).contentIntent
+        val secondTap =
+            requireNotNull(notifications.getNotification(secondPackage, 1)).contentIntent
         assertNotNull(firstTap)
         assertNotNull(secondTap)
         assertNotEquals(firstTap, secondTap)
