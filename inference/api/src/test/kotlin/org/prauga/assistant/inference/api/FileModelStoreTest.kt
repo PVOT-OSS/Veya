@@ -57,6 +57,13 @@ class FileModelStoreTest {
     }
 
     @Test
+    fun rejectsExpectedSizeThatWouldOverflowSpaceCheck() = runTest {
+        val result = store.import("huge.litertlm", Long.MAX_VALUE, bytes(1))
+        assertTrue(result is ImportResult.InsufficientSpace)
+        assertFalse(File(dir, "huge.litertlm").exists())
+    }
+
+    @Test
     fun removesPartialFilesWhenCopyFails() = runTest {
         val failing = {
             object : InputStream() {
