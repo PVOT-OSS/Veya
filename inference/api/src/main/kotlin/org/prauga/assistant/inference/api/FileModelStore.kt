@@ -38,12 +38,7 @@ class FileModelStore(
             val target = File(directory, name)
             if (target.exists()) return@withContext ImportResult.AlreadyExists
             val available = directory.usableSpace
-            if (
-                expectedBytes != null &&
-                    (expectedBytes < 0 ||
-                        expectedBytes > available ||
-                        SPACE_MARGIN_BYTES > available - expectedBytes)
-            ) {
+            if (expectedBytes != null && expectedBytes > available - SPACE_MARGIN_BYTES) {
                 return@withContext ImportResult.InsufficientSpace(expectedBytes, available)
             }
             val partial = File(directory, "$name$PARTIAL_SUFFIX")
