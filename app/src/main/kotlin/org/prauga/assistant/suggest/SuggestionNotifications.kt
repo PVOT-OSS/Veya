@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -93,6 +94,7 @@ class AndroidSuggestionNotifier(private val context: Context, private val inbox:
         val intent =
             Intent(context, MainActivity::class.java)
                 .setAction(ACTION_SUGGESTION)
+                .setData(Uri.fromParts("veya-suggestion", signal.packageName, null))
                 .putExtra(EXTRA_TOKEN, inbox.put(choice))
         val tap =
             PendingIntent.getActivity(
